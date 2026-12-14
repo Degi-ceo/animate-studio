@@ -21,10 +21,10 @@ const OUTPUT = {
 
 // the gate that can stop the line after a stage, and what you check there
 const GATES = {
-  write: { id: 'script', label: 'Scenariusz', what: 'przeczytaj scenariusz i ujęcia' },
-  voice: { id: 'voice', label: 'Lektor', what: 'posłuchaj lektora' },
-  score: { id: 'storyboard', label: 'Storyboard', what: 'obejrzyj podgląd na żywo' },
-  qa: { id: 'publish', label: 'Publikacja', what: 'obejrzyj gotowy film i raport QA' },
+  write: { id: 'script', label: 'Script', what: 'read the script and the shots' },
+  voice: { id: 'voice', label: 'Voiceover', what: 'listen to the voiceover' },
+  score: { id: 'storyboard', label: 'Storyboard', what: 'watch the live preview' },
+  qa: { id: 'publish', label: 'Publish', what: 'watch the finished film and the QA report' },
 };
 const DEFAULT_SETTINGS = { gates: { script: true, voice: false, storyboard: true, publish: true }, draft: false, notes: '' };
 

@@ -60,8 +60,8 @@ export default function Preview({ slug, audio }) {
   return (
     <div className="preview">
       <div className="screen">
-        {page && <iframe ref={frame} src={page} title="podgląd" />}
-        {!ready && <div className="loading">Ładuję studio…</div>}
+        {page && <iframe ref={frame} src={page} title="preview" />}
+        {!ready && <div className="loading">Loading the studio…</div>}
         <audio ref={au} src={audio} preload="auto" onEnded={() => setPlaying(false)} />
         <div className="transport">
           <button onClick={toggle} disabled={!ready}>{playing ? '❚❚' : '▶'}</button>
@@ -72,7 +72,7 @@ export default function Preview({ slug, audio }) {
         <div className="small muted words">{words.map(([w, a], i) => <span key={i} className={a <= t ? 'said' : ''}>{w} </span>)}</div>
       </div>
       <div className="shots">
-        <div className="small muted">Ujęcia ({shots.length}) · spacja = play, ←/→ = 1 s</div>
+        <div className="small muted">Shots ({shots.length}) · space = play, ←/→ = 1 s</div>
         {shots.map((s, i) => (
           <button key={i} className={`shot ${i === cur ? 'on' : ''}`} onClick={() => seek(s.at + 0.01)}>
             <span className="mono">{s.at.toFixed(1)}</span>

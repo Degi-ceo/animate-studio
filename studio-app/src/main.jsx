@@ -11,7 +11,7 @@ function App() {
   const m = /^#\/ep\/([a-z0-9-]+)/.exec(hash);
   return (
     <div className="app">
-      <header className="top"><a href="#/" className="brand">● Animate Studio</a><span className="muted">od pomysłu do gotowego filmu</span></header>
+      <header className="top"><a href="#/" className="brand">● Animate Studio</a><span className="muted">from idea to finished film</span></header>
       {m ? <Episode slug={m[1]} key={m[1]} /> : <Home />}
     </div>
   );

@@ -15,7 +15,7 @@ export default function Script({ ep, cfg, onSaved, run }) {
       await api.put(`/api/episodes/${ep.slug}/episode`, draft);
       setDirty(false); onSaved();
       if (andRun) await run(sayChanged ? 'voice' : 'score', 'qa', { redo: sayChanged });
-      setOk(andRun ? 'Zapisane, przebudowuję.' : 'Zapisane.'); setSayChanged(false);
+      setOk(andRun ? 'Saved, rebuilding.' : 'Saved.'); setSayChanged(false);
     } catch (e) { setErr(e.message); }
   };
   const Sel = ({ value, list, onChange, empty }) => (
@@ -29,32 +29,32 @@ export default function Script({ ep, cfg, onSaved, run }) {
   return (
     <div className="script">
       <div className="bar">
-        <span className="muted small">{draft.beats.length} beatów · {draft.beats.reduce((n, b) => n + shotsOf(b).length, 0)} ujęć{draft.voice ? ` · głos ${typeof draft.voice === 'object' ? draft.voice.name || draft.voice.id || '' : draft.voice}` : ''}</span>
+        <span className="muted small">{draft.beats.length} beats · {draft.beats.reduce((n, b) => n + shotsOf(b).length, 0)} shots{draft.voice ? ` · voice ${typeof draft.voice === 'object' ? draft.voice.name || draft.voice.id || '' : draft.voice}` : ''}</span>
         {err && <span className="err small">{err}</span>}{ok && <span className="ok small">{ok}</span>}
-        <button className="ghost" disabled={!dirty} onClick={() => save(false)}>Zapisz</button>
-        <button disabled={!dirty} onClick={() => save(true)}>{sayChanged ? 'Zapisz i nagraj lektora od nowa' : 'Zapisz i przebuduj'}</button>
+        <button className="ghost" disabled={!dirty} onClick={() => save(false)}>Save</button>
+        <button disabled={!dirty} onClick={() => save(true)}>{sayChanged ? 'Save and re-record the voiceover' : 'Save and rebuild'}</button>
       </div>
       {draft.beats.map((b, i) => (
         <div key={i} className="beat card">
           <div className="say">
             <span className="mono muted">{i + 1}</span>
             <textarea rows={2} value={b.say} onChange={(e) => edit((d) => { d.beats[i].say = e.target.value; }, true)} />
-            <Sel value={b.music} list={C.music} empty="muzyka" onChange={(v) => edit((d) => { if (v) d.beats[i].music = v; else delete d.beats[i].music; })} />
+            <Sel value={b.music} list={C.music} empty="music" onChange={(v) => edit((d) => { if (v) d.beats[i].music = v; else delete d.beats[i].music; })} />
           </div>
           {shotsOf(b).map((s, j) => {
             const set = (k) => (v) => edit((d) => { const sh = d.beats[i].shots ? d.beats[i].shots[j] : d.beats[i].shot; if (v === undefined) delete sh[k]; else sh[k] = v; });
             return (
               <div key={j} className="shotrow">
-                <span className="small muted">{j === 0 ? 'start' : `na „${s.at}”`}</span>
+                <span className="small muted">{j === 0 ? 'start' : `on “${s.at}”`}</span>
                 <Sel value={s.scene} list={C.scenes} onChange={set('scene')} />
                 <Sel value={s.mood} list={C.moods} onChange={set('mood')} empty="mood" />
-                <Sel value={s.action} list={C.actions} onChange={set('action')} empty="akcja" />
-                <Sel value={s.motion} list={C.motions} onChange={set('motion')} empty="ruch" />
-                <Sel value={s.cam} list={C.cams} onChange={set('cam')} empty="kadr" />
-                <Sel value={s.camMove} list={C.camMoves} onChange={set('camMove')} empty="kamera" />
-                <Sel value={s.in} list={C.transitions} onChange={set('in')} empty="przejście" />
-                <Sel value={s.time} list={C.times} onChange={set('time')} empty="pora" />
-                <input className="fx" placeholder="efekty, np. stars, sweat" value={(s.fx || []).join(', ')} onChange={(e) => set('fx')(e.target.value.split(',').map((x) => x.trim()).filter(Boolean))} />
+                <Sel value={s.action} list={C.actions} onChange={set('action')} empty="action" />
+                <Sel value={s.motion} list={C.motions} onChange={set('motion')} empty="motion" />
+                <Sel value={s.cam} list={C.cams} onChange={set('cam')} empty="framing" />
+                <Sel value={s.camMove} list={C.camMoves} onChange={set('camMove')} empty="camera" />
+                <Sel value={s.in} list={C.transitions} onChange={set('in')} empty="transition" />
+                <Sel value={s.time} list={C.times} onChange={set('time')} empty="time" />
+                <input className="fx" placeholder="effects, e.g. stars, sweat" value={(s.fx || []).join(', ')} onChange={(e) => set('fx')(e.target.value.split(',').map((x) => x.trim()).filter(Boolean))} />
               </div>
             );
           })}
