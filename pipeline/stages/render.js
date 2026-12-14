@@ -75,31 +75,7 @@ function glitches(file, tl, fps = 30) {
   return out;
 }
 
-function qa(ctx) {
-  stageStudio(ctx);
-  const tl = JSON.parse(fs.readFileSync(ctx.file('timeline.json'), 'utf8'));
-  const n = Math.min(36, Math.max(12, tl.SHOTS.length));
-  engine(ctx, ['sheet', '0', String(tl.DURATION), String(n), '6'], { quiet: true });
-  fs.copyFileSync(ctx.file('build/out/sheet.png'), ctx.file('sheet.png'));
-  const report = [];
-  // loudness of the soundtrack
-  const r = spawnSync(process.env.FFMPEG || 'ffmpeg', ['-hide_banner', '-nostats', '-i', ctx.file('build/out/music.wav'), '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' });
-  const summary = (r.stderr || '').split('Summary:').pop(), I = /I:\s+(-?[\d.]+) LUFS/.exec(summary), P = /Peak:\s+(-?[\d.]+) dBFS/.exec(summary.split('True peak')[1] || '');
-  report.push(`loudness: ${I ? I[1] : '?'} LUFS integrated, true peak ${P ? P[1] : '?'} dBFS (target -14 LUFS)`);
-  // shot pacing
-  const lens = tl.SHOTS.map((s) => s.end - s.at);
-  report.push(`shots: ${lens.length}, average ${(lens.reduce((a, b) => a + b, 0) / lens.length).toFixed(2)} s, longest ${Math.max(...lens).toFixed(2)} s (beat ${tl.SHOTS[lens.indexOf(Math.max(...lens))].beat})`);
-  const firstCut = tl.SHOTS[1] ? tl.SHOTS[1].at : tl.DURATION;
-  report.push(`hook: first cut at ${firstCut.toFixed(2)} s${firstCut > 3 ? '  ⚠ over 3 s: the hook may be slow' : ''}`);
-  const long = tl.SHOTS.filter((s) => s.end - s.at > 4.5);
-  if (long.length) report.push(`⚠ ${long.length} shot(s) longer than 4.5 s: beats ${long.map((s) => s.beat).join(', ')} (split them with a second shot)`);
-  report.push(`script ↔ voice match: ${(tl.alignQuality * 100).toFixed(0)}%`);
-  const film = [ctx.file(`${ctx.slug}.mp4`), ctx.file(`${ctx.slug}-draft.mp4`)].find((f) => fs.existsSync(f));
-  const gl = film ? glitches(film, tl) : null;
-  if (gl) report.push(gl.length ? `⚠ ${gl.length} possible animation glitch(es) (sudden jumps mid-shot): ${gl.map((g) => `${g.from.toFixed(2)}${g.to > g.from ? '-' + g.to.toFixed(2) : ''} s`).join(', ')}  → check with: stills <slug> <t>` : 'animation: no unexplained jumps mid-shot');
-  fs.writeFileSync(ctx.file('qa.txt'), report.join('\n') + '\n');
-  report.forEach((l) => ctx.log(l));
-  return report;
-}
+// qa lives in stages/qa.js (kept here too for older callers)
+const qa = (ctx) => require('./qa').run(ctx);
 
-module.exports = { run, stills, qa, stageStudio, glitches };
+module.exports = { run, stills, qa, stageStudio, glitches, engine };

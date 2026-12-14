@@ -1,5 +1,6 @@
 // SOUND: voiceover + synthesized music bed + sound effects, all placed from timeline.json -> build/out/music.wav
-// Music and SFX are made in code (studio/engine/audio): no samples, nothing to license.
+// Music and SFX are made in code (studio/engine/audio). Your own samples win when they exist:
+//   assets/audio/music/<mood>.wav|mp3  and  assets/audio/sfx/<name>.wav|mp3  (see assets/audio/README.md)
 const fs = require('fs');
 const path = require('path');
 
@@ -16,6 +17,17 @@ function run(ctx) {
   const m = (n) => { const r = /^([A-G])(b|#)?(-?\d)$/.exec(n); return 12 * (+r[3] + 1) + NOTE[r[1]] + (r[2] === '#' ? 1 : r[2] === 'b' ? -1 : 0); };
   const buf = (sec) => new Float32Array(Math.max(1, Math.ceil(sec * SR)));
   const env = (x, a, r) => { const n = x.length; for (let i = 0; i < n; i++) x[i] *= Math.min(1, i / (a * SR + 1)) * Math.min(1, (n - i) / (r * SR + 1)); return x; };
+  // ---------------- your own samples (optional) ----------------
+  const ASSETS = path.join(__dirname, '../../assets/audio');
+  const sampleFile = (kind, name) => ['wav', 'mp3'].map((x) => path.join(ASSETS, kind, `${name}.${x}`)).find((f) => fs.existsSync(f));
+  const cache = {};
+  const sample = (kind, name) => { // mono Float32Array or null
+    const k = kind + '/' + name; if (k in cache) return cache[k];
+    const f = sampleFile(kind, name); if (!f) return (cache[k] = null);
+    const b = MIX.loadAudio(f); const x = new Float32Array(b.n); for (let i = 0; i < b.n; i++) x[i] = (b.L[i] + b.R[i]) / 2;
+    ctx.log(`sample: ${path.relative(path.join(ASSETS, '..', '..'), f)}`);
+    return (cache[k] = x);
+  };
   const noise = (sec, lp = 1) => { const x = buf(sec); let y = 0; for (let i = 0; i < x.length; i++) { y += ((R() * 2 - 1) - y) / lp; x[i] = y; } return x; };
 
   // ---------------- music: one pattern per mood, sections from timeline.MUSIC ----------------
@@ -66,17 +78,31 @@ function run(ctx) {
     },
     silence() {},
   };
-  tl.MUSIC.forEach((s, i) => { const t1 = i + 1 < tl.MUSIC.length ? tl.MUSIC[i + 1].t : D - 0.2; (PAT[s.mood] || PAT.bouncy)(s.t, t1); });
+  const playSample = (x, t0, t1) => { // loop or trim a music sample to the section, 0.15 s fades at both ends
+    const n = Math.max(1, Math.round((t1 - t0) * SR)), y = new Float32Array(n), f = Math.round(0.15 * SR);
+    for (let i = 0; i < n; i++) y[i] = x[i % x.length] * Math.min(1, i / f, (n - i) / f);
+    mus.addMono(y, t0, 0.8);
+  };
+  tl.MUSIC.forEach((s, i) => {
+    const t1 = i + 1 < tl.MUSIC.length ? tl.MUSIC[i + 1].t : D - 0.12;
+    const own = s.mood !== 'silence' && sample('music', s.mood);
+    if (own) playSample(own, s.t, t1); else (PAT[s.mood] || PAT.bouncy)(s.t, t1);
+  });
 
   // ---------------- sound effects ----------------
   const chirp = (f0 = 3000, dur = 0.12) => { const x = buf(dur); let ph = 0; for (let i = 0; i < x.length; i++) { const t = i / SR; ph += (2 * Math.PI * f0 * (1 + 0.6 * Math.sin(Math.PI * t / dur))) / SR; x[i] = Math.sin(ph) * Math.sin(Math.PI * t / dur) ** 2 * 0.3; } return x; };
   const sweep = (dur, f0, f1, g = 0.4) => { const x = buf(dur); let ph = 0; for (let i = 0; i < x.length; i++) { const k = i / x.length; ph += 2 * Math.PI * (f0 * Math.pow(f1 / f0, k)) / SR; x[i] = Math.sin(ph) * (1 - k) * g; } return x; };
   const FX = {
-    whoosh: () => [I.noiseSweep(0.32, 500, 5000, { q: 1.4 }), 0.35],
+    whoosh: () => { const a = I.noiseSweep(0.36, 300, 6500, { q: 1.1 }), b = I.noiseSweep(0.3, 900, 3000, { q: 2.5 }); for (let i = 0; i < Math.min(a.length, b.length); i++) a[i] += b[i] * 0.6; return [a, 0.45]; },
     pop: () => [I.pop(), 0.7],
-    thud: () => [I.thud(), 1.0],
+    thud: () => { // body + a 55 Hz sub drop + a short click on top
+      const x = I.thud(), sub = buf(0.35); let ph = 0;
+      for (let i = 0; i < sub.length; i++) { const t = i / SR; ph += 2 * Math.PI * (55 + 50 * Math.exp(-t * 30)) / SR; sub[i] = Math.sin(ph) * Math.exp(-t * 9) * 0.9; }
+      const out = buf(Math.max(x.length, sub.length) / SR); for (let i = 0; i < out.length; i++) out[i] = (x[i] || 0) + (sub[i] || 0) * 0.8 + (i < 90 ? (R() * 2 - 1) * (1 - i / 90) * 0.5 : 0);
+      return [out, 1.0];
+    },
     boing: () => [I.boing(), 0.6],
-    click: () => [I.woodTick(2.2), 0.6],
+    click: () => { const x = I.woodTick(2.6); for (let i = 0; i < Math.min(60, x.length); i++) x[i] += (R() * 2 - 1) * (1 - i / 60) * 0.6; return [x, 0.7]; },
     tick: () => [I.woodTick(1.4), 0.5],
     crunch: () => { const x = noise(0.18, 3); for (let i = 0; i < x.length; i++) x[i] *= (R() < 0.12 ? 3 : 0.3) * Math.exp(-i / SR * 14); return [x, 0.8]; },
     ding: () => [I.bell(1568, 0.35), 0.5],
@@ -90,12 +116,23 @@ function run(ctx) {
     fanfare: () => { const out = buf(2); ['C5', 'F5', 'A5', 'C6'].forEach((n, k) => { const s = I.pluck(m(n), { decay: 0.4 }); const o = Math.round(k * 0.1 * SR); for (let i = 0; i < s.length && o + i < out.length; i++) out[o + i] += s[i] * 0.5; }); return [out, 0.6]; },
   };
   const LONG = {
+    // a real bedside alarm: bursts of 4 square beeps at 2.8 kHz, 3 bursts a second
+    alarm: (t, dur) => {
+      const x = buf(Math.max(0.4, dur)), beep = 0.055, gapB = 0.035, burst = 0.33;
+      for (let i = 0; i < x.length; i++) {
+        const tt = i / SR, inBurst = tt % burst, k = Math.floor(inBurst / (beep + gapB));
+        if (k < 4 && inBurst % (beep + gapB) < beep) { const e = Math.min(1, (inBurst % (beep + gapB)) / 0.003, (beep - inBurst % (beep + gapB)) / 0.003); x[i] = Math.sign(Math.sin(2 * Math.PI * 2800 * tt)) * 0.18 * e + Math.sin(2 * Math.PI * 5600 * tt) * 0.05 * e; }
+      }
+      sfx.addMono(env(x, 0.005, 0.08), t, 0.9);
+    },
     chirps: (t, dur) => { for (let k = 0; k * 0.22 < Math.min(dur, 6); k++) sfx.addMono(chirp(2600 + 900 * R(), 0.08 + 0.06 * R()), t + k * 0.22 + 0.05 * R(), 0.7, R() * 1.2 - 0.6); },
     cricket: (t, dur) => { for (let k = 0; k * 0.45 < Math.min(dur, 4); k++) for (let j = 0; j < 3; j++) sfx.addMono(sweep(0.025, 4300, 4300, 0.08), t + k * 0.45 + j * 0.04, 1); },
     hum: (t, dur) => { const x = buf(Math.max(0.3, dur)); for (let i = 0; i < x.length; i++) { const tt = i / SR; x[i] = (Math.sin(2 * Math.PI * 60 * tt) * 0.5 + Math.sin(2 * Math.PI * 120 * tt) * 0.3) * 0.25; } sfx.addMono(env(x, 0.1, 0.1), t, 0.6); },
     rewind: (t, dur) => { const x = buf(dur); let ph = 0; for (let i = 0; i < x.length; i++) { const tt = i / SR; ph += 2 * Math.PI * (900 * Math.exp(-tt * 1.5) + 300 * Math.sin(2 * Math.PI * 30 * tt) ** 2) / SR; x[i] = Math.sign(Math.sin(ph)) * 0.12 + (R() * 2 - 1) * 0.1; } sfx.addMono(env(x, 0.03, 0.05), t, 0.8); },
   };
   for (const e of tl.SFX) {
+    const own = sample('sfx', e.name);
+    if (own) { const n = e.dur ? Math.min(own.length, Math.round(e.dur * SR)) : own.length; sfx.addMono(own.subarray(0, n), e.t, 0.8 * (e.gain ?? 1)); continue; }
     if (LONG[e.name]) { LONG[e.name](e.t, e.dur || 1.2); continue; }
     const f = FX[e.name]; if (!f) { ctx.warn(`unknown sound effect "${e.name}"`); continue; }
     const [x, g] = f(); sfx.addMono(x, e.t, g * (e.gain ?? 1));
@@ -108,8 +145,9 @@ function run(ctx) {
   MIX.duck([mus], vo, { depth: 0.55, attack: 0.03, release: 0.35, threshold: 0.05 });
   const out = MIX.mixdown({ vo, mus, sfx }, { vo: 1.0, mus: 0.24, sfx: 0.55 });
   MIX.highpass(out, 30);
-  MIX.fadeOut(out, D - 0.15, D);
-  MIX.master(out, 0.8, 0.84, { lufs: ctx.lufs ?? -14 });
+  MIX.fadeOut(out, D - 0.12, D);
+  MIX.master(out, 0.8, 0.8, { lufs: ctx.lufs ?? -14 });
+  for (const ch of [out.L, out.R]) for (let i = 0; i < ch.length; i++) if (!Number.isFinite(ch[i])) throw new Error(`sound: the mix has a broken sample at ${(i / SR).toFixed(2)} s`);
   MIX.writeWav(ctx.file('build/out/music.wav'), out);
   ctx.log(`sound: ${tl.SFX.length} effects, music ${tl.MUSIC.map((s) => s.mood).join(' → ')}, ${D.toFixed(2)} s → build/out/music.wav`);
 }

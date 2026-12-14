@@ -13,7 +13,7 @@
     panic: { eyes: 'wide', es: 1.1, brows: 'worried', mouth: 'wavy', sweat: 1 },
     nervous: { eyes: 'open', brows: 'worried', mouth: 'wavy', sweat: 1, dart: true },
     tired: { eyes: 'tired', lid: 0.55, bags: 1, brows: 'tired', mouth: 'flat' },
-    dead: { eyes: 'wide', es: 1.05, bags: 1, brows: 'tired', mouth: 'flat', lookFixed: true, noBlink: true },
+    dead: { eyes: 'open', lid: 0.45, pupil: 0.62, bags: 1.2, brows: 'tired', mouth: 'flat', look: [0, 0.15], lookFixed: true, noBlink: true },
     suspicious: { eyes: 'open', squint: 0.5, brows: 'angry', mouth: 'flat', look: [0.8, 0] },
     dreamy: { eyes: 'happy', brows: 'up', mouth: 'smile', blush: 0.8, look: [0.4, -0.6] },
     embarrassed: { eyes: 'open', brows: 'worried', mouth: 'wavy', blush: 1, look: [-0.8, 0.3] },

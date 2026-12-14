@@ -3,7 +3,7 @@
   "slug": "just-one-episode",
   "language": "en",
   "premise": "You promise yourself one episode before bed and lose the whole night to a baking show.",
-  "voice": { "id": "UtGFWdNXV0N2DR9uhOQX", "name": "Elliot" },
+  "voice": { "id": "UtGFWdNXV0N2DR9uhOQX", "name": "Elliot", "tempo": 1.1 },
   "cast": {
     "hero": { "hoodie": "#E9A92B", "hair": "#5A3A24", "skin": "#F2C4A0", "pants": "#5D6470" },
     "extras": {}
@@ -26,7 +26,7 @@
     { "say": "my snacks,",
       "shot": { "scene": "insert", "time": "dawn", "object": "snack", "objectLabel": "EMPTY", "snacks": 5, "stamp": { "text": "CRUNCH", "y": 1250, "color": "#FFB03A", "sfx": "crunch" } } },
     { "say": "and an argument with a TV.",
-      "shot": { "scene": "stand", "time": "night", "mood": "angry", "action": "rant", "cam": "medium", "camMove": "handheld", "fx": ["symbols"], "lipsync": false } },
+      "shot": { "scene": "stand", "time": "night", "timeJump": true, "mood": "angry", "action": "rant", "cam": "medium", "camMove": "handheld", "fx": ["symbols"], "lipsync": false } },
     { "say": "Ten p.m.", "music": "bouncy",
       "shot": { "scene": "sofa", "time": "evening", "mood": "happy", "motion": "plop", "in": "flash", "cam": "medium", "cat": "shocked", "clock": "10:00 PM", "fx": ["rewind"],
         "hud": { "EPISODES": "1", "ALARM IN": "10h" }, "stamp": { "text": "PLOP!", "y": 700, "size": 130 } } },
@@ -89,10 +89,10 @@
     { "say": "[voice cracking] I cry.",
       "shot": { "scene": "sofa", "time": "dawn", "blanket": true, "mood": "crying", "cam": "face", "snacks": 4, "stamp": { "text": "", "at": "cry", "hit": true } } },
     { "say": "Then the screen says,",
-      "shot": { "scene": "tvBack", "time": "late", "blanket": true, "screen": { "state": "credits" } } },
+      "shot": { "scene": "tvBack", "time": "dawn", "blanket": true, "screen": { "state": "credits" } } },
     { "say": "\"Season 2, coming next year.\"",
       "shot": { "scene": "tvScreen", "screen": { "state": "season2", "texts": { "big": "SEASON 2", "sub": "COMING NEXT YEAR" } }, "camMove": "push" }, "sfx": ["stab"] },
-    { "say": "So I do the responsible thing.", "music": "bouncy",
+    { "say": "So I do the responsible thing.", "pause": true, "music": "bouncy",
       "shots": [
         { "scene": "sofa", "time": "dawn", "blanket": true, "mood": "dead", "motion": "freeze", "cam": "face", "fx": ["tumbleweed"], "lipsync": false },
         { "at": "responsible", "scene": "stand", "time": "dawn", "mood": "proud", "action": "heart", "motion": "stand_up", "cam": "medium", "in": "whip", "snacks": 4, "stamp": { "text": "BOING", "y": 520, "size": 90, "dur": 0.5 } }
@@ -102,11 +102,11 @@
     { "say": "I get into bed,",
       "shot": { "scene": "flop", "time": "dawn", "in": "whip", "bedClock": "6:05", "stamp": { "text": "FLOMP!", "at": "bed", "y": 760, "size": 130 } } },
     { "say": "I open my phone,",
-      "shot": { "scene": "bed", "time": "late", "mood": "neutral", "action": "phone", "cam": "face" } },
+      "shot": { "scene": "bed", "time": "dawn", "mood": "neutral", "action": "phone", "cam": "face" } },
     { "say": "and I find a new show.",
-      "shot": { "scene": "bed", "time": "late", "mood": "excited", "action": "phone", "cam": "close", "phone": { "app": "New for you", "color": "#E6402E", "big": "SOUP WARS", "title": "SEASON 1 OF 7", "button": "▶  PLAY E1" } } },
+      "shot": { "scene": "bed", "time": "dawn", "mood": "excited", "action": "phone", "cam": "close", "phone": { "app": "New for you", "color": "#E6402E", "big": "SOUP WARS", "title": "SEASON 1 OF 7", "button": "▶  PLAY E1" } } },
     { "say": "Just one episode.",
-      "shot": { "scene": "bed", "time": "late", "mood": "smug", "action": "point_up", "prop": "phone", "cam": "face", "in": "whip", "title": "Just one episode", "fx": ["blush"], "hud": { "EPISODES": "1", "ALARM IN": "!1h" } } }
+      "shot": { "scene": "bed", "time": "dawn", "mood": "smug", "action": "point_up", "prop": "phone", "cam": "face", "in": "whip", "title": "Just one episode", "fx": ["blush"], "hud": { "EPISODES": "1", "ALARM IN": "!1h" } } }
   ],
   "post": {
     "caption": "it's never just one episode 💀 #relatable",

@@ -18,7 +18,7 @@
     function hud(ctx, t) {
       const h = S.HUD.filter((x) => t >= x.t).pop(); if (!h) return;
       const hk = clamp((t - h.t) / 0.25), sc = h.t > 0 ? 1 + 0.25 * Math.sin(hk * PI) : 1;
-      let x = G.SAFE.x + 20; const y = G.SAFE.y + 18;
+      let x = G.SAFE.x + 20; const y = FMT.hud ? FMT.hud.y : G.SAFE.y + 18;
       for (const it of h.items) {
         const w1 = G.measure(ctx, it.label, 30, 'Inter', 800), w2 = G.measure(ctx, it.value, 34, 'Inter', 800), w = 26 + 22 + w1 + 14 + w2 + 26;
         ctx.save(); ctx.translate(x + w / 2, y + 32); ctx.scale(sc, sc); ctx.translate(-w / 2, -32);
@@ -59,15 +59,26 @@
     }
     // sound-word stamps live in screen space (not zoomed by the camera), so they always fit the frame;
     // their x/y are written for a 1080 x 1920 frame and scaled to this one
-    const STAMPS = S.SHOTS.flatMap((sh) => sh.stamps || []).filter((st) => st.text);
+    const STAMPS = S.SHOTS.flatMap((sh) => (sh.stamps || []).map((st) => Object.assign({ until: sh.end }, st))).filter((st) => st.text);
     const sx = W / 1080, sy = H / 1920, ss = FMT.stampScale;
-    function stamps(ctx, t) { for (const st of STAMPS) stamp(ctx, st.text, (st.x ?? 540) * sx, (st.y ?? 700) * sy, t, st.t, { size: (st.size || 120) * ss, color: st.color, dur: st.dur }); }
+    const SY = FMT.stampY || [0, 1920];
+    function stamps(ctx, t) { for (const st of STAMPS) stamp(ctx, st.text, clamp(st.x ?? 540, 320, 760) * sx, clamp(st.y ?? 700, SY[0], SY[1]) * sy, t, st.t, { size: (st.size || 120) * ss, color: st.color, dur: st.dur, until: st.until }); }
     // word-by-word captions in chunks of up to 3 words, broken at punctuation and pauses
-    const CH = []; { let cur = null; WORDS.forEach((w, i) => { const prev = WORDS[i - 1]; const brk = !cur || cur.w.length >= 3 || /[.,?!…]["”]?$/.test(prev[0]) || w[1] - prev[2] > 0.3; if (brk) { cur = { w: [], a: w[1] }; CH.push(cur); } cur.w.push(w); }); CH.forEach((c, i) => { c.b = CH[i + 1] ? Math.min(CH[i + 1].a, c.w[c.w.length - 1][2] + 0.6) : c.w[c.w.length - 1][2] + 0.5; }); }
+    const CH = []; { let cur = null; WORDS.forEach((w, i) => { const prev = WORDS[i - 1]; const brk = !cur || cur.w.length >= 3 || /[.,?!…]["”]?$/.test(prev[0]) || w[1] - prev[2] > 0.3; if (brk) { cur = { w: [], a: w[1] }; CH.push(cur); } cur.w.push(w); });
+      // no one-letter orphans ("I", "a") alone on screen: they flash like a stray bar. Join them to a neighbour.
+      for (let i = 0; i < CH.length; i++) {
+        const c = CH[i]; if (c.w.length !== 1 || c.w[0][0].replace(/[^A-Za-z0-9]/g, '').length > 1) continue;
+        const prev = CH[i - 1], next = CH[i + 1];
+        if (next && (!prev || /[.,?!…]["”]?$/.test(prev.w[prev.w.length - 1][0]) || prev.w.length >= 3)) { next.w.unshift(c.w[0]); next.a = c.a; CH.splice(i--, 1); }
+        else if (prev) { prev.w.push(c.w[0]); CH.splice(i--, 1); }
+      }
+      CH.forEach((c, i) => { c.b = CH[i + 1] ? Math.min(CH[i + 1].a, c.w[c.w.length - 1][2] + 0.6) : c.w[c.w.length - 1][2] + 0.5; }); }
     const CAP_Y = FMT.caption.y, CAP = FMT.caption.size;
     function captions(ctx, t) {
       const c = CH.find((q) => t >= q.a && t < q.b); if (!c) return;
       const words = c.w.map((w) => ({ txt: w[0].replace(/["“”]/g, '').toUpperCase(), raw: norm(w[0]), t: w[1] }));
+      // a one-letter word ("I", "a") opening a chunk appears with the next word, never alone on screen
+      if (words.length > 1 && words[0].txt.replace(/[^A-Z0-9]/g, '').length <= 1) words[0].t = words[1].t;
       const sp = CAP * 0.28;
       const ws = words.map((w) => G.measure(ctx, w.txt, CAP, 'Inter', 800));
       const total = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);

@@ -32,6 +32,7 @@ function problems(before, plan, words) {
   if (!Array.isArray(plan.arc) || !plan.arc.length) errs.push('missing "arc"');
   const ep = Object.assign({}, before, { beats: plan.beats });
   errs.push(...E.validate(ep));
+  if (!errs.length) errs.push(...require('../lib/rules').episode(E.normalize(JSON.parse(JSON.stringify(ep)))).errors);
   if (plan.beats.length !== before.beats.length) errs.push(`beats: expected exactly ${before.beats.length} beats (the voice is recorded), got ${plan.beats.length}`);
   else plan.beats.forEach((b, i) => { if (E.stripTags(b.say || '').trim() !== E.stripTags(before.beats[i].say).trim()) errs.push(`beats[${i}].say was changed: keep "${before.beats[i].say}"`); });
   if (errs.length) return errs;
@@ -39,6 +40,7 @@ function problems(before, plan, words) {
   const secs = Math.ceil(tl.DURATION);
   if (!Array.isArray(plan.seconds) || plan.seconds.length < secs - 1) errs.push(`"seconds" must have one entry per second (0..${secs - 1}), got ${(plan.seconds || []).length}`);
   tl.SHOTS.forEach((s, i) => { const d = s.end - s.at; if (d > MAX_SHOT) errs.push(`shot ${i + 1} (beat ${s.beat}, ${s.at.toFixed(1)}-${s.end.toFixed(1)} s, ${s.scene}) lasts ${d.toFixed(1)} s: add a second shot at a word of beat ${s.beat}`); });
+  errs.push(...require('../lib/rules').timeline(tl).errors);
   SL.deadAir(tl, MAX_STILL).forEach(([a, b]) => errs.push(`nothing changes on screen from ${a.toFixed(1)} to ${b.toFixed(1)} s: add a cut, stamp, overlay or flash in that stretch`));
   return errs;
 }
@@ -74,7 +76,10 @@ async function run(ctx) {
   if (!plan || hard.length) throw new Error(`no usable plan after 3 attempts: ${hard.slice(0, 5).join(' | ')}`);
   if (errs.length) ctx.warn(`accepted with ${errs.length} pacing warning(s); see shotlist.md`);
   fs.copyFileSync(ctx.file('episode.json'), ctx.file('episode.before-plan.json'));
-  const ep = Object.assign({}, before, { beats: plan.beats });
+  // the voice is already cut with the writer's pauses: keep them; collect what the planner wished it could draw
+  const beats = plan.beats.map((b, k) => (before.beats[k] && before.beats[k].pause ? Object.assign({}, b, { pause: true }) : b));
+  const missing = [...new Set([...(before.missing_assets || []), ...(plan.missing_assets || [])])];
+  const ep = Object.assign({}, before, { beats }, missing.length ? { missing_assets: missing } : {});
   fs.writeFileSync(ctx.file('episode.json'), JSON.stringify(ep, null, 2));
   fs.writeFileSync(ctx.file('plan.json'), JSON.stringify({ arc: plan.arc, seconds: plan.seconds }, null, 1));
   fs.writeFileSync(ctx.file('plan.md'), markdown(ep, plan, t));

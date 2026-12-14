@@ -13,7 +13,8 @@
 //   voice  ElevenLabs reads the script, then transcribes it for word timings     needs ELEVENLABS_API_KEY
 //          (or bring your own: --audio vo.mp3 [--words words.json])
 //   plan   Claude directs every second (arc, actions, effects, sounds), reworks the shots -> plan.md
-//          (--skip-plan to keep the storyboard as written, --replan for a new plan)
+//          (--skip-plan to keep the storyboard as written, --replan for a new plan; a re-run of a finished
+//          episode never calls Claude on its own: pass --plan to plan one that has no plan.json)
 //   score  aligns script and voice, resolves every shot, overlay and sound cue -> timeline.json + shotlist.md
 //   sound  music bed + sound effects + voice, mixed to -14 LUFS
 //   render every frame in headless Chrome, muxed -> episodes/<slug>/<slug>.mp4
@@ -54,11 +55,18 @@ async function runStages(ctx, from = 'write', to = 'qa') {
     console.log(`\n── ${st} ──`);
     if (st === 'write') await require('./stages/write').run(ctx);
     if (st === 'voice') await require('./stages/voice').run(ctx);
-    if (st === 'plan') await require('./stages/plan').run(ctx);
+    if (st === 'plan') {
+      // plan calls Claude (paid). It runs by itself only for a new episode (a run that includes write);
+      // re-running a finished episode from voice/plan needs an explicit --plan or --replan
+      const asked = ctx.opts.plan || ctx.opts.replan || STAGES.indexOf(from) <= STAGES.indexOf('write');
+      if (ctx.opts['skip-plan'] || ctx.opts.skipPlan) ctx.log('plan skipped (--skip-plan)');
+      else if (!asked && !fs.existsSync(ctx.file('plan.json'))) ctx.log('plan skipped: it calls the Claude API (pass --plan to run it)');
+      else await require('./stages/plan').run(ctx);
+    }
     if (st === 'score') await require('./stages/score').run(ctx);
     if (st === 'sound') require('./stages/sound').run(ctx);
     if (st === 'render') require('./stages/render').run(ctx);
-    if (st === 'qa') { require('./stages/render').qa(ctx); if (ctx.review) await require('./stages/write').review(ctx); }
+    if (st === 'qa') { require('./stages/qa').run(ctx); if (ctx.review) await require('./stages/write').review(ctx); }
     console.log(`   (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   }
 }
@@ -101,6 +109,12 @@ async function main() {
   if (cmd === 'check') {
     const ep = JSON.parse(fs.readFileSync(ctx.file('episode.json'), 'utf8'));
     const errs = E.validate(ep);
+    if (!errs.length) {
+      const R = require('./lib/rules'), a = R.episode(E.normalize(ep));
+      const tl = fs.existsSync(ctx.file('timeline.json')) ? R.timeline(JSON.parse(fs.readFileSync(ctx.file('timeline.json'), 'utf8'))) : { errors: [], warnings: [] };
+      errs.push(...a.errors, ...tl.errors);
+      [...a.warnings, ...tl.warnings].forEach((w) => console.log('⚠ ' + w));
+    }
     if (errs.length) { console.log(errs.join('\n')); process.exitCode = 1; } else console.log(`✓ episode.json is valid: ${ep.beats.length} beats, ${E.narration(ep, { tags: false }).split(' ').length} words`);
     return;
   }

@@ -4,6 +4,7 @@
     order: 6,
     describe: 'kitchen at night, the fridge door swings open, hero stands next to it. note: three short lines on the fridge note.',
     anchors: { face: [860, 1000] },
+    cam: { zoom: { medium: 1.25 } }, // the hero is smaller here: matches the stand shots around it
     tags: ['hero'],
     wideSafe: true,
   }, (E) => {

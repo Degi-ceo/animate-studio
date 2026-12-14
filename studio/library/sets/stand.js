@@ -10,6 +10,6 @@
     wideSafe: true,
   }, (E) => {
     const { U, G, T, Wd, UI, S, EP, W, H, X0, XW, PI, INK, clamp, lerp, ease, kf, pop, spring, sstep, pt, guy, heroPose, withPal, palFor, HERO, MODE, skyOf, lightOf, HIP, sofaRoom, bedroomBase, burstBG, branchSky, BG, CAT, MOODS, PROPS, standBase, label, fitText, blink, talk, vis, talkEnv } = E;
-    return (ctx, t, sh) => sofaRoom(ctx, t, Object.assign({}, sh, { cat: sh.cat }), () => guy(ctx, (u) => heroPose(sh, standBase(sh, 1620, 1.25), u), t));
+    return (ctx, t, sh) => sofaRoom(ctx, t, Object.assign({}, sh, { cat: sh.cat, _table: false }), () => guy(ctx, (u) => heroPose(sh, standBase(sh, 1620, 1.25), u), t));
   });
 })();

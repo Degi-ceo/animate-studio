@@ -3,7 +3,7 @@
 (function () {
   Lib.group('action', {
     idle: { describe: 'hands resting' },
-    hold: { describe: 'holds a prop (prop: remote | phone | mug | snack)' },
+    hold: { describe: 'holds a prop (prop: remote | phone | mug | snack | bottle | clothes)' },
     point_up: { describe: 'raises ONE finger ("just one")' },
     point: { describe: 'points to the side' },
     point_viewer: { describe: 'points at the viewer' },
@@ -46,7 +46,7 @@
       thumbs_up: () => ({ armL: pt(-110, -10), armR: pt(160, -200, 'thumb') }),
       fist_shake: (o, lt) => ({ armL: pt(-120, -30, 'fist'), armR: pt(170 + Math.sin(lt * 26) * 22, -300 + Math.cos(lt * 26) * 22, 'fist', { noSmear: true }) }),
       rant: (o, lt) => ({ armL: pt(-200 + Math.sin(lt * 18) * 30, -300 + Math.cos(lt * 18) * 40, 'open', { noSmear: true }), armR: pt(150, -260 + Math.sin(lt * 11) * 30, 'point', { fa: -PI / 2 - 0.4, noSmear: true }) }),
-      arms_crossed: () => ({ armsFront: true, armL: pt(70, -110, 'fist', { noSmear: true }), armR: pt(-70, -100, 'fist', { noSmear: true }), brows: 'angry' }),
+      arms_crossed: () => ({ crossed: true, brows: 'angry' }),
       thinking: () => ({ armL: pt(-60, -90, 'fist'), armR: pt(40, -215, 'fist', { bend: 0.5 }), look: [0.6, -0.6] }),
       phone: () => ({ armR: pt(40, -150, 'hold', { prop: phoneProp(), noSmear: true }), armL: pt(-50, -130), look: [0, 0.8] }),
       eat: (o, lt) => { const c = (lt * 1.6) % 1, m = c < 0.5 ? ease.inOutQuad(c / 0.5) : 1 - ease.inOutQuad((c - 0.5) / 0.5); return { mouth: m > 0.8 ? 'o' : 'chew', lipsync: false, armR: pt(lerp(150, 40, m), lerp(-20, -250, m), 'fist', { propFront: m > 0.3 ? chip : null, bend: 0.4, noSmear: true }), armL: pt(-120, -40, 'hold', { prop: bag }) }; },
@@ -57,7 +57,7 @@
       lean_back: (o, lt) => { const k = ease.outCubic(clamp(lt / 0.5)); return { y: 30 * k, sy: 1 - 0.08 * k, tilt: 0.08 * k, armL: pt(-80, -360, 'fist', { bend: -0.6 }), armR: pt(80, -360, 'fist', { bend: -0.6 }) }; },
       reach: (o, lt) => { const k = ease.outBack(clamp(lt / 0.4)); return { armL: pt(-110, -10), armR: pt(lerp(110, 320, k), lerp(-10, -200, k), 'open'), lean: -0.05 * k }; },
       hug_self: () => ({ armsFront: true, armL: pt(80, -150, 'open', { noSmear: true }), armR: pt(-80, -140, 'open', { noSmear: true }), tremble: true }),
-      salute: () => ({ armL: pt(-110, -10), armR: pt(60, -330, 'open', { bend: 0.7, fa: -2.6 }) }),
+      salute: () => ({ armsFront: true, armL: pt(-110, -10), armR: pt(100, -345, 'open', { bend: 0.75, fa: -2.5, noSmear: true }) }), // the hand in front of the temple
     };
   });
 })();

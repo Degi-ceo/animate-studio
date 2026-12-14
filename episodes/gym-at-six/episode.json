@@ -5,7 +5,8 @@
   "premise": "You swear you'll hit the gym at 6 AM tomorrow and end up paying for a sofa workout.",
   "voice": {
     "id": "UtGFWdNXV0N2DR9uhOQX",
-    "name": "Elliot"
+    "name": "Elliot",
+    "tempo": 1.1
   },
   "cast": {
     "hero": {
@@ -75,7 +76,8 @@
             "zzz"
           ],
           "bedClock": "11:30",
-          "lipsync": false
+          "lipsync": false,
+          "pose": "lie"
         },
         {
           "at": "new",
@@ -105,7 +107,7 @@
         "mood": "excited",
         "action": "point_up",
         "cam": "face",
-        "clock": "6:00 AM"
+        "title": "Gym at 6 AM"
       }
     },
     {
@@ -137,7 +139,7 @@
           "time": "night",
           "mood": "proud",
           "action": "hold",
-          "prop": "phone",
+          "prop": "clothes",
           "cam": "medium",
           "in": "whip",
           "clock": "10:00 PM"
@@ -236,7 +238,8 @@
         "stamp": {
           "text": "CLICK",
           "y": 1250
-        }
+        },
+        "bedClock": "6:00"
       }
     },
     {
@@ -252,7 +255,8 @@
           "stamp": {
             "text": "BEEP",
             "y": 500
-          }
+          },
+          "clockText": "6:09"
         },
         {
           "at": "Snooze",
@@ -267,7 +271,8 @@
           "stamp": {
             "text": "CLICK",
             "y": 1250
-          }
+          },
+          "bedClock": "6:09"
         }
       ]
     },
@@ -287,7 +292,8 @@
             "text": "BEEP",
             "at": "Alarm",
             "y": 500
-          }
+          },
+          "clockText": "6:18"
         },
         {
           "at": "Snooze",
@@ -324,7 +330,8 @@
             "text": "BEEP ×5",
             "at": "five",
             "y": 500
-          }
+          },
+          "bedClock": "6:36"
         },
         {
           "at": "negotiating",
@@ -436,7 +443,8 @@
           "fx": [
             "zzz"
           ],
-          "lipsync": false
+          "lipsync": false,
+          "pose": "lie"
         },
         {
           "at": "second",
@@ -536,7 +544,7 @@
         "time": "day",
         "mood": "happy",
         "action": "hold",
-        "prop": "mug",
+        "prop": "bottle",
         "cam": "medium",
         "note": [
           "GYM",
@@ -608,7 +616,7 @@
       "say": "Then another.",
       "shot": {
         "scene": "sofa",
-        "time": "evening",
+        "time": "day",
         "mood": "excited",
         "action": "phone",
         "cam": "close",
@@ -630,7 +638,7 @@
         {
           "at": "lift",
           "scene": "sofa",
-          "time": "evening",
+          "time": "day",
           "mood": "tired",
           "action": "phone",
           "cam": "close",
@@ -662,7 +670,7 @@
       "say": "Too inspired to move.",
       "shot": {
         "scene": "sofa",
-        "time": "evening",
+        "time": "day",
         "mood": "dead",
         "motion": "slump",
         "cam": "medium",
@@ -678,7 +686,7 @@
       "music": "tense",
       "shot": {
         "scene": "sofa",
-        "time": "evening",
+        "time": "day",
         "mood": "suspicious",
         "action": "phone",
         "cam": "face",
@@ -702,7 +710,7 @@
       "say": "My gym membership renewed.",
       "shot": {
         "scene": "sofa",
-        "time": "evening",
+        "time": "day",
         "mood": "shocked",
         "cam": "close",
         "camMove": "crash",
@@ -722,7 +730,7 @@
       "shots": [
         {
           "scene": "stand",
-          "time": "evening",
+          "time": "day",
           "mood": "angry",
           "action": "rant",
           "cam": "medium",
@@ -743,7 +751,7 @@
         {
           "at": "sofa",
           "scene": "sofa",
-          "time": "evening",
+          "time": "day",
           "mood": "dead",
           "motion": "slump",
           "cam": "wide",
@@ -773,12 +781,13 @@
           "scene": "stand",
           "time": "night",
           "mood": "smug",
-          "action": "salute",
+          "action": "hold",
           "cam": "close",
           "camMove": "push",
           "fx": [
             "stars"
-          ]
+          ],
+          "prop": "clothes"
         }
       ]
     },

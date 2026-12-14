@@ -1,5 +1,8 @@
-loudness: -13.9 LUFS integrated, true peak -1.5 dBFS (target -14 LUFS)
-shots: 49, average 1.49 s, longest 2.40 s (beat 8)
-hook: first cut at 1.60 s
+loudness: -13.8 LUFS integrated, true peak -1.8 dBFS (target -14 LUFS)
+shots: 49, average 1.19 s, longest 2.00 s (beat 24)
+hook: first cut at 1.37 s
 script ↔ voice match: 100%
 animation: no unexplained jumps mid-shot
+rules: OK (clock vs time, catalogue, no shot under 0.65 s)
+file: gym-at-six.mp4 58.30 s, 20.0 MB
+loop: 0.17 s from the last word to the end

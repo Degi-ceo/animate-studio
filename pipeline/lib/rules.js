@@ -1,0 +1,68 @@
+// Story-logic rules the schema cannot see. Shared by `check`, the score stage (before anything is rendered)
+// and the qa stage. errors block; warnings are reported.
+//   rules.episode(ep)  -> { errors, warnings }   (episode.json, normalised)
+//   rules.timeline(tl) -> { errors, warnings }   (timeline.json)
+const C = require('../catalog');
+
+const MIN_SHOT = 0.65;
+const ALLOWED = { // which "time" a clock reading fits
+  morning: ['dawn', 'day'], // 5:00-11:59 AM
+  afternoon: ['day'], // 12:00-4:59 PM
+  early_evening: ['day', 'evening'], // 5:00-7:59 PM
+  evening: ['evening', 'night', 'late'], // 8:00-11:59 PM
+  small_hours: ['night', 'late', 'dawn'], // midnight-4:59 AM
+};
+
+// "6:00 AM", "10 PM", "Midnight", "6:09" (no AM/PM: AM, a bedside alarm) -> part of day, or null
+function partOfDay(text, assumeAM = true) {
+  const s = String(text).trim().toLowerCase();
+  if (/midnight/.test(s)) return 'small_hours';
+  if (/noon/.test(s)) return 'afternoon';
+  const m = /(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?/.exec(s);
+  if (!m) return null;
+  let h = +m[1] % 12; const pm = m[3] ? m[3][0] === 'p' : !assumeAM;
+  if (pm) h += 12;
+  if (h < 5) return 'small_hours';
+  if (h < 12) return 'morning';
+  if (h < 17) return 'afternoon';
+  if (h < 20) return 'early_evening';
+  return 'evening';
+}
+
+function episode(ep) {
+  const errors = [], warnings = [];
+  let time = 'day', shown = null; // shown: the last clock on screen, in force until a new clock or a time jump
+  ep.beats.forEach((b, bi) => (b.shots || [b.shot]).forEach((s, si) => {
+    const P = `beats[${bi}]${b.shots && b.shots.length > 1 ? `.shots[${si}]` : ''}`;
+    if (s.time) time = s.time;
+    const reading = s.clock || s.clockText || s.bedClock;
+    const jump = s.timeJump || s.title || ['whip', 'flash', 'zoom'].includes(s.in) || (s.fx || []).includes('rewind');
+    if (reading) shown = { text: reading, part: partOfDay(reading) };
+    else if (jump) shown = null;
+    else if (shown && shown.part && s.time && !ALLOWED[shown.part].includes(time)) errors.push(`${P}.time: "${time}" right after the clock showed "${shown.text}", with no time jump (use ${ALLOWED[shown.part].join(' or ')}, show a new clock, or cut with whip/flash; timeJump: true for a deliberate one)`);
+    for (const [field, assumeAM] of [['clock', true], ['clockText', true], ['bedClock', true]]) {
+      if (!s[field]) continue;
+      const part = partOfDay(s[field], assumeAM);
+      if (part && !ALLOWED[part].includes(time)) errors.push(`${P}.${field}: "${s[field]}" does not fit time "${time}" (use ${ALLOWED[part].join(' or ')})`);
+    }
+    if (s.title && s.clock) errors.push(`${P}: a title and a clock in the same shot collide: give one of them its own shot`);
+    if (s.prop && !C.PROPS.includes(s.prop)) errors.push(`${P}.prop: "${s.prop}" is not in the catalogue (${C.PROPS.join('|')}): list it in missing_assets instead`);
+    if (s.hold && !C.PROPS.includes(s.hold)) errors.push(`${P}.hold: "${s.hold}" is not in the catalogue (${C.PROPS.join('|')})`);
+    if (s.object && !C.OBJECTS.includes(s.object)) errors.push(`${P}.object: "${s.object}" is not in the catalogue (${C.OBJECTS.join('|')}): list it in missing_assets instead`);
+  }));
+  return { errors, warnings };
+}
+
+function timeline(tl) {
+  const errors = [], warnings = [];
+  tl.SHOTS.forEach((s, i) => {
+    const d = s.end - s.at;
+    if (d < MIN_SHOT - 1e-6) errors.push(`shot ${i} (beat ${s.beat}, ${s.at.toFixed(2)} s) lasts ${d.toFixed(2)} s: under ${MIN_SHOT} s`);
+    if (d > 2.2 && (!s.motion || s.motion === 'none') && (!s.camMove || s.camMove === 'static') && !s.phone && !s.title) warnings.push(`shot ${i} (beat ${s.beat}) holds still for ${d.toFixed(1)} s: add a camMove, motion or overlay`);
+  });
+  const pops = tl.SFX.filter((x) => x.name === 'pop').map((x) => x.t);
+  for (let i = 1; i < pops.length; i++) if (pops[i] - pops[i - 1] < 3) warnings.push(`two pops ${(pops[i] - pops[i - 1]).toFixed(1)} s apart at ${pops[i].toFixed(1)} s`);
+  return { errors, warnings };
+}
+
+module.exports = { episode, timeline, partOfDay, MIN_SHOT };

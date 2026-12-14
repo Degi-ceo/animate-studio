@@ -5,17 +5,23 @@
 (function () {
   Lib.formats = {
     '9:16': {
-      bleed: 0,
+      bleed: 260, // close shots near a set's edge (the kitchen) can look past the 1080 stage
+      // fixed, separate bands (frame px): HUD 225-289 · clock ~340-460 · title ~480-580 · picture · stamps
+      // 530-1290 · captions ~1340-1460 · below 1500 the platform's own buttons and description
+      hud: { y: 225 },
       caption: { y: 1400, size: 88 },
-      title: { x: -50, y: 520, timeY: 400 },
-      phone: { from: 2600, side: { x: 190, y: 960, h: 900, rot: 0.07 }, center: { x: -40, y: 880, h: 1150, rot: -0.04 } },
+      title: { x: -50, y: 530, timeY: 400 },
+      phone: { from: 2600, side: { x: 250, y: 960, h: 660, rot: 0.06 }, center: { x: -20, y: 780, h: 980, rot: -0.04 } },
+      stampY: [600, 1220], // stamp centres, in 1080 x 1920 units
       stampScale: 1,
     },
     '16:9': {
       bleed: 480,
+      hud: { y: 72 },
       caption: { y: 900, size: 76 },
       title: { x: 0, y: 290, timeY: 190 },
       phone: { from: 1900, side: { x: 520, y: 560, h: 860, rot: 0.06 }, center: { x: 0, y: 560, h: 900, rot: -0.03 } },
+      stampY: [600, 1220],
       stampScale: 0.85,
     },
   };
