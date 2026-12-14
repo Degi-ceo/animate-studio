@@ -51,8 +51,12 @@
   const blink = (t, seed = 1) => { const p = 3.1 + U.hash(seed) * 1.2; const ph = ((t + U.hash(seed, 2) * p) % p); return ph < 0.13 ? Math.sin((ph / 0.13) * PI) : 0; };
   const norm = (w) => String(w).toLowerCase().replace(/[^a-z0-9ąćęłńóśźż']/g, '');
   const PUNCH = new Set((S.PUNCH || []).map(norm));
-  const accent = (t) => { let a = 0; for (const [w, s0] of WORDS) { if (s0 > t) break; if (PUNCH.has(norm(w)) && t - s0 < 0.5) a = Math.max(a, Math.exp(-(t - s0) * 7)); } return a; };
-  const talkEnv = (t) => (talk(t) + talk(t - 0.08) + talk(t - 0.16) + talk(t - 0.24)) / 4;
+  const sstep = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+  // punch-word accent: ramps in over 3 frames, then decays (no one-frame pop)
+  const accent = (t) => { let a = 0; for (const [w, s0] of WORDS) { if (s0 - 0.1 > t) break; if (!PUNCH.has(norm(w))) continue; const k = t - s0 + 0.1; if (k < 0.1) a = Math.max(a, sstep(k / 0.1)); else if (k < 0.7) a = Math.max(a, Math.exp(-(k - 0.1) * 6)); } return a; };
+  // speaking envelope for the body: smooth in before a word, holds through short gaps, eases out after,
+  // so gestures follow phrases instead of flickering with every syllable (that is the mouth's job)
+  const talkEnv = (t) => { let e = 0; for (const [, a, b] of WORDS) { if (a - 0.15 > t) break; if (t > b + 0.35) continue; e = Math.max(e, t < a ? sstep((t - a + 0.15) / 0.15) : t <= b ? 1 : 1 - sstep((t - b) / 0.35)); } return e; };
 
   // ---------- props ----------
   const remote = (ctx, Hd, ang) => { ctx.save(); ctx.translate(Hd[0], Hd[1]); ctx.rotate((ang || 0) + PI / 2); G.rrect(ctx, -18, -70, 36, 110, 12, { fill: '#2C2C36', lw: 6, seed: 1200, stroke: INK }); G.ellipse(ctx, 0, -52, 8, 8, { fill: '#FF3A30', lw: 0, seed: 1201 }); ctx.restore(); };
@@ -119,7 +123,15 @@
   // body motions over the shot (local time lt)
   const MOTIONS = {
     none: () => ({}),
-    plop: (lt) => { const land = 0.45; if (lt < land) { const k = ease.inQuad(clamp(lt / land)); return { y: lerp(-900, 0, k), sy: 1.22, sx: 0.84, eyes: 'wide', mouth: 'o' }; } const sq = spring(lt, land, 2.6, 6); return { sy: 1 - 0.28 * sq, sx: 1 + 0.24 * sq }; },
+    // cannonball: knees tucked and arms up while falling, then knees and arms settle after the landing
+    plop: (lt) => {
+      const land = 0.45;
+      if (lt < land) { const k = ease.inQuad(clamp(lt / land)); return { y: lerp(-900, 0, k), sy: 1.12, sx: 0.9, eyes: 'wide', mouth: 'o', knees: [0.9, 0.9], armL: pt(-210, -400, 'open', { noSmear: true }), armR: pt(210, -400, 'open', { noSmear: true }) }; }
+      const sq = spring(lt, land, 2.6, 6), u = ease.outCubic(clamp((lt - land) / 0.25)), kn = 0.9 * (1 - u);
+      const r = { sy: 1 - 0.28 * sq, sx: 1 + 0.24 * sq, knees: [kn, kn] };
+      if (u < 1) { r.armL = pt(lerp(-210, -110, u), lerp(-400, -10, u), 'open', { noSmear: true }); r.armR = pt(lerp(210, 110, u), lerp(-400, -10, u), 'open', { noSmear: true }); }
+      return r;
+    },
     jump: (lt) => { const k = Math.sin(clamp(lt / 0.5) * PI); return { y: -260 * k, sy: 1 + 0.12 * k, sx: 1 - 0.08 * k }; },
     slump: (lt) => { const k = ease.outCubic(clamp(lt / 0.8)); return { y: 70 * k, sy: 1 - 0.14 * k, lean: 0.12 * k, tilt: 0.2 * k }; },
     tremble: (lt) => ({ x: Math.sin(lt * 70) * 5 }),
@@ -131,17 +143,18 @@
 
   // a full pose for the hero in a shot
   function heroPose(sh, base, u) {
-    const lt = u - sh.at;
+    const lt = Math.max(0, u - sh.at); // never pose from before the shot began (no false smear on the first frame)
     const m = MOODS[sh.mood] || MOODS.neutral;
     const a = (ACTIONS[sh.action] || ACTIONS.idle)(sh, lt);
     const mo = (MOTIONS[sh.motion] || MOTIONS.none)(lt);
     const { x: ax = 0, y: ay = 0, ...ar } = a, { x: mx = 0, y: my = 0, ...mr } = mo;
     const p = Object.assign({ lid: 0 }, base, m, ar, mr);
     p.x = (base.x || 0) + ax + mx; p.y = (base.y || 0) + ay + my;
-    if (m.dart) p.look = [Math.sin(u * 9) > 0 ? -0.9 : 0.9, -0.3];
+    if (m.dart) p.look = [clamp(Math.sin(u * 4.5) * 3, -1, 1) * 0.9, -0.3];
     if (!m.noBlink && !p.lid) p.lid = blink(u, 3);
     if (p.lid == null) p.lid = 0;
     const lips = sh.lipsync !== false && m.lipsync !== false && a.lipsync !== false && !p.still;
+    p.lips = lips;
     p.talk = lips ? talk(u) * (sh.talkScale || 1) : 0;
     if (sh.blanket) p.blanket = true;
     if (sh.fx.includes('sweat')) p.sweat = 1;
@@ -152,8 +165,8 @@
   }
   // talk-driven beat gestures + punch-word accents + automatic smears and squash
   function life(p, t) {
-    if (!p.talk || p.still) return p;
-    const g = talkEnv(t), ac = accent(t);
+    if (!p.lips || p.still) return p;
+    const g = talkEnv(t) * (0.75 + 0.25 * Math.sin(t * 2.3)), ac = accent(t);
     for (const [a, sd] of [['armL', -1], ['armR', 1]]) {
       const A = p[a]; if (!A || !A.h || A.noSmear || A.hand === 'hold' || A.prop || A.propFront) continue;
       const ph = Math.sin(t * 3.1 + (sd > 0 ? 1.3 : 0));
@@ -321,7 +334,8 @@
       else if (inter === 'hug') { p.x = 540 + sd * 150; p[near] = pt(-sd * 200, -170, 'open', { noSmear: true }); p[far] = pt(sd * 110, -30); }
       else { p[near] = pt(-sd * 110, -30); p[far] = pt(sd * 110, -30); }
       const speaking = isHero ? sh.speaker !== 'other' : sh.speaker === 'other';
-      p.talk = speaking && sh.lipsync !== false ? talk(u) : 0;
+      p.lips = speaking && sh.lipsync !== false;
+      p.talk = p.lips ? talk(u) : 0;
       if (!isHero && w.label) p.prop = label(w.label, w.labelColor);
       if (isHero && sh.heroLabel) p.prop = label(sh.heroLabel, '#4C72B6');
       return p;

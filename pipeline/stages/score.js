@@ -25,7 +25,7 @@ function build(ep, words, { fps = 30 } = {}) {
       at = Math.round(at * fps) / fps;
       const sh = Object.assign({}, s, { at, beat: bi });
       const st = s.stamp ? [].concat(s.stamp) : [];
-      sh.stamps = st.map((x) => { const tw = x.at ? A.find(x.at) : null; return { text: String(x.text || '').toUpperCase(), t: tw != null ? tw : at + 0.25, hit: !!x.hit, color: x.color, size: x.size, y: x.y, x: x.x, dur: x.dur, sfx: x.sfx }; });
+      sh.stamps = st.map((x) => { const tw = x.at ? A.find(x.at) : null; return { text: String(x.text || '').toUpperCase(), t: tw != null ? tw : at + (sh.motion === 'plop' ? 0.45 : 0.25), hit: !!x.hit, color: x.color, size: x.size, y: x.y, x: x.x, dur: x.dur, sfx: x.sfx }; });
       shots.push(sh);
     });
     // beat-level sound effects: "name" (at the beat start) or "name@word"

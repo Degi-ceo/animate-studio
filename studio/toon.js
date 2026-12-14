@@ -153,10 +153,12 @@
     // the elbow always bends OUTWARD (away from the body): of the two possible bends, take the one whose
     // control point lies further out on this arm's side (a.inward flips it for the rare inward pose)
     const mag = Math.abs(a.bend != null ? a.bend : 0.35);
-    const c1 = hose(A, Hd, mag), c2 = hose(A, Hd, -mag);
-    const out = (c) => sd * c[0] - 0.15 * c[1]; // further out to the side, slightly favouring a lower elbow
-    let C = out(c1) >= out(c2) ? c1 : c2;
-    if (a.inward) C = C === c1 ? c2 : c1;
+    // Chosen continuously, never by a hard either/or: when the hand passes the shoulder line the arm
+    // straightens for a moment and bends the other way, instead of the elbow snapping across in one frame.
+    const dx = Hd[0] - A[0], dy = Hd[1] - A[1], dd = Math.hypot(dx, dy) || 1;
+    const pref = (-sd * dy - 0.15 * dx) / dd; // > 0: the +bend side is further out
+    const side = clamp(pref / 0.25, -1, 1) * (a.inward ? -1 : 1);
+    const C = hose(A, Hd, mag * side);
     if (a.smear) { // smear frame: a stretched ghost of the arm + speed lines from where the hand just was
       const S0 = a.smear, d = Math.hypot(Hd[0] - S0[0], Hd[1] - S0[1]);
       if (d > 30) {

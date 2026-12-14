@@ -108,7 +108,7 @@
 | 0:45 | filled my water bottle. | #32 kitchen |  |
 | 0:46 | I even stretched. | #32 kitchen → #33 stand |  |
 | 0:47 | Then | #33 stand → #34 sofa |  |
-| 0:48 | I sat down to | #34 sofa | 48.1 stamp "PLOP!"; 48.1 ♪ pop; 48.3 ♪ thud |
+| 0:48 | I sat down to | #34 sofa | 48.3 stamp "PLOP!"; 48.3 ♪ thud; 48.3 ♪ pop |
 | 0:49 | tie my shoes. | #34 sofa |  |
 | 0:50 | And the sofa said | #34 sofa → #35 sofa |  |
 | 0:51 | hello. | #35 sofa |  |

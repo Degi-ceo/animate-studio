@@ -44,6 +44,29 @@ function stills(ctx, times) {
   return ts;
 }
 
+// Animation glitch detector: decode the finished film small and grey, measure how much each frame differs
+// from the previous one, and flag sudden jumps in the middle of a shot that no planned event explains
+// (a cut, transition, flash, stamp, overlay). Those are pops: a limb snapping, a pose flipping, a flicker.
+function glitches(file, tl, fps = 30) {
+  const W = 68, H = 120;
+  const r = spawnSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-i', file, '-vf', `fps=${fps},scale=${W}:${H},format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 });
+  const buf = r.stdout; if (!buf || !buf.length) return null;
+  const n = Math.floor(buf.length / (W * H)), d = new Float32Array(Math.max(0, n - 1));
+  for (let i = 1; i < n; i++) { let s = 0; const a = (i - 1) * W * H, b = i * W * H; for (let k = 0; k < W * H; k++) s += Math.abs(buf[b + k] - buf[a + k]); d[i - 1] = s / (W * H); }
+  const ev = require('../lib/shotlist').events(tl);
+  const explained = (t) => ev.some((e) => { const after = e.kind === 'overlay' ? 0.6 : e.kind === 'cut' ? 0.35 : 0.3; return t >= e.t - 0.12 && t <= e.t + after; });
+  const out = [];
+  for (let i = 0; i < d.length; i++) {
+    const win = Array.from(d.slice(Math.max(0, i - 15), Math.min(d.length, i + 16))).sort((x, y) => x - y), med = win[win.length >> 1];
+    const t = (i + 1) / fps;
+    if (d[i] > Math.max(4, med * 3) && !explained(t)) {
+      const last = out[out.length - 1];
+      if (last && t - last.to < 0.15) { last.to = t; last.peak = Math.max(last.peak, d[i]); } else out.push({ from: t, to: t, peak: d[i] });
+    }
+  }
+  return out;
+}
+
 function qa(ctx) {
   stageStudio(ctx);
   const tl = JSON.parse(fs.readFileSync(ctx.file('timeline.json'), 'utf8'));
@@ -63,9 +86,12 @@ function qa(ctx) {
   const long = tl.SHOTS.filter((s) => s.end - s.at > 4.5);
   if (long.length) report.push(`⚠ ${long.length} shot(s) longer than 4.5 s: beats ${long.map((s) => s.beat).join(', ')} (split them with a second shot)`);
   report.push(`script ↔ voice match: ${(tl.alignQuality * 100).toFixed(0)}%`);
+  const film = [ctx.file(`${ctx.slug}.mp4`), ctx.file(`${ctx.slug}-draft.mp4`)].find((f) => fs.existsSync(f));
+  const gl = film ? glitches(film, tl) : null;
+  if (gl) report.push(gl.length ? `⚠ ${gl.length} possible animation glitch(es) (sudden jumps mid-shot): ${gl.map((g) => `${g.from.toFixed(2)}${g.to > g.from ? '-' + g.to.toFixed(2) : ''} s`).join(', ')}  → check with: stills <slug> <t>` : 'animation: no unexplained jumps mid-shot');
   fs.writeFileSync(ctx.file('qa.txt'), report.join('\n') + '\n');
   report.forEach((l) => ctx.log(l));
   return report;
 }
 
-module.exports = { run, stills, qa, stageStudio };
+module.exports = { run, stills, qa, stageStudio, glitches };
