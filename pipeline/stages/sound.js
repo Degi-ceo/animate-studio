@@ -20,6 +20,9 @@ function run(ctx) {
   // ---------------- your own samples (optional) ----------------
   const ASSETS = path.join(__dirname, '../../assets/audio');
   const sampleFile = (kind, name) => ['wav', 'mp3'].map((x) => path.join(ASSETS, kind, `${name}.${x}`)).find((f) => fs.existsSync(f));
+  // Samples are peak-normalized to -1 dBFS, so real tracks sit lower in RMS than the synthesized bed.
+  // These gains keep the same balance under the voice (music about 13-15 dB below it).
+  const SAMPLE_GAIN = { music: 2.0, sfx: 1.2 };
   const cache = {};
   const sample = (kind, name) => { // mono Float32Array or null
     const k = kind + '/' + name; if (k in cache) return cache[k];
@@ -81,7 +84,7 @@ function run(ctx) {
   const playSample = (x, t0, t1) => { // loop or trim a music sample to the section, 0.15 s fades at both ends
     const n = Math.max(1, Math.round((t1 - t0) * SR)), y = new Float32Array(n), f = Math.round(0.15 * SR);
     for (let i = 0; i < n; i++) y[i] = x[i % x.length] * Math.min(1, i / f, (n - i) / f);
-    mus.addMono(y, t0, 0.8);
+    mus.addMono(y, t0, SAMPLE_GAIN.music);
   };
   tl.MUSIC.forEach((s, i) => {
     const t1 = i + 1 < tl.MUSIC.length ? tl.MUSIC[i + 1].t : D - 0.12;
@@ -132,7 +135,7 @@ function run(ctx) {
   };
   for (const e of tl.SFX) {
     const own = sample('sfx', e.name);
-    if (own) { const n = e.dur ? Math.min(own.length, Math.round(e.dur * SR)) : own.length; sfx.addMono(own.subarray(0, n), e.t, 0.8 * (e.gain ?? 1)); continue; }
+    if (own) { const n = e.dur ? Math.min(own.length, Math.round(e.dur * SR)) : own.length; sfx.addMono(own.subarray(0, n), e.t, SAMPLE_GAIN.sfx * (e.gain ?? 1)); continue; }
     if (LONG[e.name]) { LONG[e.name](e.t, e.dur || 1.2); continue; }
     const f = FX[e.name]; if (!f) { ctx.warn(`unknown sound effect "${e.name}"`); continue; }
     const [x, g] = f(); sfx.addMono(x, e.t, g * (e.gain ?? 1));

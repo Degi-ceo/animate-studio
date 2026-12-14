@@ -9,6 +9,9 @@ sound is made in code, so an episode always has a full soundtrack. File names mu
 - Music is looped or trimmed to each section, with 0.15 s fades. Pick seamless loops.
 - Sound effects are played from their start; long ones are cut to the event length.
 
+The files in `music/` and `sfx/` now are CC0 samples from OpenGameArt (sources in `SOURCES.md`);
+`bash scripts/fetch-audio.sh` downloads and prepares them again. Delete a file to go back to the synthesized sound.
+
 ## music/<mood>.wav|mp3
 
 | file | mood |
