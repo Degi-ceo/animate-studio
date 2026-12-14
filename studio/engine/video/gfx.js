@@ -209,7 +209,9 @@
   G.shape = (ctx, pts, o = {}) => {
     const S = G.style;
     const { fill, stroke = G.C.ink, seed = 1, closed = true, alpha = 1 } = o;
-    const amp = (o.amp ?? 1.6) * S.amp, lw = (o.lw ?? 4) * (S.flat && fill ? 0 : S.flat ? 1 : S.lw);
+    // the boil is in drawing units: divide by the current zoom so a close-up doesn't shake 3x harder than a wide
+    const tf = ctx.getTransform ? ctx.getTransform() : null, zs = tf ? Math.sqrt(Math.abs(tf.a * tf.d - tf.b * tf.c)) / (G.scale || 1) : 1;
+    const amp = (o.amp ?? 1.6) * S.amp * U.clamp(1 / (zs || 1), 0.4, 1.6), lw = (o.lw ?? 4) * (S.flat && fill ? 0 : S.flat ? 1 : S.lw);
     const hatch = S.hatch ? o.hatch : null, second = (o.second ?? true) && S.second;
     const p = amp > 0 ? G.wobble(pts, seed, amp) : pts;
     ctx.save();

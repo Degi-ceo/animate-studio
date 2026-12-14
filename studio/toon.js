@@ -103,7 +103,11 @@
     if (pose === 'stand') ctx.translate(0, -175);
     if (o.shadow !== false && pose === 'stand') { ctx.fillStyle = 'rgba(20,10,30,0.22)'; ctx.beginPath(); ctx.ellipse(0, 178, 120, 16, 0, 0, Math.PI * 2); ctx.fill(); }
     if (pose === 'sit' && o.shadow !== false) { ctx.fillStyle = 'rgba(30,10,20,0.22)'; ctx.beginPath(); ctx.ellipse(0, 18, 150, 34, 0, 0, Math.PI * 2); ctx.fill(); }
+    // standing weight shift: the hips drift over one foot and back, the free knee softens (a ~3 s cycle)
+    const ws = pose === 'stand' && !o.still ? Math.sin((G.t + (o.phase || 0)) * 2.1) : 0;
+    o = Object.assign({}, o, { ws });
     if (!o.legsOff && !o.blanket) legs(ctx, o, pose);
+    if (ws) ctx.translate(ws * 4, 0);
     if (o.blanket && !o.legsOff) for (const sd of [-1, 1]) G.ellipse(ctx, sd * 52, 182, 40, 20, o7(P.sock, 47 + sd));
     ctx.save();
     ctx.rotate(o.lean || 0);
@@ -112,9 +116,10 @@
     const br = Math.sin(tt * 2.3) * still;
     ctx.scale(1 - 0.006 * br, 1 + 0.014 * br);
     o = Object.assign({}, o);
-    const tk = o.talk || 0;
-    o.hy = (o.hy || 0) - tk * 7 * still + br * 2;
-    o.tilt = (o.tilt || 0) + (tk > 0.05 ? Math.sin(tt * 4.7) * 0.035 : 0) * still + Math.sin(tt * 0.9) * 0.012 * still;
+    // talking nods follow the smooth phrase envelope (o.env), never the syllable-rate mouth signal
+    const ev = (o.env || 0) * still;
+    o.hy = (o.hy || 0) - ev * (3 + 3 * Math.sin(tt * 5.3)) + br * 2;
+    o.tilt = (o.tilt || 0) + ev * Math.sin(tt * 4.7) * 0.035 + Math.sin(tt * 0.9) * 0.012 * still;
     if (!o.lookFixed && still) { const sx = U.noise1(tt * 0.8, 17) * 0.08, sy = U.noise1(tt * 0.7, 29) * 0.05; o.look = [(o.look || [0, 0])[0] + sx, (o.look || [0, 0])[1] + sy]; }
     upper(ctx, o);
     ctx.restore();
@@ -138,12 +143,12 @@
     } else {
       for (const sd of [-1, 1]) {
         const F = (o.feet && o.feet[sd < 0 ? 'l' : 'r']) || [sd * 52, 168];
-        const Hp = [sd * 40, 10];
-        tube(ctx, bez(Hp, hose(Hp, F, sd * (o.legBend || 0.15), 40), [F[0], F[1] - 20], 10), 58, 40, P.jog, 52 + sd);
+        const ws = o.ws || 0, Hp = [sd * 40 + ws * 4, 10], soft = sd * ws < 0 ? -sd * ws * 0.14 : 0;
+        tube(ctx, bez(Hp, hose(Hp, F, sd * ((o.legBend || 0.15) + soft), 40), [F[0], F[1] - 20], 10), 58, 40, P.jog, 52 + sd);
         G.rrect(ctx, F[0] - 22, F[1] - 34, 44, 26, 10, o7(P.sock, 54 + sd, { lw: 5 }));
         G.ellipse(ctx, F[0] + sd * 10, F[1] + 2, 44, 22, o7(P.shoe, 56 + sd));
       }
-      G.rrect(ctx, -92, -26, 184, 52, 24, o7(P.jog, 58));
+      G.rrect(ctx, -92 + (o.ws || 0) * 4, -26, 184, 52, 24, o7(P.jog, 58));
     }
   }
 
@@ -245,7 +250,8 @@
     for (let k = 0; k <= 14; k++) {
       const a = Math.PI * (1.04 + (k / 14) * 0.92);
       const r = 118 + (k % 2 ? 14 : 0) + shock * (k % 2 ? 70 : 10) + mess * (k % 3 ? 18 : -4) + (k % 2 ? Math.sin(G.t * 3.1 + k) * 3 : 0);
-      outer.push([Math.cos(a) * r, Math.sin(a) * r * 1.02 - 6]);
+      const lag = k % 2 ? o.hairLag || [0, 0] : [0, 0], f = Math.abs(Math.cos(a)) * 0.5 + 0.5; // tips trail the head's motion
+      outer.push([Math.cos(a) * r + lag[0] * f, Math.sin(a) * r * 1.02 - 6 + lag[1] * f]);
     }
     const fr = [[104, -32], [84, -52], [66, -36], [44, -62], [22, -44], [0, -70], [-22, -46], [-46, -64], [-66, -40], [-86, -56], [-106, -30]];
     const hp = G.shape(ctx, outer.concat(fr.map(([x, y]) => [x, y - shock * 10])), o7(P.hair, 110));
@@ -301,10 +307,35 @@
     if (o.tears) tears(ctx, o.tears, EX, EY);
   }
 
+  // the resting shape of each mood mouth, as parameters of the one speaking mouth: open, width, corners
+  // (+1 smile .. -1 frown), skew (smirk), teeth. While a shot speaks, only this mouth is drawn, so a word
+  // starting or ending never swaps one drawing for another.
+  const REST = {
+    smile: { o: 0, c: 0.7 }, flat: { o: 0, c: 0 }, talk: { o: 0, c: 0.3 }, frown: { o: 0, c: -0.8 }, wavy: { o: 0, c: -0.35 },
+    smirk: { o: 0, c: 0.5, skew: 1 }, o: { o: 0.3, w: 0.55, c: 0 }, grin: { o: 0.22, w: 1.25, c: 1, teeth: 1 },
+    big: { o: 0.45, w: 1.15, c: 0.8 }, shout: { o: 0.55, w: 1.2, c: -0.5, teeth: 1 }, gasp: { o: 0.45, w: 0.65, c: -0.1 }, cry: { o: 0.35, w: 1.2, c: -1 },
+  };
+  function speakMouth(ctx, o, r) {
+    const Y = 66, v = o.talk || 0, vw = o.mw || 1;
+    const op = clamp(Math.max(r.o || 0, v * (r.o > 0.4 ? 1.15 : 1)), 0, 1.2);
+    const w = lerp(r.w || 1, vw, clamp(v * 1.5)) * (1 + 0.12 * op), c = r.c || 0, sk = r.skew || 0;
+    const rx = 32 * w, cy = Y - c * 10, L = [-rx, cy + sk * 6], R = [rx, cy - sk * 12];
+    const topM = [sk * 6, Y + c * 8 * (1 - op) - 5 * op], botM = [sk * 6, topM[1] + 3 + 48 * op];
+    if (op < 0.05) { taper(ctx, [L, [topM[0], topM[1] + 2], R], { lw: 8, color: INK, seed: 172 }); return; }
+    const top = smoothPts([L, topM, R], 10), bot = smoothPts([R, botM, L], 10);
+    const poly = top.concat(bot.slice(1));
+    G.shape(ctx, poly, { fill: P.mouth, lw: 0, seed: 170, amp: 0.3 });
+    ctx.save(); ctx.beginPath(); G.path(ctx, poly, true); ctx.clip();
+    if (r.teeth || (w > 1.12 && op > 0.15)) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-rx, topM[1] - 30, 2 * rx, 30 + Math.min(14, 30 * op)); }
+    if (op > 0.3) G.ellipse(ctx, sk * 6, botM[1] - 2, rx * 0.5, 8 + 10 * op, { fill: P.tongue, lw: 0, seed: 171 });
+    ctx.restore();
+    G.shape(ctx, poly, { fill: null, lw: 6, seed: 170, stroke: INK, amp: 0.3 });
+  }
   function mouth(ctx, o) {
     let m = o.mouth || 'smile';
     const talk = o.talk || 0;
     const Y = 66;
+    if (o.lips && typeof m === 'string' && REST[m]) return speakMouth(ctx, o, REST[m]);
     if (talk > 0.04 && (m === 'smile' || m === 'flat' || m === 'talk' || m === 'smirk')) m = { o: talk };
     if (typeof m === 'object') { // open talking mouth, size by m.o
       const ry = 6 + 26 * m.o, rx = 30 + 8 * m.o;
@@ -410,10 +441,11 @@
     else if (m === 'o') G.ellipse(ctx, 0, 52, 10, 13, o7(P.mouth, 423, { lw: 4 }));
     for (const sd of [-1, 1]) for (let k = 0; k < 2; k++) G.line(ctx, [[sd * 40, 34 + k * 10], [sd * 104, 26 + k * 18]], { lw: 3, seed: 424 + k + sd, amp: 0.4 });
     ctx.restore();
-    if (o.paw === 'face') { // facepalm
-      G.limb(ctx, bez([-50, -110], [-90, -170], [-24, -206], 8), { color: P.cat, lw: 34, outline: 6, seed: 430 });
-      G.ellipse(ctx, -16, -206, 40, 30, o7(P.catL, 431));
-      for (let k = -1; k <= 1; k++) G.line(ctx, [[-16 + k * 14, -230], [-16 + k * 14, -214]], { lw: 4, seed: 432 + k });
+    if (o.paw === 'face') { // facepalm: the paw swings up into place (pawK 0..1, overshooting) instead of appearing
+      const k = o.pawK == null ? 1 : o.pawK, E = [lerp(-70, -24, k), lerp(-60, -206, k)], dx = E[0] + 24, dy = E[1] + 206;
+      G.limb(ctx, bez([-50, -110], [lerp(-80, -90, k), lerp(-90, -170, k)], E, 8), { color: P.cat, lw: 34, outline: 6, seed: 430 });
+      G.ellipse(ctx, -16 + dx, -206 + dy, 40, 30, o7(P.catL, 431));
+      for (let j = -1; j <= 1; j++) G.line(ctx, [[-16 + dx + j * 14, -230 + dy], [-16 + dx + j * 14, -214 + dy]], { lw: 4, seed: 432 + j });
     }
     if (o.zzz) zzz(ctx, 70, -300, o.zzz);
     ctx.restore();

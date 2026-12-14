@@ -44,10 +44,24 @@
   const pop = (t, t0, d = 0.25) => ease.outBack(clamp((t - t0) / d));
   const spring = (t, t0, f = 3, d = 7) => (t < t0 ? 0 : Math.exp(-(t - t0) * d) * Math.cos((t - t0) * f * 2 * PI));
   const WORDS = S.WORDS;
-  const talk = (t) => {
-    for (const [, a, b] of WORDS) if (t >= a && t <= b) { const n = Math.max(1, Math.round((b - a) / 0.15)); const k = (t - a) / Math.max(0.08, b - a); return 0.25 + 0.75 * Math.abs(Math.sin(k * PI * n)); }
-    return 0;
+  // lip shapes from the word's own letters, spread over its duration: [open, width]
+  const VIS = { a: [1, 1.05], e: [0.55, 1.25], i: [0.45, 1.3], y: [0.45, 1.25], o: [0.75, 0.6], u: [0.55, 0.55], mbp: [0, 0.9], fv: [0.14, 1.05], w: [0.3, 0.5], c: [0.28, 1] };
+  const visKeys = (w) => {
+    const runs = String(w).toLowerCase().replace(/[^a-z]/g, '').match(/[aeiouy]+|[^aeiouy]+/g) || ['a'];
+    return runs.map((r) => (/[aeiouy]/.test(r[0]) ? VIS[r[0]] : /[mbp]/.test(r) ? VIS.mbp : /[fv]/.test(r) ? VIS.fv : r[0] === 'w' ? VIS.w : VIS.c));
   };
+  const VK = WORDS.map(([w, a, b]) => { let k = visKeys(w); const max = Math.max(1, Math.floor((b - a) / 0.075)); if (k.length > max) k = Array.from({ length: max }, (_, i) => k[Math.floor((i + 0.5) * k.length / max)]); return k; });
+  const vis = (t) => {
+    for (let i = 0; i < WORDS.length; i++) {
+      const [, a, b] = WORDS[i]; if (t < a - 0.05) break; if (t > b + 0.06) continue;
+      const k = VK[i], n = k.length, x = clamp((t - a) / Math.max(0.06, b - a)) * n - 0.5;
+      const j = clamp(Math.floor(x), 0, n - 1), j2 = Math.min(n - 1, j + 1), f = x < 0 ? 0 : sstep(x - j);
+      const edge = sstep(Math.min((t - a + 0.05) / 0.08, (b + 0.06 - t) / 0.1));
+      return [lerp(k[j][0], k[j2][0], f) * edge, lerp(k[j][1], k[j2][1], f)];
+    }
+    return [0, 1];
+  };
+  const talk = (t) => vis(t)[0];
   const blink = (t, seed = 1) => { const p = 3.1 + U.hash(seed) * 1.2; const ph = ((t + U.hash(seed, 2) * p) % p); return ph < 0.13 ? Math.sin((ph / 0.13) * PI) : 0; };
   const norm = (w) => String(w).toLowerCase().replace(/[^a-z0-9ąćęłńóśźż']/g, '');
   const PUNCH = new Set((S.PUNCH || []).map(norm));
@@ -83,9 +97,9 @@
     tired: { eyes: 'tired', lid: 0.55, bags: 1, brows: 'tired', mouth: 'flat' },
     dead: { eyes: 'wide', es: 1.05, bags: 1, brows: 'tired', mouth: 'flat', lookFixed: true, noBlink: true },
     suspicious: { eyes: 'open', squint: 0.5, brows: 'angry', mouth: 'flat', look: [0.8, 0] },
-    dreamy: { eyes: 'closed', brows: 'up', mouth: 'smile', blush: 0.8 },
+    dreamy: { eyes: 'happy', brows: 'up', mouth: 'smile', blush: 0.8, look: [0.4, -0.6] },
     embarrassed: { eyes: 'open', brows: 'worried', mouth: 'wavy', blush: 1, look: [-0.8, 0.3] },
-    proud: { eyes: 'closed', brows: 'smug', mouth: 'smile', tilt: -0.1 },
+    proud: { eyes: 'open', lid: 0.4, brows: 'smug', mouth: 'smile', tilt: -0.1, hy: -6 },
     sleepy: { eyes: 'closed', brows: 'tired', mouth: 'flat', bags: 0.6 },
     chewing: { eyes: 'open', brows: 'neutral', mouth: 'chew', lipsync: false },
     yawning: { eyes: 'closed', brows: 'up', mouth: 'yawn', lipsync: false },
@@ -141,11 +155,39 @@
     freeze: () => ({ still: true, lookFixed: true }),
   };
 
+  // held poses get acted in: a small anticipation away from the pose, an overshooting move into it, the
+  // right arm a beat behind the left, then a living hold that drifts instead of freezing. Actions that already
+  // animate themselves, and a pose carried over from the previous shot, are left alone.
+  const PREV = new Map(S.SHOTS.map((s, i) => [s, S.SHOTS[i - 1]]));
+  const SELF_ANIM = new Set(['idle', 'hold', 'point_up', 'reach', 'yawn_stretch', 'lean_back', 'eat', 'drink', 'mash', 'type', 'phone']);
+  const ASYM = new Set(['cheer', 'shrug', 'hands_head', 'yawn_stretch', 'lean_back']);
+  const REST_H = { armL: [-110, -10], armR: [110, -10] };
+  function actIn(a, sh, lt) {
+    const prev = PREV.get(sh), carried = prev && prev.action === sh.action && prev.scene === sh.scene;
+    for (const [k, delay, ph] of [['armL', 0, 0], ['armR', 0.05, 1.9]]) {
+      const A = a[k]; if (!A || !A.h || A.prop || A.propFront || A.hand === 'hold') continue;
+      let h = A.h.slice(), hand = A.hand;
+      if (ASYM.has(sh.action) && k === 'armL') h[1] += 18;
+      if (!SELF_ANIM.has(sh.action)) {
+        if (!carried) {
+          const l = lt - delay, r = REST_H[k];
+          const e = l < 0.1 ? -0.12 * sstep(l / 0.1) : lerp(-0.12, 1, ease.outBack(clamp((l - 0.1) / 0.24)));
+          h = [lerp(r[0], h[0], e), lerp(r[1], h[1], e)];
+          if (e < 0.5) hand = 'open';
+        }
+        const d = sstep(lt / 0.4); // the hold breathes
+        h[0] += d * Math.sin(lt * 1.7 + ph) * 5; h[1] += d * Math.cos(lt * 1.3 + ph) * 5;
+      }
+      a[k] = Object.assign({}, A, { h, hand });
+    }
+    return a;
+  }
+
   // a full pose for the hero in a shot
   function heroPose(sh, base, u) {
     const lt = Math.max(0, u - sh.at); // never pose from before the shot began (no false smear on the first frame)
     const m = MOODS[sh.mood] || MOODS.neutral;
-    const a = (ACTIONS[sh.action] || ACTIONS.idle)(sh, lt);
+    const a = actIn((ACTIONS[sh.action] || ACTIONS.idle)(sh, lt), sh, lt);
     const mo = (MOTIONS[sh.motion] || MOTIONS.none)(lt);
     const { x: ax = 0, y: ay = 0, ...ar } = a, { x: mx = 0, y: my = 0, ...mr } = mo;
     const p = Object.assign({ lid: 0 }, base, m, ar, mr);
@@ -156,6 +198,8 @@
     const lips = sh.lipsync !== false && m.lipsync !== false && a.lipsync !== false && !p.still;
     p.lips = lips;
     p.talk = lips ? talk(u) * (sh.talkScale || 1) : 0;
+    p.mw = lips ? vis(u)[1] : 1;
+    p.env = lips ? talkEnv(u) : 0;
     if (sh.blanket) p.blanket = true;
     if (sh.fx.includes('sweat')) p.sweat = 1;
     if (sh.fx.includes('tears')) p.tears = 1;
@@ -178,6 +222,9 @@
   function guy(ctx, P, t, cast) {
     const p = life(P(t), t), q = life(P(t - 0.05), t - 0.05);
     const vy = (p.y - q.y) / 0.05;
+    // the hair trails the head: offset against its recent motion (head position plus tilt), clamped
+    const hx = (p.x - q.x) + ((p.tilt || 0) - (q.tilt || 0)) * 300, hyv = (p.y - q.y) + ((p.hy || 0) - (q.hy || 0));
+    if (!p.still) p.hairLag = [clamp(-hx * 0.5, -14, 14), clamp(-hyv * 0.5, -14, 14)];
     if (Math.abs(vy) > 400 && !p.still) { const k = Math.min(0.18, Math.abs(vy) / 8000); p.sy = (p.sy || 1) * (1 + k); p.sx = (p.sx || 1) * (1 - k * 0.7); }
     for (const a of ['armL', 'armR']) if (p[a] && q[a] && p[a].h && q[a].h && !p[a].noSmear) { const d = Math.hypot(p[a].h[0] - q[a].h[0], p[a].h[1] - q[a].h[1]); if (d > 45) p[a] = Object.assign({}, p[a], { smear: q[a].h }); }
     withPal(cast || HERO, () => T.guy(ctx, p));
@@ -214,6 +261,7 @@
     if (!sh.cat || sh.cat === 'none') return;
     const c = Object.assign({ x: 250, y: 1180, s: 0.62, lid: 0.45, eyes: 'closed', mouth: 'w' }, CAT[sh.cat] || {});
     if (sh.cat === 'shocked') c.y -= 220 * Math.max(0, Math.sin(clamp((t - sh.at) / 0.45) * PI));
+    if (sh.cat === 'facepalm') { const k = (t - sh.at - 0.2) / 0.22; if (k <= 0) c.paw = null; c.pawK = ease.outBack(clamp(k)); }
     T.cat(ctx, c);
   }
   // TV content for this shot
@@ -227,7 +275,10 @@
 
   const SCENES = {};
   SCENES.sofa = (ctx, t, sh) => sofaRoom(ctx, t, sh, () => guy(ctx, (u) => heroPose(sh, { x: HIP[0], y: HIP[1], s: 1.25, pose: 'sit' }, u), t));
-  SCENES.stand = (ctx, t, sh) => sofaRoom(ctx, t, Object.assign({}, sh, { cat: sh.cat }), () => guy(ctx, (u) => heroPose(sh, { x: 540, y: 1560, s: 1.0, pose: 'stand' }, u), t));
+  // consecutive standing shots alternate left and right of centre with a slight lean, so a cut reads as a cut
+  const STAND_SIDE = new Map(); { let n = 0, last = null; for (const q of S.SHOTS) { if (q.scene === 'stand' || q.scene === 'void') { n = last === q.scene ? n + 1 : 0; STAND_SIDE.set(q, n % 2 ? 1 : n ? -1 : 0); } last = q.scene; } }
+  const standBase = (sh, y, s) => { const sd = STAND_SIDE.get(sh) || 0; return { x: 540 + sd * 80, y, s, pose: 'stand', lean: -sd * 0.03 }; };
+  SCENES.stand = (ctx, t, sh) => sofaRoom(ctx, t, Object.assign({}, sh, { cat: sh.cat }), () => guy(ctx, (u) => heroPose(sh, standBase(sh, 1620, 1.25), u), t));
   SCENES.tvBack = (ctx, t, sh) => {
     const mode = MODE(sh);
     Wd.livingBack(ctx, t, { tvY: 480, tvW: 860 });
@@ -240,8 +291,8 @@
   SCENES.kitchen = (ctx, t, sh) => {
     const open = sh.open === false ? 0 : clamp((t - sh.at - 0.2) / 0.3);
     Wd.kitchen(ctx, t, open, { note: sh.note });
-    guy(ctx, (u) => heroPose(sh, { x: 860, y: 1380, s: 0.82, pose: 'stand' }, u), t);
-    Wd.light(ctx, 'fridge', { x: 560, y: 900, r: open > 0 ? 1300 : 700 });
+    guy(ctx, (u) => heroPose(sh, { x: 840, y: 1420, s: 0.95, pose: 'stand' }, u), t);
+    if (MODE(sh) !== 'day') Wd.light(ctx, 'fridge', { x: 560, y: 900, r: open > 0 ? 1300 : 700 }); // daytime kitchens are lit by the day
   };
   SCENES.fridgeInside = (ctx, t, sh) => {
     ctx.fillStyle = '#1C2140'; ctx.fillRect(0, 0, W, H);
@@ -258,7 +309,10 @@
   function bedroomBase(ctx, t, sh) {
     const mode = MODE(sh);
     Wd.bedroom(ctx, t, skyOf(mode));
-    if (sh.curtains !== false) { ctx.fillStyle = '#5A3E6E'; ctx.fillRect(600, 270, 200, 440); ctx.fillRect(810, 270, 200, 440); }
+    if (sh.curtains !== false) {
+      if (mode === 'day') { ctx.fillStyle = '#E8CFA6'; ctx.fillRect(570, 270, 90, 440); ctx.fillRect(950, 270, 90, 440); } // drawn back in daylight
+      else { ctx.fillStyle = '#5A3E6E'; ctx.fillRect(600, 270, 200, 440); ctx.fillRect(810, 270, 200, 440); }
+    }
     Wd.bedHead(ctx); Wd.pillow(ctx);
   }
   SCENES.bed = (ctx, t, sh) => {
@@ -266,7 +320,7 @@
     guy(ctx, (u) => heroPose(sh, { x: 440, y: 1240, s: 1.15, pose: 'sit', legsOff: true }, u), t);
     Wd.duvet(ctx, 1230);
     Wd.nightstand(ctx, t, sh.bedClock || '6:07');
-    Wd.light(ctx, MODE(sh) === 'day' ? 'evening' : 'late', { x: 440, y: 900, r: 1100 });
+    if (MODE(sh) !== 'day') Wd.light(ctx, 'late', { x: 440, y: 900, r: 1100 });
     if (sh.action === 'phone') { ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.45; const g = ctx.createRadialGradient(440, 840, 40, 440, 840, 520); g.addColorStop(0, '#9FD4FF'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   };
   SCENES.bedEmpty = (ctx, t, sh) => {
@@ -280,7 +334,7 @@
       G.text(ctx, 'Z', 0, 30, { size: 90 - i * 14, fam: 'Bungee', color: '#FFFFFF', stroke: INK, strokeW: 12, align: 'center', boil: 0.4 });
       ctx.restore();
     }
-    Wd.light(ctx, MODE(sh) === 'day' ? 'evening' : 'dawn', { x: 800, y: 480, r: 1500 });
+    if (MODE(sh) !== 'day') Wd.light(ctx, 'dawn', { x: 800, y: 480, r: 1500 });
   };
   SCENES.flop = (ctx, t, sh) => {
     Wd.bedroom(ctx, t, skyOf(MODE(sh))); Wd.bedHead(ctx); Wd.pillow(ctx, 300, 1060); Wd.duvet(ctx, 1150); Wd.nightstand(ctx, t, sh.bedClock || '6:05');
@@ -295,7 +349,7 @@
     G.rrect(ctx, -40, 1240, W + 80, 800, 60, { fill: '#B9573F', lw: 6, seed: 1390, stroke: INK });
     const st = sh.cat && CAT[sh.cat] ? sh.cat : 'judging';
     const c = Object.assign({ x: 540, y: 1300, s: 2.0, eyes: 'open', lid: 0.5, mouth: 'flat', look: [0, 0] }, CAT[st]);
-    if (st === 'facepalm') c.paw = t > sh.at + 0.25 ? 'face' : null;
+    if (st === 'facepalm') { const k = (t - sh.at - 0.15) / 0.22; c.paw = k > 0 ? 'face' : null; c.pawK = ease.outBack(clamp(k)); }
     if (st === 'judging') c.lid = kf(t - sh.at, [[0.2, 0.1], [0.6, 1], [0.9, 0.55]]);
     T.cat(ctx, c);
     Wd.light(ctx, lightOf(MODE(sh)) || 'evening', { x: 540, y: 800, r: 1300 });
@@ -336,6 +390,8 @@
       const speaking = isHero ? sh.speaker !== 'other' : sh.speaker === 'other';
       p.lips = speaking && sh.lipsync !== false;
       p.talk = p.lips ? talk(u) : 0;
+      p.mw = p.lips ? vis(u)[1] : 1;
+      p.env = p.lips ? talkEnv(u) : 0;
       if (!isHero && w.label) p.prop = label(w.label, w.labelColor);
       if (isHero && sh.heroLabel) p.prop = label(sh.heroLabel, '#4C72B6');
       return p;
@@ -355,7 +411,7 @@
   const BG = { yellow: ['#FFE38A', '#FFC23A'], red: ['#FF6A5A', '#E6402E'], blue: ['#4A5CA0', '#34457E'], pink: ['#FF9FC0', '#F07AA0'], green: ['#8FD68A', '#62B86A'], purple: ['#8E6ABF', '#6E4E9E'], dark: ['#2A2440', '#1A1628'] };
   SCENES.void = (ctx, t, sh) => {
     burstBG(ctx, t, BG[sh.bg] || BG.yellow);
-    guy(ctx, (u) => heroPose(sh, { x: 540, y: 1600, s: 1.05, pose: 'stand' }, u), t);
+    guy(ctx, (u) => heroPose(sh, standBase(sh, 1700, 1.3), u), t);
   };
   // a full-screen title card (SEASON 2, 3 HOURS LATER, ...): the big text comes from shot.card
   SCENES.card = (ctx, t, sh) => {
@@ -445,7 +501,7 @@
       let zz = z;
       if (sh.camMove === 'push' || (sh.camMove == null && z > 1)) zz = z * lerp(1, 1.07, ease.inOutQuad(u));
       if (sh.camMove === 'pull') zz = z * lerp(1.12, 1, ease.outCubic(u));
-      if (sh.camMove === 'crash') zz = s.t < sh.at + 0.12 ? z * 1.35 : z;
+      if (sh.camMove === 'crash') zz = z * lerp(1, 1.1, ease.outBack(clamp((s.t - sh.at) / 0.18))); // a snap push-in that lands and holds
       const yOff = sh.scene === 'tvBack' || sh.scene === 'tvRemote' ? -150 : sh.scene === 'tvScreen' ? 930 - H / 2 : focus[1] - H / 2 + (z > 1.3 ? 40 : 0);
       const cam = { x: z <= 1.0 ? 0 : focus[0] - W / 2, y: z <= 1.0 && !['tvBack', 'tvScreen', 'tvRemote'].includes(sh.scene) ? 0 : yOff, zoom: zz, rot: sh.camMove === 'dutch' ? -0.1 : 0 };
       if (sh.camMove === 'handheld' || sh.fx.includes('handheld')) { const hh = Shots.handheld(10)(s); cam.x += hh.x || 0; cam.y += hh.y || 0; }
@@ -570,10 +626,13 @@
     if (p.button) { ctx.fillStyle = p.color ? '#FFFFFF' : '#2FBF71'; ctx.beginPath(); ctx.roundRect(24, 500, w - 48, 70, 35); ctx.fill(); UI.text(ctx, p.button, w / 2, 546, { size: 28, weight: 800, color: p.color ? '#111' : '#FFFFFF', align: 'center' }); }
   };
   const PHONES = S.PHONES.map((p) => Object.assign({ screen: phoneScreen(p) }, p));
+  const HERO_SCENES = new Set(['sofa', 'stand', 'kitchen', 'bed', 'twoShot', 'void', 'flop', 'desk', 'outside']);
   function phoneCard(ctx, t) {
     const p = PHONES.find((q) => t >= q.t0 && t < q.t1); if (!p) return;
     const k = ease.outBack(clamp((t - p.t0) / 0.3));
-    UI.phone(ctx, W / 2 - 40, lerp(2600, 880, k), 1150, p.screen, t, { rot: (1 - k) * 0.15 - 0.04, time: p.clock || '9:41', dark: true });
+    // with the hero on screen the phone is held to the side, smaller, so his acting stays visible
+    const sh = S.SHOTS.find((q) => t >= q.at && t < q.end), side = sh && HERO_SCENES.has(sh.scene);
+    UI.phone(ctx, side ? W / 2 + 190 : W / 2 - 40, lerp(2600, side ? 960 : 880, k), side ? 900 : 1150, p.screen, t, { rot: (1 - k) * 0.15 + (side ? 0.07 : -0.04), time: p.clock || '9:41', dark: true });
   }
   let buf = null;
   function rewind(ctx, t, r) {
