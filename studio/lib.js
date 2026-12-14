@@ -16,22 +16,7 @@
   const EP = S.EPISODE;
 
   G.setStyle('paper', { hatch: false, second: false, amp: 0.32, boilFps: 8, post: { paper: 0.1, grain: 0.03, vignette: 0.22 } });
-  // weighted ink: closed outlines get a second, offset pass on the shadow side (a brush, not a pen)
-  if (!G.__weighted) {
-    G.__weighted = true;
-    const base = G.shape;
-    G.shape = (ctx, pts, o = {}) => {
-      const p = base(ctx, pts, o);
-      const lw = (o.lw ?? 4) * G.style.lw;
-      if (o.weight !== false && o.closed !== false && lw >= 3 && (o.stroke || G.C.ink) && p && p.length > 2) {
-        ctx.save(); ctx.beginPath(); G.path(ctx, p.map(([x, y]) => [x + lw * 0.28, y + lw * 0.36]), true);
-        ctx.lineWidth = lw * 0.85; ctx.strokeStyle = o.stroke || G.C.ink; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-        if (o.alpha != null && o.alpha !== 1) ctx.globalAlpha *= o.alpha;
-        ctx.stroke(); ctx.restore();
-      }
-      return p;
-    };
-  }
+  // line weights (no doubled 'brush' pass): character outline 6.5, inner details ~4, sets 3.5 in a darker tone of their fill
 
   // ---------- cast colours ----------
   const BASE_PAL = Object.assign({}, T.PAL);
@@ -105,7 +90,10 @@
       if (!SELF_ANIM.has(sh.action)) {
         if (!carried) {
           const l = lt - delay, r = REST_H[k];
-          const e = l < 0.1 ? -0.12 * sstep(l / 0.1) : lerp(-0.12, 1, ease.outBack(clamp((l - 0.1) / 0.24)));
+          // on a hard cut the pose is already mostly there and only settles (an overshoot); after a transition it
+          // is acted in from rest with a small anticipation
+          const e = !sh.in || sh.in === 'cut' ? lerp(0.75, 1, ease.outBack(clamp(l / 0.2)))
+            : l < 0.1 ? -0.12 * sstep(l / 0.1) : lerp(-0.12, 1, ease.outBack(clamp((l - 0.1) / 0.24)));
           h = [lerp(r[0], h[0], e), lerp(r[1], h[1], e)];
           if (e < 0.5) hand = 'open';
         }
@@ -134,6 +122,7 @@
     p.talk = lips ? talk(u) * (sh.talkScale || 1) : 0;
     p.mw = lips ? vis(u)[1] : 1;
     p.env = lips ? talkEnv(u) : 0;
+    if (sh.turn != null) p.turn = sh.turn;
     if (sh.blanket) p.blanket = true;
     if (sh.fx.includes('sweat')) p.sweat = 1;
     if (sh.fx.includes('tears')) p.tears = 1;
@@ -160,7 +149,7 @@
     const hx = (p.x - q.x) + ((p.tilt || 0) - (q.tilt || 0)) * 300, hyv = (p.y - q.y) + ((p.hy || 0) - (q.hy || 0));
     if (!p.still) p.hairLag = [clamp(-hx * 0.5, -14, 14), clamp(-hyv * 0.5, -14, 14)];
     if (Math.abs(vy) > 400 && !p.still) { const k = Math.min(0.18, Math.abs(vy) / 8000); p.sy = (p.sy || 1) * (1 + k); p.sx = (p.sx || 1) * (1 - k * 0.7); }
-    for (const a of ['armL', 'armR']) if (p[a] && q[a] && p[a].h && q[a].h && !p[a].noSmear) { const d = Math.hypot(p[a].h[0] - q[a].h[0], p[a].h[1] - q[a].h[1]); if (d > 45) p[a] = Object.assign({}, p[a], { smear: q[a].h }); }
+    for (const a of ['armL', 'armR']) if (p[a] && q[a] && p[a].h && q[a].h && !p[a].noSmear) { const d = Math.hypot(p[a].h[0] - q[a].h[0], p[a].h[1] - q[a].h[1]); if (d > 100) p[a] = Object.assign({}, p[a], { smear: q[a].h }); } // only genuinely fast moves smear
     withPal(cast || HERO, () => T.guy(ctx, p));
     return p;
   }
@@ -174,13 +163,13 @@
   function sofaRoom(ctx, t, sh, chars) {
     const mode = MODE(sh);
     Wd.livingFront(ctx, t, mode === 'day' ? 'evening' : mode, { sky: skyOf(mode) });
-    G.rrect(ctx, 70, 1170, 940, 210, 40, { fill: '#B9573F', lw: 6, seed: 850, stroke: INK, amp: 0.7 });
-    G.rrect(ctx, 110, 1130 + (sh._cushion || 0), 860, 80, 34, { fill: '#D67A60', lw: 6, seed: 851, stroke: INK, amp: 0.7 });
+    G.rrect(ctx, 70, 1170, 940, 210, 40, { fill: '#344D5E', lw: 4, stroke: G.tint('#344D5E', -0.62), seed: 850, amp: 0.7 });
+    G.rrect(ctx, 110, 1130 + (sh._cushion || 0), 860, 80, 34, { fill: '#557489', lw: 4, stroke: G.tint('#557489', -0.62), seed: 851, amp: 0.7 });
     catOnSofa(ctx, t, sh);
     chars();
-    for (const sd of [0, 1]) G.rrect(ctx, sd ? 920 : 30, 1000, 130, 380, 50, { fill: '#B9573F', lw: 6, seed: 852 + sd, stroke: INK, amp: 0.7 });
-    G.ellipse(ctx, 540, 1720, 500, 120, { fill: '#E9D2A6', lw: 6, seed: 855, stroke: INK, amp: 0.7 });
-    Wd.coffeeTable(ctx, 200, 1560, 680, sh.snacks ?? 1, 860);
+    for (const sd of [0, 1]) G.rrect(ctx, sd ? 920 : 30, 1000, 130, 380, 50, { fill: '#344D5E', lw: 4, stroke: G.tint('#344D5E', -0.62), seed: 852 + sd, amp: 0.7 });
+    G.ellipse(ctx, 540, 1720, 500, 120, { fill: '#CDD3C7', lw: 4, stroke: G.tint('#CDD3C7', -0.62), seed: 855, amp: 0.7 });
+    if (sh._table !== false) Wd.coffeeTable(ctx, 200, 1560, 680, sh.snacks ?? 1, 860);
     const lm = lightOf(mode);
     if (lm) Wd.light(ctx, lm, { x: 540, y: 860, r: 1200, tv: lm !== 'dawn' ? Wd.tvLight(t) : null });
   }
@@ -285,14 +274,17 @@
   // the zoom it ends up with. A zoom z shows FW/z x FH/z of the stage, so characters are the same size on
   // screen in every format. The window is always kept inside the stage and its bleed: no black edges.
   function aim(sh, z) {
-    const f = FACE[sh.scene] || [540, 960], m = (SETM[sh.scene] || {}).cam || {}, lock = m.lockY != null;
+    const f = ((SETM[sh.scene] || {}).anchors || {})[sh.pose] || FACE[sh.scene] || [540, 960], m = (SETM[sh.scene] || {}).cam || {}, lock = m.lockY != null;
     const B = z > 1 ? keepBox(sh, f) : null;
     if (B) z = Math.max(1, Math.min(z, FW / (B[2] - B[0] + 60), FH / (B[3] - B[1] + 60)));
     const ww = FW / z, wh = FH / z;
     let cx, cy;
     if (!WIDE) { // portrait: the stage as designed (wide = the whole stage), close shots centre on the face
-      if (z <= 1.0) return [0, lock ? clamp(m.lockY, wh / 2, H - wh / 2) - FH / 2 : 0, z]; // never above the stage
-      cx = f[0]; cy = lock ? m.lockY : f[1] + (z > 1.3 ? 40 : 0);
+      // a phone card on screen: the hero moves left so the card has the right side (split focus)
+      const split = sh.phone && E.HERO_SCENES.has(sh.scene) ? 120 / z : 0;
+      if (z <= 1.0 && !split) return [0, lock ? clamp(m.lockY, wh / 2, H - wh / 2) - FH / 2 : 0, z]; // never above the stage
+      cx = (z <= 1.0 ? 540 : f[0]) + split;
+      if (z <= 1.0) cy = lock ? m.lockY : H / 2; else cy = lock ? m.lockY : f[1] + (z > 1.3 ? 40 : 0);
     } else { // landscape: a window around the face (a little headroom)
       cx = z <= 1.0 ? (m.wideX != null ? m.wideX : 540) : f[0];
       cy = lock ? m.lockY : f[1] + wh * (z <= 1.0 ? 0.1 : 0.06);

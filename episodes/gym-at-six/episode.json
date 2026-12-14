@@ -75,7 +75,8 @@
             "zzz"
           ],
           "bedClock": "11:30",
-          "lipsync": false
+          "lipsync": false,
+          "pose": "lie"
         },
         {
           "at": "new",
@@ -441,7 +442,8 @@
           "fx": [
             "zzz"
           ],
-          "lipsync": false
+          "lipsync": false,
+          "pose": "lie"
         },
         {
           "at": "second",

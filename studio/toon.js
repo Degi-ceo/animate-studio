@@ -47,7 +47,8 @@
     ctx.closePath(); ctx.fill(); ctx.restore();
   };
   T.taper = taper;
-  const LW = 7.5;
+  const LW = 6.5; // outer silhouette; inner details use ~4 (DETAIL)
+  const DETAIL = 4;
   const o7 = (fill, seed, extra) => Object.assign({ fill, lw: LW, seed, stroke: INK, amp: 0.9 }, extra || {});
 
   // quadratic bezier sampled into points (rubber-hose limbs)
@@ -63,7 +64,7 @@
     }
     const cap = (c, from, r, dir) => { const o = []; const a0 = Math.atan2(from[1] - c[1], from[0] - c[0]); for (let k = 1; k < 8; k++) { const a = a0 + dir * Math.PI * k / 8; o.push([c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]); } return o; };
     const poly = [...L, ...cap(pts[n - 1], L[n - 1], w1 / 2, -1), ...Rr.slice().reverse(), ...cap(pts[0], Rr[0], w0 / 2, -1)];
-    return G.shape(ctx, poly, { fill, lw: LW - 1, seed, stroke: INK, amp: 0.25 });
+    return G.shape(ctx, poly, { fill, lw: LW, seed, stroke: INK, amp: 0.25 });
   };
   T.tube = tube;
   const hose = (A, B, bend, len) => { // control point bent sideways
@@ -129,7 +130,13 @@
     const ev = (o.env || 0) * still;
     o.hy = (o.hy || 0) - ev * (3 + 3 * Math.sin(tt * 5.3)) + br * 2;
     o.tilt = (o.tilt || 0) + ev * Math.sin(tt * 4.7) * 0.035 + Math.sin(tt * 0.9) * 0.012 * still;
-    if (!o.lookFixed && still) { const sx = U.noise1(tt * 0.8, 17) * 0.08, sy = U.noise1(tt * 0.7, 29) * 0.05; o.look = [(o.look || [0, 0])[0] + sx, (o.look || [0, 0])[1] + sy]; }
+    if (!o.lookFixed && still) { // micro-saccades: the eyes jump to a new spot every 0.9-1.6 s and hold there
+      const PER = 1.25, at = (n) => n * PER + (U.hash(n, 31) - 0.5) * 0.34;
+      let n = Math.floor(tt / PER); if (tt < at(n)) n--;
+      const tgt = (k) => [(U.hash(k, 37) - 0.5) * 0.24, (U.hash(k, 41) - 0.5) * 0.12];
+      const a = tgt(n - 1), b = tgt(n), k = clamp((tt - at(n)) / 0.05);
+      o.look = [(o.look || [0, 0])[0] + lerp(a[0], b[0], k), (o.look || [0, 0])[1] + lerp(a[1], b[1], k)];
+    }
     upper(ctx, o);
     ctx.restore();
     ctx.restore();
@@ -141,9 +148,9 @@
       for (const sd of [-1, 1]) {
         const lift = sd < 0 ? kn[0] : kn[1];
         const K = [sd * 54, 38 - lift * 30];
-        const F = (o.feet && o.feet[sd < 0 ? 'l' : 'r']) || [sd * 62, 150 - lift * 40];
+        const F = (o.feet && o.feet[sd < 0 ? 'l' : 'r']) || [sd * 64, (o.footY || 150) - lift * 40];
         tube(ctx, bez(K, [K[0] + sd * 8, (K[1] + F[1]) / 2], [F[0], F[1] - 18], 8), 54, 40, P.jog, 40 + sd);
-        G.rrect(ctx, F[0] - 22, F[1] - 34, 44, 28, 10, o7(P.sock, 44 + sd, { lw: 5 }));
+        G.rrect(ctx, F[0] - 22, F[1] - 34, 44, 28, 10, o7(P.sock, 44 + sd, { lw: DETAIL }));
         G.ellipse(ctx, F[0] + sd * 8, F[1] + 2, 40, 22, o7(P.shoe, 46 + sd));
         G.line(ctx, [[F[0] - 26 + sd * 8, F[1] + 10], [F[0] + 34 + sd * 8, F[1] + 10]], { lw: 4, color: P.shoeD, seed: 47 + sd, amp: 0.3 });
       }
@@ -154,7 +161,7 @@
         const F = (o.feet && o.feet[sd < 0 ? 'l' : 'r']) || [sd * 52, 168];
         const ws = o.ws || 0, Hp = [sd * 40 + ws * 4, 10], soft = sd * ws < 0 ? -sd * ws * 0.14 : 0;
         tube(ctx, bez(Hp, hose(Hp, F, sd * ((o.legBend || 0.15) + soft), 40), [F[0], F[1] - 20], 10), 58, 40, P.jog, 52 + sd);
-        G.rrect(ctx, F[0] - 22, F[1] - 34, 44, 26, 10, o7(P.sock, 54 + sd, { lw: 5 }));
+        G.rrect(ctx, F[0] - 22, F[1] - 34, 44, 26, 10, o7(P.sock, 54 + sd, { lw: DETAIL }));
         G.ellipse(ctx, F[0] + sd * 10, F[1] + 2, 44, 22, o7(P.shoe, 56 + sd));
       }
       G.rrect(ctx, -92 + (o.ws || 0) * 4, -26, 184, 52, 24, o7(P.jog, 58));
@@ -176,17 +183,17 @@
     if (a.smear) { // smear frame: a stretched ghost of the arm + speed lines from where the hand just was
       const S0 = a.smear, d = Math.hypot(Hd[0] - S0[0], Hd[1] - S0[1]);
       if (d > 30) {
-        ctx.save(); ctx.globalAlpha *= 0.45;
-        for (let k = 1; k <= 3; k++) { const q = k / 4; const p = [lerp(Hd[0], S0[0], q), lerp(Hd[1], S0[1], q)]; G.ellipse(ctx, p[0], p[1], 26 * (1 - q * 0.4), 24 * (1 - q * 0.4), { fill: P.skin, lw: 0, seed: 70 + k }); }
-        ctx.restore();
-        for (let k = -1; k <= 1; k++) { const nx = -(Hd[1] - S0[1]) / d, ny = (Hd[0] - S0[0]) / d; G.line(ctx, [[S0[0] + nx * k * 26, S0[1] + ny * k * 26], [lerp(S0[0], Hd[0], 0.7) + nx * k * 26, lerp(S0[1], Hd[1], 0.7) + ny * k * 26]], { lw: 5, color: INK, seed: 75 + k, amp: 0.4 }); }
+        // a soft stretch of the sleeve and hand along the path (no comic speed lines)
+        const mid = [lerp(S0[0], Hd[0], 0.5), lerp(S0[1], Hd[1], 0.5)];
+        taper(ctx, [S0, mid, Hd], { lw: 46, color: P.hoodie, alpha: 0.45 });
+        taper(ctx, [mid, Hd], { lw: 40, color: P.skin, alpha: 0.55 });
       }
     }
     tube(ctx, bez(A, C, Hd, 12), 54, 38, P.hoodie, 60 + sd);
     const end = bez(A, C, Hd, 10); const p9 = end[8];
     const ang = Math.atan2(Hd[1] - p9[1], Hd[0] - p9[0]);
     // cuff
-    ctx.save(); ctx.translate(lerp(p9[0], Hd[0], 0.4), lerp(p9[1], Hd[1], 0.4)); ctx.rotate(ang); G.rrect(ctx, -10, -25, 20, 50, 8, o7(P.hoodieD, 66 + sd, { lw: 5 })); ctx.restore();
+    ctx.save(); ctx.translate(lerp(p9[0], Hd[0], 0.4), lerp(p9[1], Hd[1], 0.4)); ctx.rotate(ang); G.rrect(ctx, -10, -25, 20, 50, 8, o7(P.hoodieD, 66 + sd, { lw: DETAIL })); ctx.restore();
     if (a.prop) a.prop(ctx, Hd, ang);
     T.hand(ctx, Hd[0], Hd[1], ang, a.hand || 'open', 80 + sd * 5, P.skin, a.fa, sd);
     if (a.propFront) a.propFront(ctx, Hd, ang);
@@ -198,23 +205,42 @@
     const aR = Object.assign({ h: [96, -30], hand: 'open' }, o.armR || {});
     // arms that go behind (rare)
     // torso (hoodie)
-    const torso = G.shape(ctx, smoothPts([[-88, 12], [-96, -50], [-100, SH + 40], [-84, SH + 4], [-40, SH - 8], [40, SH - 8], [84, SH + 4], [100, SH + 40], [96, -50], [88, 12]], 4), o7(P.hoodie, 20, { amp: 0.3 }));
+    const torso = G.shape(ctx, smoothPts([[-90, 12], [-106, -46], [-99, SH + 52], [-80, SH + 8], [-38, SH - 6], [38, SH - 6], [80, SH + 8], [99, SH + 52], [106, -46], [90, 12]], 4), o7(P.hoodie, 20, { amp: 0.3 }));
     shadeIn(ctx, torso, 34, 10, 'rgba(150,70,0,0.22)'); outline(ctx, torso);
-    G.rrect(ctx, -92, -14, 184, 30, 14, o7(P.hoodieD, 21, { lw: 6 })); // waistband
-    G.poly(ctx, [[-52, -30], [52, -30], [62, -92], [-62, -92]], o7(P.hoodieD, 22, { lw: 5.5, step: 14 })); // pocket
+    G.rrect(ctx, -92, -14, 184, 30, 14, o7(P.hoodieD, 21, { lw: DETAIL })); // waistband
+    G.poly(ctx, [[-52, -30], [52, -30], [62, -92], [-62, -92]], o7(P.hoodieD, 22, { lw: DETAIL, step: 14 })); // pocket
     // hood around the neck
-    G.ellipse(ctx, 0, SH - 2, 96, 34, o7(P.hoodieD, 23));
+    G.rrect(ctx, -29, SH - 56, 58, 60, 22, o7(P.skinD, 25, { lw: DETAIL })); // neck
+    G.ellipse(ctx, 0, SH + 6, 92, 22, o7(P.hoodieD, 23, { lw: 4.5 })); // collar
     for (const sd of [-1, 1]) G.line(ctx, [[sd * 22, SH + 18], [sd * 26, SH + 80]], { lw: 5, color: '#FFF4DE', seed: 24 + sd, amp: 0.5 });
-    if (!o.armsFront) { arm(ctx, [-80, SH + 26], aL, -1, o); arm(ctx, [80, SH + 26], aR, 1, o); }
+    if (o.crossed) crossedArms(ctx, SH);
+    else if (!o.armsFront) { arm(ctx, [-80, SH + 26], aL, -1, o); arm(ctx, [80, SH + 26], aR, 1, o); }
     head(ctx, o);
-    if (o.armsFront) { arm(ctx, [-80, SH + 26], aL, -1, o); arm(ctx, [80, SH + 26], aR, 1, o); }
+    if (o.armsFront && !o.crossed) { arm(ctx, [-80, SH + 26], aL, -1, o); arm(ctx, [80, SH + 26], aR, 1, o); }
     if (o.blanket) blanket(ctx, o);
     if (o.prop) o.prop(ctx);
   }
 
+  // arms crossed over the chest: the upper arms hang at the sides, the forearms overlap (the top one casts a
+  // shadow on the one below) and each fist tucks under the other arm
+  function crossedArms(ctx, SH) {
+    const cuffHand = (from, to, sd, seed) => {
+      const ang = Math.atan2(to[1] - from[1], to[0] - from[0]);
+      ctx.save(); ctx.translate(lerp(from[0], to[0], 0.86), lerp(from[1], to[1], 0.86)); ctx.rotate(ang); G.rrect(ctx, -10, -23, 20, 46, 8, o7(P.hoodieD, seed, { lw: DETAIL })); ctx.restore();
+      T.hand(ctx, to[0], to[1], ang, 'fist', seed + 4, P.skin, null, sd);
+    };
+    const LE = [-104, -66], RE = [104, -78], LS = [-80, SH + 26], RS = [80, SH + 26];
+    const rTo = [-66, -100], lTo = [70, -122];
+    tube(ctx, bez(RE, [20, -70], rTo, 10), 46, 40, P.hoodie, 61); cuffHand(RE, rTo, 1, 67); // under
+    tube(ctx, bez(LS, [-112, SH + 70], LE, 10), 54, 48, P.hoodie, 62); // left upper arm hides the right fist
+    taper(ctx, [[LE[0] + 6, LE[1] + 20], [0, -64], [lTo[0], lTo[1] + 22]], { lw: 30, color: 'rgba(120,60,0,0.28)' }); // shadow
+    tube(ctx, bez(LE, [-10, -78], lTo, 10), 48, 40, P.hoodie, 63); cuffHand(LE, lTo, -1, 68); // on top
+    tube(ctx, bez(RS, [112, SH + 70], RE, 10), 54, 48, P.hoodie, 64); // right upper arm over the left fist
+  }
+
   function blanket(ctx, o) {
     // a blanket burrito: only the face pokes out
-    const hx = o.hx || 0, hy = -290 + (o.hy || 0);
+    const hx = o.hx || 0, hy = -318 + (o.hy || 0);
     ctx.save();
     ctx.beginPath();
     const pts = G.wobble(G.polyPts([[-185, 178], [-180, 40], [-170, -120], [-150, -330], [-80, -430], [0, -448], [80, -430], [150, -330], [170, -120], [180, 40], [185, 178]], 22), 90, 1);
@@ -237,12 +263,13 @@
   function head(ctx, o) {
     const hx = o.hx || 0, hy = o.hy || 0;
     ctx.save();
-    ctx.translate(hx, -186 + hy);
+    ctx.translate(hx, -214 + hy); // head sits up on a short neck
     ctx.rotate(o.tilt || 0);
     ctx.translate(0, -104);
     const es = o.es || 1;
     if (!o.blanket) {
-      for (const sd of [-1, 1]) { G.ellipse(ctx, sd * 104, 12, 22, 28, o7(P.skin, 100 + sd)); G.line(ctx, [[sd * 100, 2], [sd * 108, 18]], { lw: 4, color: P.skinD, seed: 102 + sd }); }
+      const tn = o.turn || 0;
+      for (const sd of [-1, 1]) { if (sd * tn > 0.35) continue; const ex = sd * 104 + tn * 12; G.ellipse(ctx, ex, 12, 22, 28, o7(P.skin, 100 + sd)); G.line(ctx, [[ex - sd * 4, 2], [ex + sd * 4, 18]], { lw: 4, color: P.skinD, seed: 102 + sd }); }
     }
     const hpts = []; for (let k = 0; k < 40; k++) { const a = (k / 40) * Math.PI * 2, low = Math.max(0, Math.sin(a)); hpts.push([Math.cos(a) * 106 * (1 + 0.07 * low - 0.03 * Math.max(0, -Math.sin(a))), Math.sin(a) * 110 * (1 - 0.04 * low)]); }
     const hd = G.shape(ctx, hpts, o7(P.skin, 104, { amp: 0.3 }));
@@ -262,28 +289,33 @@
       const lag = k % 2 ? o.hairLag || [0, 0] : [0, 0], f = Math.abs(Math.cos(a)) * 0.5 + 0.5; // tips trail the head's motion
       outer.push([Math.cos(a) * r + lag[0] * f, Math.sin(a) * r * 1.02 - 6 + lag[1] * f]);
     }
-    const fr = [[104, -32], [84, -52], [66, -36], [44, -62], [22, -44], [0, -70], [-22, -46], [-46, -64], [-66, -40], [-86, -56], [-106, -30]];
+    const tn = o.turn || 0;
+    const fr = [[104, -32], [84, -52], [66, -36], [44, -62], [22, -44], [0, -70], [-22, -46], [-46, -64], [-66, -40], [-86, -56], [-106, -30]].map(([x, y]) => [x + tn * 14 * (1 - Math.abs(x) / 130), y]);
     const hp = G.shape(ctx, outer.concat(fr.map(([x, y]) => [x, y - shock * 10])), o7(P.hair, 110));
     shadeIn(ctx, hp, 24, 18, 'rgba(30,10,0,0.28)'); outline(ctx, hp);
     taper(ctx, [[-50, -96], [-10, -112], [36, -100]], { lw: 5, color: P.hairL, seed: 111 });
   }
 
   function face(ctx, o, es) {
-    const look = o.look || [0, 0], eyes = o.eyes || 'open';
+    // 3/4 view: features slide toward the turn, the far eye narrows
+    const tn = clamp(o.turn || 0, -1, 1);
+    ctx.save(); ctx.translate(tn * 26, 0);
+    const look0 = o.look || [0, 0], look = [clamp(look0[0] + tn * 0.35, -1, 1), look0[1]], eyes = o.eyes || 'open';
     const lid = clamp(o.lid || 0, 0, 1);
     const EX = 40, EY = -8;
     // eye bags
-    if (o.bags) for (const sd of [-1, 1]) { taper(ctx, [[sd * EX - 24, EY + 40], [sd * EX, EY + 50], [sd * EX + 24, EY + 40]], { lw: 5, color: `rgba(120,70,140,${0.55 * o.bags})`, seed: 120 + sd, amp: 0.4 }); taper(ctx, [[sd * EX - 18, EY + 54], [sd * EX, EY + 62], [sd * EX + 18, EY + 54]], { lw: 4, color: `rgba(120,70,140,${0.35 * o.bags})`, seed: 122 + sd, amp: 0.4 }); }
+    if (o.bags > 1) { ctx.save(); ctx.globalAlpha *= Math.min(0.22, (o.bags - 1) * 0.4); ctx.fillStyle = '#B08AAE'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * EX, EY + 46, 30, 13, 0, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); } // dark circles
+    if (o.bags) for (const sd of [-1, 1]) { taper(ctx, [[sd * EX - 24, EY + 40], [sd * EX, EY + 50], [sd * EX + 24, EY + 40]], { lw: 5, color: `rgba(120,70,140,${Math.min(0.9, 0.55 * o.bags)})`, seed: 120 + sd, amp: 0.4 }); taper(ctx, [[sd * EX - 18, EY + 54], [sd * EX, EY + 62], [sd * EX + 18, EY + 54]], { lw: 4, color: `rgba(120,70,140,${Math.min(0.7, 0.35 * o.bags)})`, seed: 122 + sd, amp: 0.4 }); }
     for (const sd of [-1, 1]) {
-      const cx = sd * EX, cy = EY;
+      const far = sd * tn > 0 ? Math.abs(tn) : 0, cx = sd * EX - tn * 6 * (far ? 1 : 0), cy = EY;
       if (eyes === 'happy') { taper(ctx, [[cx - 22, cy + 10], [cx, cy - 14], [cx + 22, cy + 10]], { lw: 8, color: INK, seed: 130 + sd }); continue; }
       if (eyes === 'closed') { taper(ctx, [[cx - 22, cy], [cx, cy + 12], [cx + 22, cy]], { lw: 8, color: INK, seed: 132 + sd }); continue; }
       if (eyes === 'shut') { taper(ctx, [[cx - 24, cy - 8 * sd * 0], [cx + 24, cy + 6]], { lw: 8, color: INK, seed: 134 + sd }); taper(ctx, [[cx - 22, cy + 10], [cx + 22, cy - 6]].map(([x, y]) => [x, y]), { lw: 0.01, seed: 1 }); continue; }
       if (eyes === 'x') { taper(ctx, [[cx - 18, cy - 18], [cx + 18, cy + 18]], { lw: 8, seed: 136 + sd }); taper(ctx, [[cx + 18, cy - 18], [cx - 18, cy + 18]], { lw: 8, seed: 138 + sd }); continue; }
       const wide = eyes === 'wide';
-      const rx = (wide ? 36 : 30) * es, ry = (wide ? 46 : 38) * es;
-      G.ellipse(ctx, cx, cy, rx, ry, o7('#FFFFFF', 140 + sd, { lw: 6 }));
-      const pr = wide ? 9 : 13;
+      const rx = (wide ? 36 : 30) * es * (1 - 0.15 * far), ry = (wide ? 46 : 38) * es;
+      G.ellipse(ctx, cx, cy, rx, ry, o7('#FFFFFF', 140 + sd, { lw: 5.5 }));
+      const pr = (wide ? 9 : 13) * (o.pupil || 1);
       const px = cx + look[0] * (rx - pr - 6), py = cy + look[1] * (ry - pr - 8);
       ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, rx - 3, ry - 3, 0, 0, Math.PI * 2); ctx.clip();
       ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(px, py, pr * es, 0, Math.PI * 2); ctx.fill();
@@ -308,12 +340,13 @@
       taper(ctx, [inner, [(inner[0] + outer[0]) / 2, Math.min(inner[1], outer[1]) - 6], outer], { lw: 12, color: P.hair, seed: 150 + sd, amp: 0.4 });
     }
     // nose
-    G.ellipse(ctx, 0, 30, 15, 12, o7(P.skinD, 160, { lw: 5 }));
+    G.ellipse(ctx, 0, 30, 15, 12, o7(P.skinD, 160, { lw: DETAIL }));
     // blush
     if (o.blush) { ctx.save(); ctx.globalAlpha *= o.blush * 0.6; ctx.fillStyle = P.blush; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 66, 40, 20, 12, 0, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
     mouth(ctx, o);
     if (o.sweat) sweat(ctx, o.sweat);
     if (o.tears) tears(ctx, o.tears, EX, EY);
+    ctx.restore();
   }
 
   // the resting shape of each mood mouth, as parameters of the one speaking mouth: open, width, corners

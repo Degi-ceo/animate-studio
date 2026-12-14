@@ -893,6 +893,7 @@
    ],
    "bedClock": "11:30",
    "lipsync": false,
+   "pose": "lie",
    "action": "idle",
    "motion": "none",
    "in": "cut",
@@ -1432,6 +1433,7 @@
     "zzz"
    ],
    "lipsync": false,
+   "pose": "lie",
    "action": "idle",
    "motion": "none",
    "in": "cut",

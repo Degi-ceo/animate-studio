@@ -4,8 +4,8 @@
   Lib.define('set', 'twoShot', {
     order: 13,
     describe: 'hero (left) with a second character (right): with.who = a cast extra name or "self"; interaction: talk | argue | handshake | hug. bg: "room" or a burst colour.',
-    anchors: { face: [540, 1150] },
-    cam: { zoom: { '*': 1.0, close: 1.2 } },
+    anchors: { face: [540, 1290] }, // aimed below the faces: heads high in frame, the shot cut at the waist
+    cam: { zoom: { '*': 1.5, close: 1.75, wide: 1.15 } }, // waist up: the two fill the frame
     tags: ['hero'],
     wideSafe: true,
   }, (E) => {
@@ -17,14 +17,15 @@
       const other = (EP.cast && EP.cast.extras && EP.cast.extras[w.who]) || null;
       const inter = sh.interaction || 'talk';
       const pump = inter === 'handshake' ? Math.sin(clamp((t - sh.at - 0.3) / 1.2) * PI * 5) * 40 : 0;
+      const SEP = 200, SC = 1.1, Y = 1680, MEET = 1330; // half the gap between them, their scale, feet line, where hands meet
       const me = (u, sd, mood, isHero) => {
         const m = MOODS[mood] || MOODS.neutral;
         const lt = u - sh.at;
-        const p = Object.assign({ x: 540 + sd * 250, y: 1680, s: 0.92, pose: 'stand', lid: blink(u, 4 + sd), look: [-sd * 0.8, 0], tilt: sd * 0.05 }, m);
+        const p = Object.assign({ x: 540 + sd * SEP, y: Y, s: SC, pose: 'stand', lid: blink(u, 4 + sd), look: [-sd * 0.6, 0], tilt: sd * 0.05, turn: -sd }, m); // 3/4: they face each other
         const near = sd < 0 ? 'armR' : 'armL', far = sd < 0 ? 'armL' : 'armR';
-        if (inter === 'handshake') { p[near] = pt(-sd * 270, (1000 + pump - 1680) / 0.92 + 175, 'fist', { bend: 0.25, noSmear: true }); p[far] = pt(sd * 110, -30); }
-        else if (inter === 'argue') { p[near] = pt(-sd * (230 + Math.sin(lt * 20 + sd) * 20), -260, 'point', { fa: sd < 0 ? -0.2 : PI + 0.2, noSmear: true }); p[far] = pt(sd * 150, -240 + Math.sin(lt * 16) * 30, 'fist', { noSmear: true }); }
-        else if (inter === 'hug') { p.x = 540 + sd * 150; p[near] = pt(-sd * 200, -170, 'open', { noSmear: true }); p[far] = pt(sd * 110, -30); }
+        if (inter === 'handshake') { p[near] = pt(-sd * (SEP / SC - 14), (MEET + pump - Y) / SC + 175, 'fist', { bend: 0.25, noSmear: true }); p[far] = pt(sd * 110, -30); }
+        else if (inter === 'argue') { p[near] = pt(-sd * (150 + Math.sin(lt * 20 + sd) * 16), -250, 'point', { fa: sd < 0 ? -0.2 : PI + 0.2, noSmear: true }); p[far] = pt(sd * 150, -240 + Math.sin(lt * 16) * 30, 'fist', { noSmear: true }); }
+        else if (inter === 'hug') { p.x = 540 + sd * 130; p[near] = pt(-sd * 170, -170, 'open', { noSmear: true }); p[far] = pt(sd * 110, -30); }
         else { p[near] = pt(-sd * 110, -30); p[far] = pt(sd * 110, -30); }
         const speaking = isHero ? sh.speaker !== 'other' : sh.speaker === 'other';
         p.lips = speaking && sh.lipsync !== false;
@@ -37,7 +38,7 @@
       };
       guy(ctx, (u) => me(u, -1, sh.mood, true), t);
       guy(ctx, (u) => me(u, 1, w.mood || 'neutral', false), t, w.who === 'self' ? HERO : other);
-      if (inter === 'handshake' && t > sh.at + 0.2) for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI + t * 2; G.star(ctx, 540 + Math.cos(a) * 90, 1000 + pump + Math.sin(a) * 60, 18, { fill: '#FFE38A', rot: t * 3 }); }
+      if (inter === 'handshake' && t > sh.at + 0.2) for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI + t * 2; G.star(ctx, 540 + Math.cos(a) * 90, MEET + pump + Math.sin(a) * 60, 18, { fill: '#FFE38A', rot: t * 3 }); }
       if (sh.bg === 'room') { const lm = lightOf(mode); if (lm) Wd.light(ctx, lm, { x: 540, y: 900, r: 1300 }); }
     };
   });

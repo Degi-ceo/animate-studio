@@ -10,7 +10,7 @@
   const BL = FMT ? FMT.bleed : 0, X0 = -BL, XW = W + 2 * BL, X1 = W + BL;
   const from = (x, step) => x - Math.ceil(BL / step) * step; // first repeat of a pattern, left of the stage
   const Wd = {};
-  const o6 = (fill, seed, extra) => Object.assign({ fill, lw: 4.5, seed, stroke: fill && fill[0] === '#' ? G.tint(fill, -0.62) : INK, amp: 0.4, weight: false }, extra || {});
+  const o6 = (fill, seed, extra) => Object.assign({ fill, lw: 3.5, seed, stroke: fill && fill[0] === '#' ? G.tint(fill, -0.62) : INK, amp: 0.4, weight: false }, extra || {});
 
   // ---------- the sky outside (by clock time of the story) ----------
   Wd.sky = (ctx, x, y, w, h, mode, t) => {
@@ -60,8 +60,8 @@
 
   // ---------- the living room, facing the sofa (the TV is behind the camera) ----------
   Wd.livingFront = (ctx, t, mode, o = {}) => {
-    ctx.fillStyle = '#EFDFC4'; ctx.fillRect(X0, 0, XW, H);
-    ctx.fillStyle = '#E6D2B2'; for (let x = from(0, 90); x < X1; x += 90) ctx.fillRect(x, 0, 40, 1100);
+    ctx.fillStyle = '#DCE1D8'; ctx.fillRect(X0, 0, XW, H); // cool sage-grey wall: the mustard hoodie pops off it
+    ctx.fillStyle = '#D0D7CC'; for (let x = from(0, 90); x < X1; x += 90) ctx.fillRect(x, 0, 40, 1100);
     if (BL) Wd.wideFront(ctx, t, mode, o);
     Wd.window(ctx, 90, 330, 330, 400, o.sky || mode, t);
     // picture frame + shelf
@@ -76,17 +76,17 @@
     ctx.strokeStyle = 'rgba(70,35,15,0.35)'; ctx.lineWidth = 4; for (let y = 1380; y < H; y += 70) { ctx.beginPath(); ctx.moveTo(X0, y); ctx.lineTo(X1, y); ctx.stroke(); }
     G.line(ctx, [[X0, 1330], [X1, 1330]], { lw: 6, seed: 843, amp: 0.3 });
     // sofa back
-    G.rrect(ctx, 70, 860, 940, 330, 60, o6('#C8664F', 844));
-    for (let k = 0; k < 2; k++) G.rrect(ctx, 120 + k * 430, 900, 410, 280, 50, o6('#D67A60', 845 + k));
+    G.rrect(ctx, 70, 860, 940, 330, 60, o6('#3F5B6E', 844));
+    for (let k = 0; k < 2; k++) G.rrect(ctx, 120 + k * 430, 900, 410, 280, 50, o6('#557489', 845 + k));
     if (o.sofaOnly) return;
   };
   // the sofa's seat + arms + rug: drawn AFTER Guy sits (it hides his hips edge)
   Wd.sofaFront = (ctx, t, o = {}) => {
-    G.rrect(ctx, 70, 1170, 940, 210, 40, o6('#B9573F', 850));
-    G.rrect(ctx, 110, 1150, 860, 70, 30, o6('#D67A60', 851));
-    for (const sd of [0, 1]) G.rrect(ctx, sd ? 920 : 30, 1000, 130, 380, 50, o6('#B9573F', 852 + sd));
-    G.ellipse(ctx, 540, 1700, 480, 120, o6('#E9D2A6', 855));
-    G.ellipse(ctx, 540, 1700, 380, 80, { fill: null, lw: 5, stroke: '#C9A26A', seed: 856, amp: 0.5 });
+    G.rrect(ctx, 70, 1170, 940, 210, 40, o6('#344D5E', 850));
+    G.rrect(ctx, 110, 1150, 860, 70, 30, o6('#557489', 851));
+    for (const sd of [0, 1]) G.rrect(ctx, sd ? 920 : 30, 1000, 130, 380, 50, o6('#344D5E', 852 + sd));
+    G.ellipse(ctx, 540, 1700, 480, 120, o6('#CDD3C7', 855));
+    G.ellipse(ctx, 540, 1700, 380, 80, { fill: null, lw: 5, stroke: '#AEB5A7', seed: 856, amp: 0.5 });
     if (o.table !== false) Wd.coffeeTable(ctx, 200, 1560, 680, o.snacks != null ? o.snacks : Wd.snackLevel(t), 860);
   };
 
@@ -262,8 +262,8 @@
     Wd.tv(ctx, (W - tw) / 2, o.tvY || 520, tw, t, o);
   };
   Wd.sofaBack = (ctx, y) => {
-    G.rrect(ctx, X0 - 40, y, XW + 80, 700, 70, o6('#C8664F', 990));
-    G.line(ctx, [[W / 2, y + 30], [W / 2, y + 400]], { lw: 6, seed: 991, color: '#8E3F2C' });
+    G.rrect(ctx, X0 - 40, y, XW + 80, 700, 70, o6('#3F5B6E', 990));
+    G.line(ctx, [[W / 2, y + 30], [W / 2, y + 400]], { lw: 6, seed: 991, color: '#2A3D4A' });
   };
 
   // ---------- kitchen ----------

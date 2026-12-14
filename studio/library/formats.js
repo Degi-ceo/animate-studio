@@ -11,7 +11,7 @@
       hud: { y: 225 },
       caption: { y: 1400, size: 88 },
       title: { x: -50, y: 530, timeY: 400 },
-      phone: { from: 2600, side: { x: 290, y: 990, h: 500, rot: 0.07 }, center: { x: -20, y: 780, h: 980, rot: -0.04 } },
+      phone: { from: 2600, side: { x: 250, y: 960, h: 660, rot: 0.06 }, center: { x: -20, y: 780, h: 980, rot: -0.04 } },
       stampY: [600, 1220], // stamp centres, in 1080 x 1920 units
       stampScale: 1,
     },
