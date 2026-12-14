@@ -52,7 +52,9 @@ function glitches(file, tl, fps = 30) {
   const r = spawnSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-i', file, '-vf', `fps=${fps},scale=${W}:${H},format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 });
   const buf = r.stdout; if (!buf || !buf.length) return null;
   const n = Math.floor(buf.length / (W * H)), d = new Float32Array(Math.max(0, n - 1));
-  for (let i = 1; i < n; i++) { let s = 0; const a = (i - 1) * W * H, b = i * W * H; for (let k = 0; k < W * H; k++) s += Math.abs(buf[b + k] - buf[a + k]); d[i - 1] = s / (W * H); }
+  // the caption band (words pop in on purpose, ~62-80% down the frame) is left out of the measure
+  const c0 = Math.floor(H * 0.62) * W, c1 = Math.ceil(H * 0.8) * W, px = W * H - (c1 - c0);
+  for (let i = 1; i < n; i++) { let s = 0; const a = (i - 1) * W * H, b = i * W * H; for (let k = 0; k < W * H; k++) if (k < c0 || k >= c1) s += Math.abs(buf[b + k] - buf[a + k]); d[i - 1] = s / px; }
   const ev = require('../lib/shotlist').events(tl);
   const explained = (t) => ev.some((e) => { const after = e.kind === 'overlay' ? 0.6 : e.kind === 'cut' ? 0.35 : 0.3; return t >= e.t - 0.12 && t <= e.t + after; });
   const out = [];
