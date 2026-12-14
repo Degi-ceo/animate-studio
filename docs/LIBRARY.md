@@ -34,6 +34,7 @@ Serwer studia czyta pluginy na nowo przy każdym zapytaniu, więc nie trzeba go 
     tags: ['hero', 'outdoor'],                   // 'hero' = bohater w kadrze (telefon pojawia się z boku)
     wideSafe: true,                              // tło sięga za krawędzie planu: działa w 16:9 "wide"
     // cam: { zoom: { close: 1.2, '*': 1.0 }, lockY: 930 },  // opcjonalnie: własne zoomy, stała wysokość kadru
+    // cam: { keep: { bedClock: [870, 950, 1050, 1060] } },  // opcjonalnie: gdy ujęcie ma to pole, ten prostokąt zostaje w kadrze
     // tv: true,                                 // scena pokazuje telewizor (screen{} z ujęcia)
   }, (E) => {
     const { G, Wd, H, X0, XW, guy, heroPose, standBase, MODE, skyOf, lightOf } = E;

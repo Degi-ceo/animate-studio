@@ -42,9 +42,9 @@
 | 34 | 47.8–50.2 | Then I sat down to tie my shoes. | sofa · day · cam wide · neutral + plop · cat watching |
 | 35 | 50.2–52.1 | And the sofa said hello. | sofa · day · cam face · dreamy + lean_back + slump · fx hearts |
 | 36 | 52.1–54.2 | One video about gym motivation. | sofa · day · cam face · excited + phone |
-| 37 | 54.2–55.3 | Then another. | sofa · evening · cam close · excited + phone |
+| 37 | 54.2–55.3 | Then another. | sofa · day · cam close · excited + phone |
 | 38 | 55.3–57.0 | Two hours of watching people | card "2 HOURS LATER" · cam medium |
-| 39 | 57.0–57.6 | lift. | sofa · evening · cam close/push · tired + phone |
+| 39 | 57.0–57.6 | lift. | sofa · day · cam close/push · tired + phone |
 | 40 | 57.6–59.5 | I was so inspired. | void · cam face · crying + heart · fx tears,rays |
 | 41 | 59.5–61.2 | Too inspired to move. | sofa · evening · cam medium · dead + slump · cat judging · fx tumbleweed |
 | 42 | 61.2–62.6 | Then my phone buzzed. | sofa · evening · cam face · suspicious + phone · fx exclaim |
@@ -52,7 +52,7 @@
 | 44 | 64.3–65.7 | Forty dollars, for a | stand · evening · cam medium/handheld · angry + rant · fx vein,symbols |
 | 45 | 65.7–67.1 | sofa workout. | sofa · evening · cam wide · dead + slump · cat judging |
 | 46 | 67.1–68.9 | So tonight, I lay out my gym | stand · night · cam medium · proud + salute |
-| 47 | 68.9–69.6 | clothes. | stand · night · cam close/push · smug + salute · fx stars |
+| 47 | 68.9–69.6 | clothes. | stand · night · cam close/push · smug + hold · fx stars |
 | 48 | 69.6–71.0 | Tomorrow, I start a | cat · night · cam medium · cat facepalm |
 | 49 | 71.0–72.8 | new me. | void · cam face · proud + cheer · fx stars |
 
@@ -77,7 +77,7 @@
 | 0:14 | believe me. | #10 cat |  |
 | 0:15 | Six a.m. | #10 cat → #11 bed | 15.1 flash; 15.1 music → tense; 15.1 ♪ pop; 15.1 clock 6:00 AM |
 | 0:16 | Alarm number one. | #11 bed | 16.2 stamp "BEEP" (HIT); 16.2 ♪ thud; 16.2 flash |
-| 0:17 | Snooze. | #11 bed → #12 bed | 17.5 ♪ pop; 17.5 HUD SNOOZES 1, GYM VISITS 0; 17.7 stamp "CLICK"; 17.7 ♪ pop |
+| 0:17 | Snooze. | #11 bed → #12 bed | 17.5 ♪ pop; 17.7 stamp "CLICK"; 17.7 ♪ pop |
 | 0:18 | Alarm two. | #12 bed → #13 insert | 18.7 stamp "BEEP"; 18.7 ♪ pop; 18.8 ♪ ding |
 | 0:19 | Snooze. | #13 insert → #14 bed | 19.7 ♪ pop; 19.7 HUD SNOOZES 2, GYM VISITS 0; 19.9 stamp "CLICK"; 19.9 ♪ pop |
 | 0:20 | Alarm | #14 bed → #15 insert | 20.8 stamp "BEEP"; 20.8 ♪ pop |

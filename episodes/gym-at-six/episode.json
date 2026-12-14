@@ -137,7 +137,7 @@
           "time": "night",
           "mood": "proud",
           "action": "hold",
-          "prop": "phone",
+          "prop": "clothes",
           "cam": "medium",
           "in": "whip",
           "clock": "10:00 PM"
@@ -236,7 +236,8 @@
         "stamp": {
           "text": "CLICK",
           "y": 1250
-        }
+        },
+        "bedClock": "6:00"
       }
     },
     {
@@ -252,7 +253,8 @@
           "stamp": {
             "text": "BEEP",
             "y": 500
-          }
+          },
+          "clockText": "6:09"
         },
         {
           "at": "Snooze",
@@ -267,7 +269,8 @@
           "stamp": {
             "text": "CLICK",
             "y": 1250
-          }
+          },
+          "bedClock": "6:09"
         }
       ]
     },
@@ -287,7 +290,8 @@
             "text": "BEEP",
             "at": "Alarm",
             "y": 500
-          }
+          },
+          "clockText": "6:18"
         },
         {
           "at": "Snooze",
@@ -324,7 +328,8 @@
             "text": "BEEP ×5",
             "at": "five",
             "y": 500
-          }
+          },
+          "bedClock": "6:36"
         },
         {
           "at": "negotiating",
@@ -536,7 +541,7 @@
         "time": "day",
         "mood": "happy",
         "action": "hold",
-        "prop": "mug",
+        "prop": "bottle",
         "cam": "medium",
         "note": [
           "GYM",
@@ -608,7 +613,7 @@
       "say": "Then another.",
       "shot": {
         "scene": "sofa",
-        "time": "evening",
+        "time": "day",
         "mood": "excited",
         "action": "phone",
         "cam": "close",
@@ -630,7 +635,7 @@
         {
           "at": "lift",
           "scene": "sofa",
-          "time": "evening",
+          "time": "day",
           "mood": "tired",
           "action": "phone",
           "cam": "close",
@@ -773,12 +778,13 @@
           "scene": "stand",
           "time": "night",
           "mood": "smug",
-          "action": "salute",
+          "action": "hold",
           "cam": "close",
           "camMove": "push",
           "fx": [
             "stars"
-          ]
+          ],
+          "prop": "clothes"
         }
       ]
     },

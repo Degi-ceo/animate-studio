@@ -1,6 +1,7 @@
 {
  "title": "Gym at six",
  "slug": "gym-at-six",
+ "format": "9:16",
  "fps": 30,
  "DURATION": 72.83333333333333,
  "alignQuality": 1,
@@ -978,7 +979,7 @@
    "time": "night",
    "mood": "proud",
    "action": "hold",
-   "prop": "phone",
+   "prop": "clothes",
    "cam": "medium",
    "in": "whip",
    "clock": "10:00 PM",
@@ -1116,6 +1117,7 @@
     "text": "CLICK",
     "y": 1250
    },
+   "bedClock": "6:00",
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -1142,6 +1144,7 @@
     "text": "BEEP",
     "y": 500
    },
+   "clockText": "6:09",
    "mood": "neutral",
    "action": "idle",
    "motion": "none",
@@ -1173,6 +1176,7 @@
     "text": "CLICK",
     "y": 1250
    },
+   "bedClock": "6:09",
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -1201,6 +1205,7 @@
     "at": "Alarm",
     "y": 500
    },
+   "clockText": "6:18",
    "mood": "neutral",
    "action": "idle",
    "motion": "none",
@@ -1261,6 +1266,7 @@
     "at": "five",
     "y": 500
    },
+   "bedClock": "6:36",
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -1564,7 +1570,7 @@
    "time": "day",
    "mood": "happy",
    "action": "hold",
-   "prop": "mug",
+   "prop": "bottle",
    "cam": "medium",
    "note": [
     "GYM",
@@ -1660,7 +1666,7 @@
   },
   {
    "scene": "sofa",
-   "time": "evening",
+   "time": "day",
    "mood": "excited",
    "action": "phone",
    "cam": "close",
@@ -1693,7 +1699,7 @@
   {
    "at": 56.96666666666667,
    "scene": "sofa",
-   "time": "evening",
+   "time": "day",
    "mood": "tired",
    "action": "phone",
    "cam": "close",
@@ -1888,12 +1894,13 @@
    "scene": "stand",
    "time": "night",
    "mood": "smug",
-   "action": "salute",
+   "action": "hold",
    "cam": "close",
    "camMove": "push",
    "fx": [
     "stars"
    ],
+   "prop": "clothes",
    "motion": "none",
    "in": "cut",
    "beat": 34,
@@ -2019,23 +2026,6 @@
   }
  ],
  "HUD": [
-  {
-   "t": 0,
-   "items": [
-    {
-     "label": "SNOOZES",
-     "value": "0",
-     "dot": "#FF3A30",
-     "bad": false
-    },
-    {
-     "label": "GYM VISITS",
-     "value": "0",
-     "dot": "#2FBF71",
-     "bad": false
-    }
-   ]
-  },
   {
    "t": 17.496666666666666,
    "items": [

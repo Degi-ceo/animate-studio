@@ -1,6 +1,7 @@
 {
  "title": "Just one episode",
  "slug": "just-one-episode",
+ "format": "9:16",
  "fps": 30,
  "DURATION": 68.5,
  "alignQuality": 1,
@@ -1042,7 +1043,7 @@
    "stamps": [
     {
      "text": "PLOP!",
-     "t": 11.183333333333334,
+     "t": 11.383333333333333,
      "hit": false,
      "size": 130,
      "y": 700
@@ -1832,23 +1833,6 @@
  ],
  "HUD": [
   {
-   "t": 0,
-   "items": [
-    {
-     "label": "EPISODES",
-     "value": "14",
-     "dot": "#FF3A30",
-     "bad": false
-    },
-    {
-     "label": "ALARM IN",
-     "value": "2h",
-     "dot": "#2FBF71",
-     "bad": true
-    }
-   ]
-  },
-  {
    "t": 10.963333333333333,
    "items": [
     {
@@ -2004,12 +1988,12 @@
    "gain": 0.5
   },
   {
-   "t": 11.183333333333334,
-   "name": "pop"
+   "t": 11.383333333333333,
+   "name": "thud"
   },
   {
    "t": 11.383333333333333,
-   "name": "thud"
+   "name": "pop"
   },
   {
    "t": 12.1,

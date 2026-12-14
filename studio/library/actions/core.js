@@ -3,7 +3,7 @@
 (function () {
   Lib.group('action', {
     idle: { describe: 'hands resting' },
-    hold: { describe: 'holds a prop (prop: remote | phone | mug | snack)' },
+    hold: { describe: 'holds a prop (prop: remote | phone | mug | snack | bottle | clothes)' },
     point_up: { describe: 'raises ONE finger ("just one")' },
     point: { describe: 'points to the side' },
     point_viewer: { describe: 'points at the viewer' },

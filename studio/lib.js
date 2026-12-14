@@ -271,24 +271,40 @@
   }
   // where the camera looks, in stage coords, as an offset for Shots.cam (which zooms about the frame centre).
   // A zoom z shows FW/z x FH/z of the stage, so characters are the same size on screen in every format.
+  // a set may ask to keep a prop in frame when a shot uses it: manifest cam.keep { bedClock: [x0, y0, x1, y1] }.
+  // The shot then zooms in no further than fits the face and that box together.
+  function keepBox(sh, f) {
+    const keep = ((SETM[sh.scene] || {}).cam || {}).keep; if (!keep) return null;
+    const boxes = Object.entries(keep).filter(([k]) => sh[k] != null && sh[k] !== false).map(([, b]) => b);
+    if (!boxes.length) return null;
+    const B = [f[0] - 190, f[1] - 230, f[0] + 190, f[1] + 200];
+    for (const b of boxes) { B[0] = Math.min(B[0], b[0]); B[1] = Math.min(B[1], b[1]); B[2] = Math.max(B[2], b[2]); B[3] = Math.max(B[3], b[3]); }
+    return B;
+  }
+  // where the camera looks (stage coords, as an offset for Shots.cam, which zooms about the frame centre) and
+  // the zoom it ends up with. A zoom z shows FW/z x FH/z of the stage, so characters are the same size on
+  // screen in every format. The window is always kept inside the stage and its bleed: no black edges.
   function aim(sh, z) {
     const f = FACE[sh.scene] || [540, 960], m = (SETM[sh.scene] || {}).cam || {}, lock = m.lockY != null;
-    if (!WIDE) { // portrait: the stage as designed (wide = the whole stage), close shots centre on the face
-      const x = z <= 1.0 ? 0 : f[0] - FW / 2;
-      const y = lock ? m.lockY - FH / 2 : z <= 1.0 ? 0 : f[1] - FH / 2 + (z > 1.3 ? 40 : 0);
-      return [x, y];
-    }
-    // landscape: a window around the face (a little headroom), kept inside the stage and its bleed
+    const B = z > 1 ? keepBox(sh, f) : null;
+    if (B) z = Math.max(1, Math.min(z, FW / (B[2] - B[0] + 60), FH / (B[3] - B[1] + 60)));
     const ww = FW / z, wh = FH / z;
-    let cx = z <= 1.0 ? (m.wideX != null ? m.wideX : 540) : f[0];
-    let cy = lock ? m.lockY : f[1] + wh * (z <= 1.0 ? 0.1 : 0.06);
+    let cx, cy;
+    if (!WIDE) { // portrait: the stage as designed (wide = the whole stage), close shots centre on the face
+      if (z <= 1.0) return [0, lock ? clamp(m.lockY, wh / 2, H - wh / 2) - FH / 2 : 0, z]; // never above the stage
+      cx = f[0]; cy = lock ? m.lockY : f[1] + (z > 1.3 ? 40 : 0);
+    } else { // landscape: a window around the face (a little headroom)
+      cx = z <= 1.0 ? (m.wideX != null ? m.wideX : 540) : f[0];
+      cy = lock ? m.lockY : f[1] + wh * (z <= 1.0 ? 0.1 : 0.06);
+    }
+    if (B) { cx = clamp(cx, B[2] + 30 - ww / 2, B[0] - 30 + ww / 2); cy = clamp(cy, B[3] + 30 - wh / 2, B[1] - 30 + wh / 2); }
     cx = ww >= XW ? X0 + XW / 2 : clamp(cx, X0 + ww / 2, X0 + XW - ww / 2);
     cy = wh >= H ? H / 2 : clamp(cy, wh / 2, H - wh / 2);
-    return [cx - FW / 2, cy - FH / 2];
+    return [cx - FW / 2, cy - FH / 2, z];
   }
   function camFor(sh) {
     // landscape frames are short: the same push-in would crop heads, so zooms are gentler there
-    const z0 = zoomFor(sh), z = WIDE && z0 > 1 ? 1 + (z0 - 1) * 0.6 : z0, [ax, ay] = aim(sh, z);
+    const z0 = zoomFor(sh), [ax, ay, z] = aim(sh, WIDE && z0 > 1 ? 1 + (z0 - 1) * 0.6 : z0);
     const dur = Math.max(0.3, sh.end - sh.at);
     return (s) => {
       const u = clamp((s.t - sh.at) / dur);

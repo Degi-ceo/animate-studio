@@ -14,7 +14,10 @@ function build(ep, words, { fps = 30 } = {}) {
   const DURATION = Math.round(end * fps) / fps;
   const shots = [], titles = [], times = [], phones = [], flash = [], rewind = [], sfx = [], music = [], hud = [], markers = {};
   let hudNow = (ep.hud || []).map((h) => ({ label: String(h.label).toUpperCase(), value: String(h.value).replace(/^!/, ''), dot: h.color || '#2FBF71', bad: String(h.value).startsWith('!') }));
-  if (hudNow.length) hud.push({ t: 0, items: hudNow });
+  // the HUD stays off the hook: it appears with its first change, or on a shot with showHud: true
+  // (ep.hudFromStart: true shows it from the first frame)
+  let hudOn = false;
+  if (hudNow.length && ep.hudFromStart) { hud.push({ t: 0, items: hudNow }); hudOn = true; }
   ep.beats.forEach((b, bi) => {
     const A = beats[bi];
     const beatAt = bi === 0 ? 0 : Math.max(A.start - LEAD, (shots.length ? shots[shots.length - 1].at + 0.4 : 0));
@@ -62,7 +65,9 @@ function build(ep, words, { fps = 30 } = {}) {
       sfx.push({ t: st.t, name: st.sfx || (st.hit ? 'thud' : 'pop') });
       if (st.hit) { flash.push(st.t); markers['hit' + Object.keys(markers).length] = { t: st.t, sync: 'v' }; }
     }
+    if (sh.showHud && !sh.hud && hudNow.length && !hudOn) { hud.push({ t: sh.at + 0.03, items: hudNow }); hudOn = true; }
     if (sh.hud && hudNow.length) {
+      hudOn = true;
       hudNow = hudNow.map((it) => { const v = Object.entries(sh.hud).find(([k]) => k.toUpperCase() === it.label); return v ? Object.assign({}, it, { value: String(v[1]).replace(/^!/, ''), bad: String(v[1]).startsWith('!') }) : it; });
       hud.push({ t: sh.at + 0.03, items: hudNow }); sfx.push({ t: sh.at + 0.03, name: 'pop', gain: 0.5 });
     }

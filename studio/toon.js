@@ -74,17 +74,26 @@
 
   // ---------- hands ----------
   // ang = direction out of the wrist; shape: open | fist | one (index up) | point | thumb | wave | hold | heart
-  T.hand = (ctx, x, y, ang, shape = 'open', seed = 1, skin = P.skin, fingerAng) => {
+  // sd: which hand (-1 left, 1 right): the thumb sits on the inner side, the index finger next to it at the
+  // edge of the fist (never in the middle: a lone centred finger reads as the rude one)
+  T.hand = (ctx, x, y, ang, shape = 'open', seed = 1, skin = P.skin, fingerAng, sd = 1) => {
     ctx.save(); ctx.translate(x, y);
-    const fa = fingerAng != null ? fingerAng : ang;
-    const finger = (a, len, w = 13) => { ctx.save(); ctx.rotate(a); G.rrect(ctx, -w, -w, len + w, 2 * w, w, o7(skin, seed + 7, { lw: 6 })); ctx.restore(); };
-    if (shape === 'one') finger(fa, 52);
-    if (shape === 'point') finger(fa, 56);
-    if (shape === 'thumb') finger(-Math.PI / 2, 40, 14);
+    const fa = fingerAng != null ? fingerAng : ang, s = -sd;
+    const finger = (a, len, w = 13, ox = 0, oy = 0) => { ctx.save(); ctx.translate(ox, oy); ctx.rotate(a); G.rrect(ctx, -w, -w, len + w, 2 * w, w, o7(skin, seed + 7, { lw: 6 })); ctx.restore(); };
+    const off = (a, d) => [-Math.sin(a) * d * s, Math.cos(a) * d * s]; // sideways from the direction a, toward the thumb
+    if (shape === 'one' || shape === 'point') {
+      const [ox, oy] = off(fa, 13), [tx, ty] = off(fa, 24);
+      finger(fa, shape === 'one' ? 50 : 54, 12, ox, oy); // index finger, at the thumb-side edge
+      finger(fa + s * 1.25, 26, 11, tx * 0.6, ty * 0.6); // thumb tucked alongside
+    }
+    if (shape === 'thumb') { const [tx, ty] = off(ang, 8); finger(-Math.PI / 2, 40, 14, tx, ty - 6); }
     if (shape === 'open' || shape === 'wave') for (let k = -1.5; k <= 1.5; k++) finger(ang + k * 0.38, 44, 11);
     if (shape === 'open' || shape === 'wave') finger(ang + 1.35, 34, 11);
     G.ellipse(ctx, 0, 0, 28, 26, o7(skin, seed, { lw: 6, amp: 0.2 }));
-    if (shape === 'fist' || shape === 'one' || shape === 'point' || shape === 'thumb' || shape === 'hold') {
+    if (shape === 'one' || shape === 'point') { // the other three fingers curled on the far side of the palm
+      ctx.save(); ctx.rotate(fa); G.ellipse(ctx, 14, -s * 9, 17, 19, o7(skin, seed + 3, { lw: 5, amp: 0.2 }));
+      for (let k = 0; k < 2; k++) G.line(ctx, [[6, -s * (2 + k * 10)], [26, -s * (4 + k * 10)]], { lw: 3.5, color: INK, seed: seed + 9 + k, amp: 0.3 }); ctx.restore();
+    } else if (shape === 'fist' || shape === 'thumb' || shape === 'hold') {
       ctx.save(); ctx.rotate(ang); for (let k = -1; k <= 1; k++) G.line(ctx, [[10, k * 9 - 3], [22, k * 9]], { lw: 4, color: INK, seed: seed + 9 + k, amp: 0.3 }); ctx.restore();
     }
     ctx.restore();
@@ -179,7 +188,7 @@
     // cuff
     ctx.save(); ctx.translate(lerp(p9[0], Hd[0], 0.4), lerp(p9[1], Hd[1], 0.4)); ctx.rotate(ang); G.rrect(ctx, -10, -25, 20, 50, 8, o7(P.hoodieD, 66 + sd, { lw: 5 })); ctx.restore();
     if (a.prop) a.prop(ctx, Hd, ang);
-    T.hand(ctx, Hd[0], Hd[1], ang, a.hand || 'open', 80 + sd * 5, P.skin, a.fa);
+    T.hand(ctx, Hd[0], Hd[1], ang, a.hand || 'open', 80 + sd * 5, P.skin, a.fa, sd);
     if (a.propFront) a.propFront(ctx, Hd, ang);
   }
 

@@ -4,6 +4,7 @@
     order: 8,
     describe: 'hero sits up in bed under the duvet, bedroom with curtains and a bedside alarm clock (bedClock text).',
     anchors: { face: [440, 860] },
+    cam: { keep: { bedClock: [870, 950, 1050, 1060] } }, // a shot that shows the time keeps the alarm clock in frame
     tags: ['hero'],
     wideSafe: true,
   }, (E) => {
