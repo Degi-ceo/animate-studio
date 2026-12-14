@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+// Animate Studio: the local web app. Serves the UI (studio-app/dist), a small JSON API over the episode
+// folders, the episode files themselves (for the live preview, audio and the finished film), and a
+// server-sent event stream with job progress. Listens on 127.0.0.1 only.
+//
+//   node server/index.js [--port 4310]
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const S = require('./state');
+const J = require('./jobs');
+
+// keys live in .env next to package.json (gitignored), never in the repo or the browser
+(function loadEnv() {
+  const f = path.join(S.ROOT, '.env');
+  if (!fs.existsSync(f)) return;
+  for (const l of fs.readFileSync(f, 'utf8').split('\n')) {
+    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(l);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+})();
+
+const argv = process.argv.slice(2);
+const PORT = +(argv[argv.indexOf('--port') + 1] || process.env.PORT || 4310) || 4310;
+const DIST = path.join(S.ROOT, 'studio-app', 'dist');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
+
+const send = (res, code, body, type = 'application/json') => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); res.end(type === 'application/json' ? JSON.stringify(body) : body); };
+const fail = (res, e) => send(res, e.status || 500, { error: e.message });
+const body = (req) => new Promise((resolve, reject) => {
+  let s = ''; req.on('data', (d) => { s += d; if (s.length > 2e6) { reject(Object.assign(new Error('too large'), { status: 413 })); req.destroy(); } });
+  req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch (e) { reject(Object.assign(new Error('bad JSON'), { status: 400 })); } });
+});
+
+// a file under base, with Range support (the browser seeks audio and video)
+function serveFile(req, res, base, rel) {
+  const f = path.resolve(base, '.' + path.posix.normalize('/' + decodeURIComponent(rel)));
+  if (!f.startsWith(base + path.sep) && f !== base) return send(res, 403, { error: 'forbidden' });
+  let st; try { st = fs.statSync(f); } catch (e) { return send(res, 404, { error: 'not found' }); }
+  if (st.isDirectory()) return serveFile(req, res, base, path.posix.join(rel, 'index.html'));
+  const type = TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream';
+  const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+  if (range) {
+    const a = range[1] ? +range[1] : 0, b = range[2] ? Math.min(+range[2], st.size - 1) : st.size - 1;
+    res.writeHead(206, { 'content-type': type, 'content-range': `bytes ${a}-${b}/${st.size}`, 'accept-ranges': 'bytes', 'content-length': b - a + 1, 'cache-control': 'no-store' });
+    return fs.createReadStream(f, { start: a, end: b }).pipe(res);
+  }
+  res.writeHead(200, { 'content-type': type, 'content-length': st.size, 'accept-ranges': 'bytes', 'cache-control': 'no-store' });
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(f).pipe(res);
+}
+
+const routes = [];
+const route = (method, re, fn) => routes.push({ method, re, fn });
+
+route('GET', /^\/api\/episodes$/, () => S.list());
+route('GET', /^\/api\/episodes\/([a-z0-9-]+)$/, (req, m) => S.detail(m[1]) || Promise.reject(Object.assign(new Error('no such episode'), { status: 404 })));
+route('POST', /^\/api\/episodes$/, async (req) => {
+  const b = await body(req);
+  const premise = String(b.premise || '').trim();
+  if (!premise) throw Object.assign(new Error('premise is required'), { status: 400 });
+  const E = require('../pipeline/lib/episode');
+  let slug = E.slugify(b.slug || b.title || premise.split(/\s+/).slice(0, 6).join(' '));
+  for (let i = 2; fs.existsSync(path.join(S.EPISODES, slug)); i++) slug = `${slug.replace(/-\d+$/, '')}-${i}`;
+  fs.mkdirSync(path.join(S.EPISODES, slug), { recursive: true });
+  const idea = { title: String(b.title || '').trim() || premise.split(/[.!?]/)[0].slice(0, 60), premise };
+  for (const k of ['hook', 'twist', 'ending']) if (b[k]) idea[k] = String(b[k]);
+  fs.writeFileSync(path.join(S.EPISODES, slug, 'idea.json'), JSON.stringify(idea, null, 2));
+  S.saveSettings(slug, { gates: b.gates || {}, draft: !!b.draft });
+  if (b.start) J.enqueue({ slug, from: 'write', to: 'qa', opts: { draft: !!b.draft } });
+  return S.detail(slug);
+});
+route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/settings$/, async (req, m) => {
+  const b = await body(req), patch = {};
+  if (b.gates) patch.gates = Object.fromEntries(Object.entries(b.gates).filter(([k]) => Object.values(S.GATES).some((g) => g.id === k)).map(([k, v]) => [k, !!v]));
+  if ('draft' in b) patch.draft = !!b.draft;
+  return S.saveSettings(m[1], patch);
+});
+// edit the script by hand: validated before it is saved
+route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/episode$/, async (req, m) => {
+  const ep = await body(req);
+  const errs = require('../pipeline/lib/episode').validate(ep);
+  if (errs.length) throw Object.assign(new Error(errs.slice(0, 6).join('\n')), { status: 422 });
+  fs.writeFileSync(path.join(S.dirOf(m[1]), 'episode.json'), JSON.stringify(ep, null, 2));
+  return S.detail(m[1]);
+});
+route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/run$/, async (req, m) => {
+  const b = await body(req), set = S.settings(m[1]);
+  return J.enqueue({ slug: m[1], from: b.from || 'write', to: b.to || 'qa', opts: { notes: b.notes ? String(b.notes).slice(0, 2000) : '', redo: !!b.redo, draft: 'draft' in b ? !!b.draft : set.draft } });
+});
+// go on past the gate the episode is waiting at
+route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/approve$/, async (req, m) => {
+  const set = S.settings(m[1]), p = set.paused;
+  if (!p) throw Object.assign(new Error('not paused'), { status: 409 });
+  if (!p.next) { S.saveSettings(m[1], { paused: null, approved: Date.now() }); return S.detail(m[1]); }
+  return J.enqueue({ slug: m[1], from: p.next, to: 'qa', opts: { draft: set.draft } });
+});
+// make build/ current (studio files + score.js) so the browser can play the film live
+route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/stage$/, (req, m) => {
+  const dir = S.dirOf(m[1]);
+  if (!fs.existsSync(path.join(dir, 'build', 'score.js'))) throw Object.assign(new Error('run the score stage first'), { status: 409 });
+  const ctx = { root: S.ROOT, studio: path.join(S.ROOT, 'studio'), dir, slug: m[1], opts: {}, file: (...p) => path.join(dir, ...p), log: () => {}, warn: () => {} };
+  require('../pipeline/stages/render').stageStudio(ctx);
+  return { ok: true, page: `/ep/${m[1]}/build/index.html` };
+});
+route('GET', /^\/api\/ideas$/, () => S.readJSON(path.join(S.ROOT, 'ideas.json'), []));
+route('POST', /^\/api\/ideas$/, async (req) => { const b = await body(req); return J.enqueue({ kind: 'ideas', opts: { n: Math.min(20, +b.n || 10), theme: b.theme ? String(b.theme).slice(0, 300) : '' } }); });
+route('GET', /^\/api\/jobs$/, () => J.list());
+route('POST', /^\/api\/jobs\/(\d+)\/cancel$/, (req, m) => J.cancel(m[1]) || Promise.reject(Object.assign(new Error('no such job'), { status: 404 })));
+route('GET', /^\/api\/config$/, () => ({
+  stages: S.STAGES, gates: S.GATES,
+  keys: { anthropic: !!process.env.ANTHROPIC_API_KEY, elevenlabs: !!process.env.ELEVENLABS_API_KEY },
+  catalog: (() => { const C = require('../pipeline/catalog'); const k = (x) => (Array.isArray(x) ? x : Object.keys(x || {})); return { scenes: k(C.SCENES), moods: k(C.MOODS), actions: k(C.ACTIONS), motions: k(C.MOTIONS), cams: k(C.CAMS), camMoves: k(C.CAM_MOVES), fx: k(C.FX), transitions: k(C.TRANSITIONS), times: k(C.TIMES), music: k(C.MUSIC) }; })(),
+}));
+
+function events(req, res) {
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+  res.write(': hello\n\n');
+  const off = J.on((type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`));
+  const ping = setInterval(() => res.write(': ping\n\n'), 20000);
+  req.on('close', () => { off(); clearInterval(ping); });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = req.url.split('?')[0];
+  try {
+    if (url === '/api/events') return events(req, res);
+    if (url.startsWith('/ep/')) { const [, , slug, ...rest] = url.split('/'); return serveFile(req, res, S.dirOf(slug), rest.join('/')); }
+    if (url.startsWith('/api/')) {
+      for (const r of routes) { const m = r.method === req.method && r.re.exec(url); if (m) return send(res, 200, await r.fn(req, m)); }
+      return send(res, 404, { error: 'no such route' });
+    }
+    if (!fs.existsSync(DIST)) return send(res, 200, '<p>UI not built yet: run <code>npm run studio</code> (builds studio-app, then starts this server).</p>', 'text/html; charset=utf-8');
+    const f = path.join(DIST, url);
+    if (url !== '/' && fs.existsSync(f) && fs.statSync(f).isFile()) return serveFile(req, res, DIST, url);
+    return serveFile(req, res, DIST, 'index.html'); // single-page app
+  } catch (e) { fail(res, e); }
+});
+
+if (require.main === module) {
+  server.listen(PORT, '127.0.0.1', () => console.log(`Animate Studio → http://127.0.0.1:${PORT}`));
+}
+module.exports = { server };

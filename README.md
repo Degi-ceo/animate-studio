@@ -14,7 +14,25 @@ Każda klatka jest rysowana kodem (Canvas 2D w headless Chrome), muzyka i efekty
   - Claude: `ant auth login` (logowanie w przeglądarce) **albo** `export ANTHROPIC_API_KEY=...`
   - ElevenLabs: `export ELEVENLABS_API_KEY=...`
 
-## Użycie
+## Studio (aplikacja w przeglądarce)
+
+```bash
+cp .env.example .env      # wpisz klucze (plik jest w .gitignore, nie trafia do repo)
+npm run studio            # buduje UI i startuje serwer → http://127.0.0.1:4310
+```
+
+- **Nowy odcinek:** wpisz pomysł albo kliknij „Wymyśl 10” i wybierz jeden z pomysłów.
+- **Bramki:** wybierz, gdzie linia ma się zatrzymać: po scenariuszu, po lektorze, po storyboardzie (podgląd) i przed publikacją.
+- **Autopilot:** bez zaznaczonych bramek idzie do końca. Zawsze staje przy problemie: błędny scenariusz, glitch animacji, zła głośność albo błąd etapu.
+- **Podgląd na żywo:** film rysuje się w przeglądarce tym samym kodem co render, razem z dźwiękiem. Nie trzeba czekać na MP4, a lista ujęć przewija się razem z filmem.
+- **Scenariusz:** edytujesz beaty i ujęcia (scena, nastrój, akcja, kamera, efekty) z list, potem klikasz „Zapisz i przebuduj”. Zmiana tekstu lektora nagrywa go od nowa.
+- **Poprawka z notatką:** na bramce wpisujesz np. „mocniejszy hook, więcej kota”, a Claude robi nową wersję.
+- **Film i QA:** gotowe MP4, raport QA, arkusz klatek, opis posta.
+- **Inne:** „Zatrzymaj” przerywa etap razem z renderem. `npm test` to szybki test serwera.
+
+Serwer słucha tylko na 127.0.0.1. Stan trzymany jest w plikach w `episodes/<slug>/`, więc CLI i studio działają na tych samych danych.
+
+## Użycie (CLI)
 
 ```bash
 # 1. pomysły (dopisuje do ideas.json)

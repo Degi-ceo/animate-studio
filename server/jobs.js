@@ -1,0 +1,124 @@
+// The production line: a queue of jobs, one running at a time (renders use every core). A job runs the
+// pipeline's own CLI one stage at a time, streams its output, and after each stage decides whether to go
+// on: it stops at a gate the episode has switched on, and always stops when a stage leaves problems behind.
+const { spawn } = require('child_process');
+const path = require('path');
+const fs = require('fs');
+const S = require('./state');
+
+const CLI = path.join(S.ROOT, 'pipeline', 'cli.js');
+const jobs = [];
+const listeners = new Set();
+let seq = 0, running = null;
+
+const emit = (type, data) => { for (const fn of listeners) fn(type, data); };
+const pub = (j) => ({ id: j.id, kind: j.kind, slug: j.slug, from: j.from, to: j.to, stage: j.stage, status: j.status, progress: j.progress, error: j.error, created: j.created, log: j.log.slice(-400) });
+
+function line(j, text) {
+  const t = String(text).replace(/\r/g, '').trimEnd();
+  if (!t) return;
+  j.log.push(t); if (j.log.length > 2000) j.log.splice(0, j.log.length - 2000);
+  const m = /(\d+)\/(\d+) frames/.exec(t);
+  if (m) j.progress = { stage: j.stage, done: +m[1], total: +m[2] };
+  emit('log', { id: j.id, slug: j.slug, line: t, progress: j.progress });
+}
+
+// one CLI invocation; resolves with the exit code
+function exec(j, args) {
+  return new Promise((resolve) => {
+    line(j, `$ animate ${args.join(' ')}`);
+    const p = spawn(process.execPath, [CLI, ...args], { cwd: S.ROOT, env: process.env, detached: true }); // own process group: Stop ends the renderer's Chrome and ffmpeg too
+    j.proc = p;
+    let buf = '';
+    const feed = (d) => { buf += d; const parts = buf.split(/\n|\r(?!\n)/); buf = parts.pop(); parts.forEach((x) => line(j, x)); };
+    p.stdout.on('data', feed); p.stderr.on('data', feed);
+    p.on('close', (code) => { if (buf) line(j, buf); j.proc = null; resolve(code); });
+  });
+}
+
+// per-stage flags: a "redo with a note" asks the stage for a fresh take
+function stageArgs(j, st) {
+  const a = [];
+  const o = j.opts || {};
+  if (st === j.from && o.redo) {
+    if (st === 'write') a.push('--rewrite');
+    if (st === 'voice') a.push('--revoice');
+    if (st === 'plan') a.push('--replan');
+  }
+  if (o.notes && (st === 'write' || st === 'plan')) a.push('--notes', o.notes);
+  if (o.draft) a.push('--draft');
+  if (st === 'plan' && o.skipPlan) a.push('--skip-plan');
+  return a;
+}
+
+async function runPipeline(j) {
+  const a = S.STAGES.indexOf(j.from), b = S.STAGES.indexOf(j.to);
+  S.saveSettings(j.slug, { paused: null });
+  for (const st of S.STAGES.slice(a, b + 1)) {
+    if (j.cancelled) throw new Error('cancelled');
+    j.stage = st; j.progress = null;
+    emit('job', pub(j));
+    const code = await exec(j, ['run', j.slug, '--from', st, '--to', st, ...stageArgs(j, st)]);
+    if (j.cancelled) throw new Error('cancelled');
+    if (code !== 0) {
+      const last = j.log.slice(-6).find((l) => l.startsWith('✗')) || `stage ${st} failed (exit ${code})`;
+      S.saveSettings(j.slug, { paused: { stage: st, kind: 'error', reasons: [last.replace(/^✗\s*/, '')], at: Date.now() } });
+      throw new Error(last);
+    }
+    emit('episode', { slug: j.slug });
+    const gate = S.GATES[st], set = S.settings(j.slug), probs = S.problems(j.slug, st);
+    const isLast = st === j.to;
+    if (probs.length || (gate && set.gates[gate.id] && !(isLast && st !== 'qa'))) {
+      // a stage at the end of the requested range doesn't need a gate, unless it is the final one
+      S.saveSettings(j.slug, { paused: { stage: st, gate: gate ? gate.id : null, kind: probs.length ? 'problems' : 'gate', reasons: probs, next: S.STAGES[S.STAGES.indexOf(st) + 1] || null, at: Date.now() } });
+      line(j, probs.length ? `■ stopped after ${st}: ${probs.length} problem(s)` : `■ gate "${gate.label}": waiting for approval`);
+      return 'paused';
+    }
+  }
+  return 'done';
+}
+
+async function runIdeas(j) {
+  const args = ['ideas', '--n', String(j.opts.n || 10)];
+  if (j.opts.theme) args.push('--theme', j.opts.theme);
+  const code = await exec(j, args);
+  if (code !== 0) throw new Error(j.log.slice(-6).find((l) => l.startsWith('✗')) || 'ideas failed');
+  emit('ideas', {});
+  return 'done';
+}
+
+async function pump() {
+  if (running) return;
+  const j = jobs.find((x) => x.status === 'queued');
+  if (!j) return;
+  running = j; j.status = 'running'; emit('job', pub(j));
+  try { j.status = await (j.kind === 'ideas' ? runIdeas(j) : runPipeline(j)); }
+  catch (e) { j.status = j.cancelled ? 'cancelled' : 'failed'; j.error = e.message; line(j, `✗ ${e.message}`); }
+  j.stage = j.status === 'done' ? null : j.stage;
+  running = null;
+  emit('job', pub(j)); if (j.slug) emit('episode', { slug: j.slug });
+  setImmediate(pump);
+}
+
+function enqueue({ kind = 'pipeline', slug = null, from = 'write', to = 'qa', opts = {} }) {
+  if (kind === 'pipeline') {
+    if (!S.STAGES.includes(from) || !S.STAGES.includes(to) || S.STAGES.indexOf(from) > S.STAGES.indexOf(to)) throw Object.assign(new Error('bad stage range'), { status: 400 });
+    if (!fs.existsSync(S.dirOf(slug))) throw Object.assign(new Error('no such episode'), { status: 404 });
+    if (jobs.some((x) => x.slug === slug && (x.status === 'queued' || x.status === 'running'))) throw Object.assign(new Error('this episode already has a job in the queue'), { status: 409 });
+  }
+  const j = { id: ++seq, kind, slug, from, to, opts, status: 'queued', stage: null, progress: null, log: [], created: Date.now() };
+  jobs.push(j); if (jobs.length > 200) jobs.splice(0, jobs.length - 200);
+  emit('job', pub(j));
+  setImmediate(pump);
+  return pub(j);
+}
+
+function cancel(id) {
+  const j = jobs.find((x) => x.id === +id);
+  if (!j) return null;
+  if (j.status === 'queued') { j.status = 'cancelled'; emit('job', pub(j)); }
+  else if (j.status === 'running') { j.cancelled = true; if (j.proc) { try { process.kill(-j.proc.pid, 'SIGTERM'); } catch (e) { j.proc.kill('SIGTERM'); } } }
+  return pub(j);
+}
+
+module.exports = { enqueue, cancel, list: () => jobs.map(pub), get: (id) => { const j = jobs.find((x) => x.id === +id); return j ? pub(j) : null; }, on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };

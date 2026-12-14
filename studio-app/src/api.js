@@ -1,0 +1,39 @@
+import { useEffect, useRef, useState, useCallback } from 'react';
+
+async function call(method, url, body) {
+  const r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `${r.status}`);
+  return j;
+}
+export const api = {
+  get: (u) => call('GET', u),
+  post: (u, b = {}) => call('POST', u, b),
+  put: (u, b) => call('PUT', u, b),
+};
+
+// one EventSource for the whole app; components subscribe to the event types they care about
+const subs = new Set();
+let es = null;
+function connect() {
+  if (es) return;
+  es = new EventSource('/api/events');
+  for (const type of ['job', 'log', 'episode', 'ideas']) es.addEventListener(type, (e) => { const d = JSON.parse(e.data); for (const fn of subs) fn(type, d); });
+  es.onerror = () => { es.close(); es = null; setTimeout(connect, 2000); };
+}
+export function useEvents(fn) {
+  const ref = useRef(fn); ref.current = fn;
+  useEffect(() => { connect(); const h = (t, d) => ref.current(t, d); subs.add(h); return () => subs.delete(h); }, []);
+}
+
+// GET url, refetched on demand and whenever `deps` change
+export function useData(url, deps = []) {
+  const [data, setData] = useState(null), [error, setError] = useState(null);
+  const reload = useCallback(() => { if (!url) return; api.get(url).then((d) => { setData(d); setError(null); }, (e) => setError(e.message)); }, [url]);
+  useEffect(reload, [reload, ...deps]);
+  return [data, reload, error, setData];
+}
+
+export const STAGE_PL = { write: 'Scenariusz', voice: 'Lektor', plan: 'Reżyseria', score: 'Montaż', sound: 'Dźwięk', render: 'Render', qa: 'QA' };
+export const STATUS_PL = { done: 'gotowe', stale: 'nieaktualne', todo: 'do zrobienia', skipped: 'pominięte' };
+export const ago = (ms) => { if (!ms) return ''; const s = (Date.now() - ms) / 1000; return s < 90 ? 'przed chwilą' : s < 5400 ? `${Math.round(s / 60)} min temu` : s < 129600 ? `${Math.round(s / 3600)} h temu` : `${Math.round(s / 86400)} dni temu`; };
