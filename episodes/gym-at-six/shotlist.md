@@ -46,11 +46,11 @@
 | 38 | 44.1–45.4 | Two hours of watching | card "2 HOURS LATER" · cam medium |
 | 39 | 45.4–46.1 | people lift. | sofa · day · cam close/push · tired + phone |
 | 40 | 46.1–47.5 | I was so inspired. | void · cam face · crying + heart · fx tears,rays |
-| 41 | 47.5–48.8 | Too inspired to move. | sofa · evening · cam medium · dead + slump · cat judging · fx tumbleweed |
-| 42 | 48.8–50.0 | Then my phone buzzed. | sofa · evening · cam face · suspicious + phone · fx exclaim |
-| 43 | 50.0–51.5 | My gym membership renewed. | sofa · evening · cam close/crash · shocked · fx grey |
-| 44 | 51.5–52.7 | Forty dollars, for a | stand · evening · cam medium/handheld · angry + rant · fx vein,symbols |
-| 45 | 52.7–53.8 | sofa workout. | sofa · evening · cam wide · dead + slump · cat judging |
+| 41 | 47.5–48.8 | Too inspired to move. | sofa · day · cam medium · dead + slump · cat judging · fx tumbleweed |
+| 42 | 48.8–50.0 | Then my phone buzzed. | sofa · day · cam face · suspicious + phone · fx exclaim |
+| 43 | 50.0–51.5 | My gym membership renewed. | sofa · day · cam close/crash · shocked · fx grey |
+| 44 | 51.5–52.7 | Forty dollars, for a | stand · day · cam medium/handheld · angry + rant · fx vein,symbols |
+| 45 | 52.7–53.8 | sofa workout. | sofa · day · cam wide · dead + slump · cat judging |
 | 46 | 53.8–55.4 | So tonight, I lay out my gym | stand · night · cam medium · proud + salute |
 | 47 | 55.4–56.1 | clothes. | stand · night · cam close/push · smug + hold · fx stars |
 | 48 | 56.1–57.4 | Tomorrow, I start a | cat · night · cam medium · cat facepalm |

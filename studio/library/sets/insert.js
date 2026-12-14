@@ -26,7 +26,12 @@
     };
     return (ctx, t, sh) => {
       const mode = MODE(sh), room = roomOf(sh);
-      if (room === 'bedroom') { bedroomBase(ctx, t, sh); Wd.duvet(ctx, 1230); }
+      if (room === 'bedroom') { // the nightstand close-up: wall and a bedside lamp, no empty bed (it read as a lost hero)
+        Wd.bedroom(ctx, t, skyOf(mode));
+        G.rrect(ctx, 323, 1380, 34, 150, 8, { fill: '#5B4636', lw: 5, seed: 1760, stroke: INK });
+        G.poly(ctx, [[255, 1390], [425, 1390], [390, 1250], [290, 1250]], { fill: mode === 'day' ? '#EADFC8' : '#F6D98A', lw: 6, seed: 1761, stroke: INK });
+        if (mode !== 'day') Wd.light(ctx, 'late', { x: 340, y: 1330, r: 460 });
+      }
       else if (room === 'kitchen') Wd.kitchen(ctx, t, 0, {});
       else sofaRoom(ctx, t, Object.assign({}, sh, { cat: 'none' }), () => {});
       if (room !== 'living') { // a nightstand top / kitchen counter to land on

@@ -670,7 +670,7 @@
       "say": "Too inspired to move.",
       "shot": {
         "scene": "sofa",
-        "time": "evening",
+        "time": "day",
         "mood": "dead",
         "motion": "slump",
         "cam": "medium",
@@ -686,7 +686,7 @@
       "music": "tense",
       "shot": {
         "scene": "sofa",
-        "time": "evening",
+        "time": "day",
         "mood": "suspicious",
         "action": "phone",
         "cam": "face",
@@ -710,7 +710,7 @@
       "say": "My gym membership renewed.",
       "shot": {
         "scene": "sofa",
-        "time": "evening",
+        "time": "day",
         "mood": "shocked",
         "cam": "close",
         "camMove": "crash",
@@ -730,7 +730,7 @@
       "shots": [
         {
           "scene": "stand",
-          "time": "evening",
+          "time": "day",
           "mood": "angry",
           "action": "rant",
           "cam": "medium",
@@ -751,7 +751,7 @@
         {
           "at": "sofa",
           "scene": "sofa",
-          "time": "evening",
+          "time": "day",
           "mood": "dead",
           "motion": "slump",
           "cam": "wide",

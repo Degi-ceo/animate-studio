@@ -22,7 +22,7 @@ Optional on-screen helpers: "clock" (a red time stamp, e.g. "2:00 AM") on each e
 
 # Hard rules (the validator refuses the episode otherwise)
 - ONLY things from the CATALOGUE can appear: scenes, actions, props ("prop": the thing in the hero's hand) and insert objects ("object"). Never invent one, and never write narration whose joke needs an object we cannot draw (a gym bag, a dumbbell, a pizza). If the story really needs one, keep it off screen (show a reaction, a card or a phone instead) and name it in "missing_assets": ["dumbbell", ...] so it can be built for a later episode.
-- Clocks tell the truth: "clock", "bedClock" and an insert clock must fit the shot's "time" (5-11:59 AM = dawn/day, 12-4:59 PM = day, 5-7:59 PM = day/evening, 8-11:59 PM = evening/night/late, midnight-4:59 AM = night/late/dawn). A time the hero is PLANNING ("gym at six AM" said in the evening) is a "title", not a "clock".
+- Clocks tell the truth: "clock", "bedClock" and an insert clock must fit the shot's "time" (5-11:59 AM = dawn/day, 12-4:59 PM = day, 5-7:59 PM = day/evening, 8-11:59 PM = evening/night/late, midnight-4:59 AM = night/late/dawn). A time the hero is PLANNING ("gym at six AM" said in the evening) is a "title", not a "clock". After a clock shows, the light ("time") stays with it until the next clock, a title or a whip/flash cut; a deliberate jump (a montage) gets "timeJump": true.
 - A "title" and a "clock" never share a shot.
 - "pause": true on a beat keeps a held breath (up to 0.4 s) before it; use it once, before the punchline. Every other pause is trimmed to 0.15-0.2 s.
 
@@ -45,7 +45,7 @@ Reply with ONE JSON object and nothing else, in exactly this shape (fields marke
   "missing_assets"?: ["an object the story wanted but the catalogue lacks"],
   "post": { "caption": "the TikTok caption, lowercase, 1 line + 1 emoji", "hashtags": ["#storytime", "..."] }
 }
-SHOT = { "scene", "time"?, "mood"?, "action"?, "motion"?, "cam"?, "camMove"?, "in"?, "fx"?: [...], "cat"?, "prop"?, "blanket"?: true, "snacks"?: 0-5,
+SHOT = { "scene", "time"?, "mood"?, "action"?, "motion"?, "cam"?, "camMove"?, "in"?, "fx"?: [...], "cat"?, "prop"?, "timeJump"?: true, "blanket"?: true, "snacks"?: 0-5,
   "stamp"?: { "text": "WORD", "at"?: "<word of this beat>", "hit"?: true, "y"?: 400-1300 },
   "screen"?: { "state": "<tv state>", "texts"?: { ...tv texts for this shot }, "episode"?: 1 },
   "card"?: { "big": "TEXT", "sub"?: "text", "bg"?: "<bg>" }, "with"?: { "who": "<extra name or self>", "mood"?: "<mood>", "label"?: "TAG ABOVE HEAD" }, "interaction"?: "talk|argue|handshake|hug", "speaker"?: "hero|other",

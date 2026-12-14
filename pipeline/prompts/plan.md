@@ -19,7 +19,7 @@ You are the director and scene planner of a TikTok / Reels / Shorts cartoon chan
 - Only names from the CATALOGUE. "at" must be a word of that beat's "say". The first shot of a beat has no "at".
 - Props ("prop") and insert objects ("object") only from the CATALOGUE lists. Never draw a thing the catalogue lacks: show a reaction, a card or a phone instead, and add the thing to "missing_assets".
 - Every shot lasts at least 0.65 s: put a second shot's cut word early enough in the beat to leave 2-3 words after it.
-- Clocks fit the shot's "time" (5-11:59 AM = dawn/day, 12-4:59 PM = day, 5-7:59 PM = day/evening, 8-11:59 PM = evening/night/late, midnight-4:59 AM = night/late/dawn). A planned time is a "title", not a "clock". A title and a clock never share a shot.
+- Clocks fit the shot's "time" (5-11:59 AM = dawn/day, 12-4:59 PM = day, 5-7:59 PM = day/evening, 8-11:59 PM = evening/night/late, midnight-4:59 AM = night/late/dawn). A planned time is a "title", not a "clock". After a clock shows, the light ("time") stays with it until the next clock, a title or a whip/flash cut; a deliberate jump (a montage) gets "timeJump": true. A title and a clock never share a shot.
 - Keep everything the storyboard already does well; improve the rest.
 
 # CATALOGUE

@@ -1745,7 +1745,7 @@
   },
   {
    "scene": "sofa",
-   "time": "evening",
+   "time": "day",
    "mood": "dead",
    "motion": "slump",
    "cam": "medium",
@@ -1763,7 +1763,7 @@
   },
   {
    "scene": "sofa",
-   "time": "evening",
+   "time": "day",
    "mood": "suspicious",
    "action": "phone",
    "cam": "face",
@@ -1790,7 +1790,7 @@
   },
   {
    "scene": "sofa",
-   "time": "evening",
+   "time": "day",
    "mood": "shocked",
    "cam": "close",
    "camMove": "crash",
@@ -1818,7 +1818,7 @@
   },
   {
    "scene": "stand",
-   "time": "evening",
+   "time": "day",
    "mood": "angry",
    "action": "rant",
    "cam": "medium",
@@ -1852,7 +1852,7 @@
   {
    "at": 52.733333333333334,
    "scene": "sofa",
-   "time": "evening",
+   "time": "day",
    "mood": "dead",
    "motion": "slump",
    "cam": "wide",

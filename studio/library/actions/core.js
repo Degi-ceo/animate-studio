@@ -57,7 +57,7 @@
       lean_back: (o, lt) => { const k = ease.outCubic(clamp(lt / 0.5)); return { y: 30 * k, sy: 1 - 0.08 * k, tilt: 0.08 * k, armL: pt(-80, -360, 'fist', { bend: -0.6 }), armR: pt(80, -360, 'fist', { bend: -0.6 }) }; },
       reach: (o, lt) => { const k = ease.outBack(clamp(lt / 0.4)); return { armL: pt(-110, -10), armR: pt(lerp(110, 320, k), lerp(-10, -200, k), 'open'), lean: -0.05 * k }; },
       hug_self: () => ({ armsFront: true, armL: pt(80, -150, 'open', { noSmear: true }), armR: pt(-80, -140, 'open', { noSmear: true }), tremble: true }),
-      salute: () => ({ armL: pt(-110, -10), armR: pt(60, -330, 'open', { bend: 0.7, fa: -2.6 }) }),
+      salute: () => ({ armsFront: true, armL: pt(-110, -10), armR: pt(100, -345, 'open', { bend: 0.75, fa: -2.5, noSmear: true }) }), // the hand in front of the temple
     };
   });
 })();

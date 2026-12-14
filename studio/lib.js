@@ -153,7 +153,7 @@
     withPal(cast || HERO, () => T.guy(ctx, p));
     return p;
   }
-  const label = (txt, col = '#7E5A8A') => (c) => { c.save(); c.translate(0, -186 - 104 - 80); const w = Math.max(160, txt.length * 26 + 50); G.rrect(c, -w / 2, -22, w, 46, 20, { fill: col, lw: 6, seed: 1340, stroke: INK }); G.text(c, txt, 0, 14, { size: 30, fam: 'Bungee', color: '#FFF', align: 'center', boil: 0 }); c.restore(); };
+  const label = (txt, col = '#7E5A8A') => (c) => { c.save(); c.translate(0, -186 - 104 - 130); const w = Math.max(160, txt.length * 26 + 50); G.rrect(c, -w / 2, -22, w, 46, 20, { fill: col, lw: 6, seed: 1340, stroke: INK }); G.text(c, txt, 0, 14, { size: 30, fam: 'Bungee', color: '#FFF', align: 'center', boil: 0 }); c.restore(); };
 
   // ================= ROOM KITS (shared by the sets) =================
   const MODE = (sh) => sh.time || 'evening';
@@ -226,8 +226,9 @@
 
   // ---------- text helpers ----------
   function stamp(ctx, txt, x, y, t, t0, o = {}) {
-    const dur = o.dur || 0.7;
-    if (t < t0 || t > t0 + dur) return;
+    // a stamp belongs to its shot: it never hangs over the next one after the cut (o.until = the shot's end)
+    const dur = Math.max(0.12, Math.min(o.dur || 0.7, (o.until ?? Infinity) - t0));
+    if (t < t0 || t > t0 + dur || t >= (o.until ?? Infinity)) return;
     const k = pop(t, t0, 0.14), out = clamp((t - t0 - dur + 0.15) / 0.15);
     ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? -0.12); ctx.scale(k * (1 + out * 0.3), k * (1 + out * 0.3)); ctx.globalAlpha *= 1 - out;
     fitText(ctx, txt, 0, 0, o.size || 120, FW - 160, { fam: 'Bungee', color: o.color || '#FFD23A', stroke: INK, strokeW: 16, boil: 0.5 });

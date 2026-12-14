@@ -19,7 +19,7 @@ pipeline/                 the production line: node pipeline/cli.js run <slug> [
   stages/render.js        frames + mux → <slug>.mp4 (engine: studio/engine/render.js)
   stages/qa.js            sheet, loudness, pacing, glitches, file size, rules → qa.txt (rule errors fail)
   lib/episode.js          schema validation + normalize
-  lib/rules.js            story logic: clock vs time, catalogue-only props/objects, title+clock, min shot 0.65 s
+  lib/rules.js            story logic: clock vs time, time continuity, catalogue-only props/objects, title+clock, min shot 0.65 s
   lib/tighten.js          pause trimming + atempo with the word-time map
   lib/align.js            script beats ↔ spoken words
   tools/shotsheet.js      one frame per shot (+ --pair before/after): the review sheet for every visual change

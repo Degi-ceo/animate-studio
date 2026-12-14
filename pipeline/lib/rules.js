@@ -31,10 +31,15 @@ function partOfDay(text, assumeAM = true) {
 
 function episode(ep) {
   const errors = [], warnings = [];
-  let time = 'day';
+  let time = 'day', shown = null; // shown: the last clock on screen, in force until a new clock or a time jump
   ep.beats.forEach((b, bi) => (b.shots || [b.shot]).forEach((s, si) => {
     const P = `beats[${bi}]${b.shots && b.shots.length > 1 ? `.shots[${si}]` : ''}`;
     if (s.time) time = s.time;
+    const reading = s.clock || s.clockText || s.bedClock;
+    const jump = s.timeJump || s.title || ['whip', 'flash', 'zoom'].includes(s.in) || (s.fx || []).includes('rewind');
+    if (reading) shown = { text: reading, part: partOfDay(reading) };
+    else if (jump) shown = null;
+    else if (shown && shown.part && s.time && !ALLOWED[shown.part].includes(time)) errors.push(`${P}.time: "${time}" right after the clock showed "${shown.text}", with no time jump (use ${ALLOWED[shown.part].join(' or ')}, show a new clock, or cut with whip/flash; timeJump: true for a deliberate one)`);
     for (const [field, assumeAM] of [['clock', true], ['clockText', true], ['bedClock', true]]) {
       if (!s[field]) continue;
       const part = partOfDay(s[field], assumeAM);

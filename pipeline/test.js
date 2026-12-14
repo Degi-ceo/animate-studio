@@ -57,5 +57,9 @@ assert.strictEqual(R.episode(shot({ title: 'X', clock: '6:00 AM', time: 'dawn' }
 const tl = { SHOTS: [{ at: 0, end: 1, beat: 0 }, { at: 1, end: 1.5, beat: 1 }], SFX: [{ t: 1, name: 'pop' }, { t: 2, name: 'pop' }] };
 const tr = R.timeline(tl);
 assert.strictEqual(tr.errors.length, 1, 'shot under 0.65 s refused'); assert.strictEqual(tr.warnings.length, 1, 'pop spam warned');
-ok('rules: clock vs time, catalogue, title+clock, min shot, pop spam');
+const seq = (shots) => ({ beats: shots.map((x) => ({ say: 'x', shots: [Object.assign({ scene: 'sofa' }, x)] })) });
+assert.strictEqual(R.episode(seq([{ time: 'day', clock: '11:58 AM' }, { time: 'evening' }])).errors.length, 1, 'night falls with no clock or jump: refused');
+assert.strictEqual(R.episode(seq([{ time: 'day', clock: '11:58 AM' }, { time: 'evening', in: 'whip' }])).errors.length, 0, 'a whip is a time jump');
+assert.strictEqual(R.episode(seq([{ time: 'dawn', bedClock: '6:00' }, { time: 'night', timeJump: true }])).errors.length, 0, 'timeJump: true is deliberate');
+ok('rules: clock vs time, time continuity, catalogue, title+clock, min shot, pop spam');
 console.log('pipeline: all good');

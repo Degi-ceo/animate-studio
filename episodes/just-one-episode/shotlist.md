@@ -39,15 +39,15 @@
 | 31 | 36.3–37.8 | 6:00 AM, final episode. | sofa · dawn · cam face/push · dead · cat asleep |
 | 32 | 37.8–39.0 | The cake survives. | tvScreen · cam medium · TV survive |
 | 33 | 39.0–39.8 | I cry. | sofa · dawn · cam face · crying |
-| 34 | 39.8–40.8 | Then the screen says, | tvBack · late · cam medium · neutral · TV credits |
+| 34 | 39.8–40.8 | Then the screen says, | tvBack · dawn · cam medium · neutral · TV credits |
 | 35 | 40.8–42.8 | "Season 2, coming next year." | tvScreen · cam medium/push · TV season2 |
 | 36 | 42.8–43.5 | So I do the responsible | sofa · dawn · cam face · dead + freeze · fx tumbleweed |
 | 37 | 43.5–44.3 | thing. | stand · dawn · cam medium · proud + heart + stand_up |
 | 38 | 44.3–45.4 | I turn off the TV, | tvRemote · dawn · cam medium · neutral · TV off |
 | 39 | 45.4–46.4 | I get into bed, | flop · dawn · cam medium · neutral |
-| 40 | 46.4–47.4 | I open my phone, | bed · late · cam face · neutral + phone |
-| 41 | 47.4–48.5 | and I find a new show. | bed · late · cam close · excited + phone |
-| 42 | 48.5–50.0 | Just one episode | bed · late · cam face · smug + point_up · fx blush |
+| 40 | 46.4–47.4 | I open my phone, | bed · dawn · cam face · neutral + phone |
+| 41 | 47.4–48.5 | and I find a new show. | bed · dawn · cam close · excited + phone |
+| 42 | 48.5–50.0 | Just one episode | bed · dawn · cam face · smug + point_up · fx blush |
 
 ## Sekunda po sekundzie
 

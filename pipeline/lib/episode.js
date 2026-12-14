@@ -35,6 +35,7 @@ function validate(ep) {
       if (wide && s.cam === 'wide' && s.scene && oneOf(C.SCENES, s.scene) && !C.WIDE_SAFE.includes(s.scene)) err(Q + '.cam', `"${s.scene}" has no landscape bleed: use medium, close or face in 16:9`);
       if (s.camMove && !oneOf(C.CAM_MOVES, s.camMove)) err(Q + '.camMove', `"${s.camMove}" unknown`);
       if (s.in && !oneOf(C.TRANSITIONS, s.in)) err(Q + '.in', `"${s.in}" is not one of ${C.TRANSITIONS.join('|')}`);
+      if (s.timeJump != null && typeof s.timeJump !== 'boolean') err(Q + '.timeJump', 'true or false');
       if (s.time && !oneOf(C.TIMES, s.time)) err(Q + '.time', `"${s.time}" is not one of ${C.TIMES.join('|')}`);
       if (s.cat && !oneOf(C.CAT, s.cat)) err(Q + '.cat', `"${s.cat}" is not one of ${C.CAT.join('|')}`);
       if (s.bg && s.bg !== 'room' && !oneOf(C.BGS, s.bg)) err(Q + '.bg', `"${s.bg}" unknown`);

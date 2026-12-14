@@ -13,7 +13,8 @@
 //   voice  ElevenLabs reads the script, then transcribes it for word timings     needs ELEVENLABS_API_KEY
 //          (or bring your own: --audio vo.mp3 [--words words.json])
 //   plan   Claude directs every second (arc, actions, effects, sounds), reworks the shots -> plan.md
-//          (--skip-plan to keep the storyboard as written, --replan for a new plan)
+//          (--skip-plan to keep the storyboard as written, --replan for a new plan; a re-run of a finished
+//          episode never calls Claude on its own: pass --plan to plan one that has no plan.json)
 //   score  aligns script and voice, resolves every shot, overlay and sound cue -> timeline.json + shotlist.md
 //   sound  music bed + sound effects + voice, mixed to -14 LUFS
 //   render every frame in headless Chrome, muxed -> episodes/<slug>/<slug>.mp4
@@ -54,7 +55,14 @@ async function runStages(ctx, from = 'write', to = 'qa') {
     console.log(`\n── ${st} ──`);
     if (st === 'write') await require('./stages/write').run(ctx);
     if (st === 'voice') await require('./stages/voice').run(ctx);
-    if (st === 'plan') await require('./stages/plan').run(ctx);
+    if (st === 'plan') {
+      // plan calls Claude (paid). It runs by itself only for a new episode (a run that includes write);
+      // re-running a finished episode from voice/plan needs an explicit --plan or --replan
+      const asked = ctx.opts.plan || ctx.opts.replan || STAGES.indexOf(from) <= STAGES.indexOf('write');
+      if (ctx.opts['skip-plan'] || ctx.opts.skipPlan) ctx.log('plan skipped (--skip-plan)');
+      else if (!asked && !fs.existsSync(ctx.file('plan.json'))) ctx.log('plan skipped: it calls the Claude API (pass --plan to run it)');
+      else await require('./stages/plan').run(ctx);
+    }
     if (st === 'score') await require('./stages/score').run(ctx);
     if (st === 'sound') require('./stages/sound').run(ctx);
     if (st === 'render') require('./stages/render').run(ctx);

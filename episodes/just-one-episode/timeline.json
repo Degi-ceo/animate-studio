@@ -1001,6 +1001,7 @@
   {
    "scene": "stand",
    "time": "night",
+   "timeJump": true,
    "mood": "angry",
    "action": "rant",
    "cam": "medium",
@@ -1559,7 +1560,7 @@
   },
   {
    "scene": "tvBack",
-   "time": "late",
+   "time": "dawn",
    "blanket": true,
    "screen": {
     "state": "credits"
@@ -1712,7 +1713,7 @@
   },
   {
    "scene": "bed",
-   "time": "late",
+   "time": "dawn",
    "mood": "neutral",
    "action": "phone",
    "cam": "face",
@@ -1726,7 +1727,7 @@
   },
   {
    "scene": "bed",
-   "time": "late",
+   "time": "dawn",
    "mood": "excited",
    "action": "phone",
    "cam": "close",
@@ -1747,7 +1748,7 @@
   },
   {
    "scene": "bed",
-   "time": "late",
+   "time": "dawn",
    "mood": "smug",
    "action": "point_up",
    "prop": "phone",
