@@ -1,0 +1,76 @@
+// episode.json: load, validate against the catalogue, normalise defaults.
+// The writer (Claude) produces it; a human or another agent may also write or edit it by hand.
+const C = require('../catalog');
+
+const oneOf = (list, v) => (Array.isArray(list) ? list : Object.keys(list)).includes(v);
+const stripTags = (s) => String(s || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+
+function validate(ep) {
+  const errs = [];
+  const err = (path, msg) => errs.push(`${path}: ${msg}`);
+  if (!ep || typeof ep !== 'object') return ['episode: not an object'];
+  if (!ep.title) err('title', 'missing');
+  if (!Array.isArray(ep.beats) || !ep.beats.length) err('beats', 'must be a non-empty array');
+  const extras = Object.keys((ep.cast && ep.cast.extras) || {});
+  if (ep.format != null && !C.FORMATS.includes(ep.format)) err('format', `"${ep.format}" is not one of ${C.FORMATS.join('|')}`);
+  const wide = ep.format === '16:9';
+  (ep.beats || []).forEach((b, i) => {
+    const P = `beats[${i}]`;
+    if (!stripTags(b.say)) err(P + '.say', 'empty narration');
+    const shots = b.shots || (b.shot ? [b.shot] : []);
+    if (!shots.length) err(P, 'needs shot or shots');
+    const words = stripTags(b.say).toLowerCase().split(/\s+/).map((w) => w.replace(/[^a-z0-9ąćęłńóśźż']/g, ''));
+    shots.forEach((s, j) => {
+      const Q = b.shots ? `${P}.shots[${j}]` : `${P}.shot`;
+      if (!oneOf(C.SCENES, s.scene)) err(Q + '.scene', `"${s.scene}" is not one of ${Object.keys(C.SCENES).join('|')}`);
+      if (s.mood && !oneOf(C.MOODS, s.mood)) err(Q + '.mood', `"${s.mood}" is not one of ${C.MOODS.join('|')}`);
+      if (s.action && !oneOf(C.ACTIONS, s.action)) err(Q + '.action', `"${s.action}" is not one of ${Object.keys(C.ACTIONS).join('|')}`);
+      if (s.motion && !oneOf(C.MOTIONS, s.motion)) err(Q + '.motion', `"${s.motion}" unknown`);
+      if (s.cam && !oneOf(C.CAMS, s.cam)) err(Q + '.cam', `"${s.cam}" is not one of ${C.CAMS.join('|')}`);
+      if (wide && s.cam === 'wide' && s.scene && oneOf(C.SCENES, s.scene) && !C.WIDE_SAFE.includes(s.scene)) err(Q + '.cam', `"${s.scene}" has no landscape bleed: use medium, close or face in 16:9`);
+      if (s.camMove && !oneOf(C.CAM_MOVES, s.camMove)) err(Q + '.camMove', `"${s.camMove}" unknown`);
+      if (s.in && !oneOf(C.TRANSITIONS, s.in)) err(Q + '.in', `"${s.in}" is not one of ${C.TRANSITIONS.join('|')}`);
+      if (s.time && !oneOf(C.TIMES, s.time)) err(Q + '.time', `"${s.time}" is not one of ${C.TIMES.join('|')}`);
+      if (s.cat && !oneOf(C.CAT, s.cat)) err(Q + '.cat', `"${s.cat}" is not one of ${C.CAT.join('|')}`);
+      if (s.bg && s.bg !== 'room' && !oneOf(C.BGS, s.bg)) err(Q + '.bg', `"${s.bg}" unknown`);
+      for (const f of s.fx || []) if (!oneOf(C.FX, f)) err(Q + '.fx', `"${f}" is not one of ${C.FX.join('|')}`);
+      if (s.screen && s.screen.state && !oneOf(C.TV_STATES, s.screen.state)) err(Q + '.screen.state', `"${s.screen.state}" unknown`);
+      if (s.scene === 'twoShot' && s.with && s.with.who && s.with.who !== 'self' && !extras.includes(s.with.who)) err(Q + '.with.who', `"${s.with.who}" is not in cast.extras (${extras.join(', ') || 'none'})`);
+      if (s.scene === 'card' && !(s.card && s.card.big)) err(Q + '.card.big', 'a card needs card.big');
+      if (j > 0 && !s.at) err(Q + '.at', 'every shot after the first in a beat needs at: a word from this beat\'s "say"');
+      if (s.at && !words.includes(String(s.at).toLowerCase().replace(/[^a-z0-9ąćęłńóśźż']/g, ''))) err(Q + '.at', `"${s.at}" is not a word of this beat`);
+      const st = s.stamp;
+      if (st && st.at && !words.includes(String(st.at).toLowerCase().replace(/[^a-z0-9ąćęłńóśźż']/g, ''))) err(Q + '.stamp.at', `"${st.at}" is not a word of this beat`);
+    });
+    for (const x of [].concat(b.sfx || [])) { const n = String(x).split('@')[0]; if (!C.SFX.includes(n)) err(P + '.sfx', `"${n}" is not one of ${C.SFX.join('|')}`); }
+    if (b.music && !C.MUSIC.includes(b.music)) err(P + '.music', `"${b.music}" is not one of ${C.MUSIC.join('|')}`);
+  });
+  return errs;
+}
+
+// fill defaults so the rest of the pipeline never has to guess
+function normalize(ep) {
+  const e = JSON.parse(JSON.stringify(ep));
+  e.slug = e.slug || slugify(e.title);
+  e.language = e.language || 'en';
+  e.cast = e.cast || {};
+  e.cast.extras = e.cast.extras || {};
+  e.beats.forEach((b) => {
+    b.shots = b.shots || [b.shot];
+    delete b.shot;
+    b.shots.forEach((s) => {
+      s.fx = s.fx || [];
+      s.mood = s.mood || 'neutral';
+      s.action = s.action || 'idle';
+      s.motion = s.motion || 'none';
+      s.cam = s.cam || 'medium';
+      s.in = s.in || 'cut';
+    });
+  });
+  return e;
+}
+
+const slugify = (s) => String(s || 'episode').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'episode';
+const narration = (ep, { tags = true } = {}) => ep.beats.map((b) => (tags ? b.say : stripTags(b.say))).join(' ').replace(/\s+/g, ' ').trim();
+
+module.exports = { validate, normalize, slugify, stripTags, narration };

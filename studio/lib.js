@@ -1,0 +1,356 @@
+// THE STUDIO CORE: turns the pipeline's resolved timeline (globalThis.SCORE, written by `stages/score.js`)
+// into a film. Every shot names a scene, a mood, an action, a camera and effects; each of those is a plugin
+// in studio/library/ (bundled into library.js, see library/registry.js). This file holds what they share:
+// lip-sync and acting, the hero, the room kits, the camera and the assembly. Pure function of t.
+//
+// Space: sets draw on a 1080 x 1920 STAGE (W, H here). The camera frames the stage for the film's format
+// (FW x FH): 9:16 shows it as designed, 16:9 looks at a landscape window of it, and sets draw their walls
+// and floors past the stage edges (X0 .. X0 + XW) so that window never runs out of world.
+(function () {
+  const U = globalThis.U, G = globalThis.G, S = globalThis.SCORE, T = globalThis.Toon, Wd = globalThis.World, Shots = globalThis.Shots, UI = globalThis.UI, Studio = globalThis.Studio;
+  const { clamp, lerp, ease } = U;
+  const Lib = globalThis.Lib;
+  const FW = G.W, FH = G.H, FMT = Lib.formats[S.FORMAT] || Lib.formatFor(FW, FH);
+  const W = 1080, H = 1920, X0 = -FMT.bleed, XW = W + 2 * FMT.bleed, WIDE = FW > FH;
+  const PI = Math.PI, INK = T.INK;
+  const EP = S.EPISODE;
+
+  G.setStyle('paper', { hatch: false, second: false, amp: 0.32, boilFps: 8, post: { paper: 0.1, grain: 0.03, vignette: 0.22 } });
+  // weighted ink: closed outlines get a second, offset pass on the shadow side (a brush, not a pen)
+  if (!G.__weighted) {
+    G.__weighted = true;
+    const base = G.shape;
+    G.shape = (ctx, pts, o = {}) => {
+      const p = base(ctx, pts, o);
+      const lw = (o.lw ?? 4) * G.style.lw;
+      if (o.weight !== false && o.closed !== false && lw >= 3 && (o.stroke || G.C.ink) && p && p.length > 2) {
+        ctx.save(); ctx.beginPath(); G.path(ctx, p.map(([x, y]) => [x + lw * 0.28, y + lw * 0.36]), true);
+        ctx.lineWidth = lw * 0.85; ctx.strokeStyle = o.stroke || G.C.ink; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        if (o.alpha != null && o.alpha !== 1) ctx.globalAlpha *= o.alpha;
+        ctx.stroke(); ctx.restore();
+      }
+      return p;
+    };
+  }
+
+  // ---------- cast colours ----------
+  const BASE_PAL = Object.assign({}, T.PAL);
+  const palFor = (c) => {
+    if (!c) return BASE_PAL;
+    const p = Object.assign({}, BASE_PAL);
+    if (c.hoodie) Object.assign(p, { hoodie: c.hoodie, hoodieD: G.tint(c.hoodie, -0.15), hoodieL: G.tint(c.hoodie, 0.2) });
+    if (c.hair) Object.assign(p, { hair: c.hair, hairL: G.tint(c.hair, 0.2) });
+    if (c.skin) Object.assign(p, { skin: c.skin, skinD: G.tint(c.skin, -0.12) });
+    if (c.pants) Object.assign(p, { jog: c.pants, jogD: G.tint(c.pants, -0.15) });
+    return p;
+  };
+  const withPal = (c, fn) => { const keep = Object.assign({}, T.PAL); Object.assign(T.PAL, palFor(c)); try { return fn(); } finally { Object.assign(T.PAL, keep); } };
+  const HERO = (EP.cast && EP.cast.hero) || null;
+
+  // ---------- timing helpers ----------
+  const kf = (t, ks) => U.keys(t, ks.map(([a, v, e]) => [a, v, e || ease.inOutCubic]));
+  const pop = (t, t0, d = 0.25) => ease.outBack(clamp((t - t0) / d));
+  const spring = (t, t0, f = 3, d = 7) => (t < t0 ? 0 : Math.exp(-(t - t0) * d) * Math.cos((t - t0) * f * 2 * PI));
+  const WORDS = S.WORDS;
+  // lip shapes from the word's own letters, spread over its duration: [open, width]
+  const VIS = { a: [1, 1.05], e: [0.55, 1.25], i: [0.45, 1.3], y: [0.45, 1.25], o: [0.75, 0.6], u: [0.55, 0.55], mbp: [0, 0.9], fv: [0.14, 1.05], w: [0.3, 0.5], c: [0.28, 1] };
+  const visKeys = (w) => {
+    const runs = String(w).toLowerCase().replace(/[^a-z]/g, '').match(/[aeiouy]+|[^aeiouy]+/g) || ['a'];
+    return runs.map((r) => (/[aeiouy]/.test(r[0]) ? VIS[r[0]] : /[mbp]/.test(r) ? VIS.mbp : /[fv]/.test(r) ? VIS.fv : r[0] === 'w' ? VIS.w : VIS.c));
+  };
+  const VK = WORDS.map(([w, a, b]) => { let k = visKeys(w); const max = Math.max(1, Math.floor((b - a) / 0.075)); if (k.length > max) k = Array.from({ length: max }, (_, i) => k[Math.floor((i + 0.5) * k.length / max)]); return k; });
+  const vis = (t) => {
+    for (let i = 0; i < WORDS.length; i++) {
+      const [, a, b] = WORDS[i]; if (t < a - 0.05) break; if (t > b + 0.06) continue;
+      const k = VK[i], n = k.length, x = clamp((t - a) / Math.max(0.06, b - a)) * n - 0.5;
+      const j = clamp(Math.floor(x), 0, n - 1), j2 = Math.min(n - 1, j + 1), f = x < 0 ? 0 : sstep(x - j);
+      const edge = sstep(Math.min((t - a + 0.05) / 0.08, (b + 0.06 - t) / 0.1));
+      return [lerp(k[j][0], k[j2][0], f) * edge, lerp(k[j][1], k[j2][1], f)];
+    }
+    return [0, 1];
+  };
+  const talk = (t) => vis(t)[0];
+  const blink = (t, seed = 1) => { const p = 3.1 + U.hash(seed) * 1.2; const ph = ((t + U.hash(seed, 2) * p) % p); return ph < 0.13 ? Math.sin((ph / 0.13) * PI) : 0; };
+  const norm = (w) => String(w).toLowerCase().replace(/[^a-z0-9ąćęłńóśźż']/g, '');
+  const PUNCH = new Set((S.PUNCH || []).map(norm));
+  const sstep = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+  // punch-word accent: ramps in over 3 frames, then decays (no one-frame pop)
+  const accent = (t) => { let a = 0; for (const [w, s0] of WORDS) { if (s0 - 0.18 > t) break; if (!PUNCH.has(norm(w))) continue; const k = t - s0 + 0.18; if (k < 0.18) a = Math.max(a, sstep(k / 0.18)); else if (k < 0.8) a = Math.max(a, Math.exp(-(k - 0.18) * 5)); } return a; };
+  // speaking envelope for the body: smooth in before a word, holds through short gaps, eases out after,
+  // so gestures follow phrases instead of flickering with every syllable (that is the mouth's job)
+  const talkEnv = (t) => { let e = 0; for (const [, a, b] of WORDS) { if (a - 0.15 > t) break; if (t > b + 0.35) continue; e = Math.max(e, t < a ? sstep((t - a + 0.15) / 0.15) : t <= b ? 1 : 1 - sstep((t - b) / 0.35)); } return e; };
+
+
+  // ---------- the library: props, moods, actions and motions (studio/library/*) ----------
+  const pt = (x, y, hand = 'open', extra) => Object.assign({ h: [x, y], hand }, extra || {});
+  const E = { U, G, S, T, Wd, Shots, UI, EP, W, H, FW, FH, FMT, X0, XW, WIDE, PI, INK, clamp, lerp, ease, kf, pop, spring, sstep, talk, vis, talkEnv, blink, norm, PUNCH, pt, withPal, palFor, HERO };
+  const PROPS = E.PROPS = Lib.build('prop', E);
+  const MOODS = E.MOODS = Lib.build('mood', E);
+  const ACTIONS = E.ACTIONS = Lib.build('action', E);
+  const MOTIONS = E.MOTIONS = Lib.build('motion', E);
+
+  // held poses get acted in: a small anticipation away from the pose, an overshooting move into it, the
+  // right arm a beat behind the left, then a living hold that drifts instead of freezing. Actions that already
+  // animate themselves, and a pose carried over from the previous shot, are left alone.
+  const PREV = new Map(S.SHOTS.map((s, i) => [s, S.SHOTS[i - 1]]));
+  const SELF_ANIM = new Set(['idle', 'hold', 'point_up', 'reach', 'yawn_stretch', 'lean_back', 'eat', 'drink', 'mash', 'type', 'phone']);
+  const ASYM = new Set(['cheer', 'shrug', 'hands_head', 'yawn_stretch', 'lean_back']);
+  const REST_H = { armL: [-110, -10], armR: [110, -10] };
+  function actIn(a, sh, lt) {
+    const prev = PREV.get(sh), carried = prev && prev.action === sh.action && prev.scene === sh.scene;
+    for (const [k, delay, ph] of [['armL', 0, 0], ['armR', 0.05, 1.9]]) {
+      const A = a[k]; if (!A || !A.h || A.prop || A.propFront || A.hand === 'hold') continue;
+      let h = A.h.slice(), hand = A.hand;
+      if (ASYM.has(sh.action) && k === 'armL') h[1] += 18;
+      if (!SELF_ANIM.has(sh.action)) {
+        if (!carried) {
+          const l = lt - delay, r = REST_H[k];
+          const e = l < 0.1 ? -0.12 * sstep(l / 0.1) : lerp(-0.12, 1, ease.outBack(clamp((l - 0.1) / 0.24)));
+          h = [lerp(r[0], h[0], e), lerp(r[1], h[1], e)];
+          if (e < 0.5) hand = 'open';
+        }
+        const d = sstep(lt / 0.4); // the hold breathes
+        h[0] += d * Math.sin(lt * 1.7 + ph) * 5; h[1] += d * Math.cos(lt * 1.3 + ph) * 5;
+      }
+      a[k] = Object.assign({}, A, { h, hand });
+    }
+    return a;
+  }
+
+  // a full pose for the hero in a shot
+  function heroPose(sh, base, u) {
+    const lt = Math.max(0, u - sh.at); // never pose from before the shot began (no false smear on the first frame)
+    const m = MOODS[sh.mood] || MOODS.neutral;
+    const a = actIn((ACTIONS[sh.action] || ACTIONS.idle)(sh, lt), sh, lt);
+    const mo = (MOTIONS[sh.motion] || MOTIONS.none)(lt);
+    const { x: ax = 0, y: ay = 0, ...ar } = a, { x: mx = 0, y: my = 0, ...mr } = mo;
+    const p = Object.assign({ lid: 0 }, base, m, ar, mr);
+    p.x = (base.x || 0) + ax + mx; p.y = (base.y || 0) + ay + my;
+    if (m.dart) p.look = [clamp(Math.sin(u * 4.5) * 3, -1, 1) * 0.9, -0.3];
+    if (!m.noBlink && !p.lid) p.lid = blink(u, 3);
+    if (p.lid == null) p.lid = 0;
+    const lips = sh.lipsync !== false && m.lipsync !== false && a.lipsync !== false && !p.still;
+    p.lips = lips;
+    p.talk = lips ? talk(u) * (sh.talkScale || 1) : 0;
+    p.mw = lips ? vis(u)[1] : 1;
+    p.env = lips ? talkEnv(u) : 0;
+    if (sh.blanket) p.blanket = true;
+    if (sh.fx.includes('sweat')) p.sweat = 1;
+    if (sh.fx.includes('tears')) p.tears = 1;
+    if (sh.fx.includes('blush')) p.blush = 0.9;
+    if (a.tremble) p.x += Math.sin(u * 70) * 4;
+    return p;
+  }
+  // talk-driven beat gestures + punch-word accents + automatic smears and squash
+  function life(p, t) {
+    if (!p.lips || p.still) return p;
+    const g = talkEnv(t) * (0.75 + 0.25 * Math.sin(t * 2.3)), ac = accent(t);
+    for (const [a, sd] of [['armL', -1], ['armR', 1]]) {
+      const A = p[a]; if (!A || !A.h || A.noSmear || A.hand === 'hold' || A.prop || A.propFront) continue;
+      const ph = Math.sin(t * 3.1 + (sd > 0 ? 1.3 : 0));
+      p[a] = Object.assign({}, A, { h: [A.h[0] + sd * g * 14, A.h[1] - g * (16 + 10 * ph) - ac * 14] });
+    }
+    p.es = (p.es || 1) * (1 + 0.07 * ac); p.hy = (p.hy || 0) + 6 * ac; p.tilt = (p.tilt || 0) - 0.04 * ac;
+    return p;
+  }
+  function guy(ctx, P, t, cast) {
+    const p = life(P(t), t), q = life(P(t - 0.05), t - 0.05);
+    const vy = (p.y - q.y) / 0.05;
+    // the hair trails the head: offset against its recent motion (head position plus tilt), clamped
+    const hx = (p.x - q.x) + ((p.tilt || 0) - (q.tilt || 0)) * 300, hyv = (p.y - q.y) + ((p.hy || 0) - (q.hy || 0));
+    if (!p.still) p.hairLag = [clamp(-hx * 0.5, -14, 14), clamp(-hyv * 0.5, -14, 14)];
+    if (Math.abs(vy) > 400 && !p.still) { const k = Math.min(0.18, Math.abs(vy) / 8000); p.sy = (p.sy || 1) * (1 + k); p.sx = (p.sx || 1) * (1 - k * 0.7); }
+    for (const a of ['armL', 'armR']) if (p[a] && q[a] && p[a].h && q[a].h && !p[a].noSmear) { const d = Math.hypot(p[a].h[0] - q[a].h[0], p[a].h[1] - q[a].h[1]); if (d > 45) p[a] = Object.assign({}, p[a], { smear: q[a].h }); }
+    withPal(cast || HERO, () => T.guy(ctx, p));
+    return p;
+  }
+  const label = (txt, col = '#7E5A8A') => (c) => { c.save(); c.translate(0, -186 - 104 - 80); const w = Math.max(160, txt.length * 26 + 50); G.rrect(c, -w / 2, -22, w, 46, 20, { fill: col, lw: 6, seed: 1340, stroke: INK }); G.text(c, txt, 0, 14, { size: 30, fam: 'Bungee', color: '#FFF', align: 'center', boil: 0 }); c.restore(); };
+
+  // ================= ROOM KITS (shared by the sets) =================
+  const MODE = (sh) => sh.time || 'evening';
+  const skyOf = (m) => (m === 'day' ? 'morning' : m);
+  const lightOf = (m) => (m === 'day' ? null : m);
+  const HIP = [540, 1185];
+  function sofaRoom(ctx, t, sh, chars) {
+    const mode = MODE(sh);
+    Wd.livingFront(ctx, t, mode === 'day' ? 'evening' : mode, { sky: skyOf(mode) });
+    G.rrect(ctx, 70, 1170, 940, 210, 40, { fill: '#B9573F', lw: 6, seed: 850, stroke: INK, amp: 0.7 });
+    G.rrect(ctx, 110, 1130 + (sh._cushion || 0), 860, 80, 34, { fill: '#D67A60', lw: 6, seed: 851, stroke: INK, amp: 0.7 });
+    catOnSofa(ctx, t, sh);
+    chars();
+    for (const sd of [0, 1]) G.rrect(ctx, sd ? 920 : 30, 1000, 130, 380, 50, { fill: '#B9573F', lw: 6, seed: 852 + sd, stroke: INK, amp: 0.7 });
+    G.ellipse(ctx, 540, 1720, 500, 120, { fill: '#E9D2A6', lw: 6, seed: 855, stroke: INK, amp: 0.7 });
+    Wd.coffeeTable(ctx, 200, 1560, 680, sh.snacks ?? 1, 860);
+    const lm = lightOf(mode);
+    if (lm) Wd.light(ctx, lm, { x: 540, y: 860, r: 1200, tv: lm !== 'dawn' ? Wd.tvLight(t) : null });
+  }
+  const CAT = {
+    asleep: { eyes: 'closed', zzz: 1 },
+    judging: { eyes: 'open', lid: 0.55, mouth: 'flat', look: [0.15, 0] },
+    watching: { eyes: 'open', lid: 0.2, look: [0.8, -0.2] },
+    shocked: { eyes: 'wide', mouth: 'o', look: [0, -1] },
+    facepalm: { eyes: 'open', lid: 0.5, paw: 'face', mouth: 'flat' },
+  };
+  function catOnSofa(ctx, t, sh) {
+    if (!sh.cat || sh.cat === 'none') return;
+    const c = Object.assign({ x: 250, y: 1180, s: 0.62, lid: 0.45, eyes: 'closed', mouth: 'w' }, CAT[sh.cat] || {});
+    if (sh.cat === 'shocked') c.y -= 220 * Math.max(0, Math.sin(clamp((t - sh.at) / 0.45) * PI));
+    if (sh.cat === 'facepalm') { const k = (t - sh.at - 0.2) / 0.22; if (k <= 0) c.paw = null; c.pawK = ease.outBack(clamp(k)); }
+    T.cat(ctx, c);
+  }
+  // TV content for this shot
+  function setTV(sh) {
+    const sc = sh.screen || {};
+    Wd.TV = Object.assign({}, BASE_TV, EP.tv || {}, sc.texts || {});
+    const st = sc.state || 'show', ep = sc.episode || 1;
+    Wd.tvAt = (t) => [st, Math.max(0, t - sh.at), ep, sc.pressAt != null ? sc.pressAt : 1.2];
+  }
+  const BASE_TV = Object.assign({}, Wd.TV);
+
+  // consecutive standing shots alternate left and right of centre with a slight lean, so a cut reads as a cut
+  const STAND_SIDE = new Map(); { let n = 0, last = null; for (const q of S.SHOTS) { if (q.scene === 'stand' || q.scene === 'void') { n = last === q.scene ? n + 1 : 0; STAND_SIDE.set(q, n % 2 ? 1 : n ? -1 : 0); } last = q.scene; } }
+  const standBase = (sh, y, s) => { const sd = STAND_SIDE.get(sh) || 0; return { x: 540 + sd * 80, y, s, pose: 'stand', lean: -sd * 0.03 }; };
+  function bedroomBase(ctx, t, sh) {
+    const mode = MODE(sh);
+    Wd.bedroom(ctx, t, skyOf(mode));
+    if (sh.curtains !== false) {
+      if (mode === 'day') { ctx.fillStyle = '#E8CFA6'; ctx.fillRect(570, 270, 90, 440); ctx.fillRect(950, 270, 90, 440); } // drawn back in daylight
+      else { ctx.fillStyle = '#5A3E6E'; ctx.fillRect(600, 270, 200, 440); ctx.fillRect(810, 270, 200, 440); }
+    }
+    Wd.bedHead(ctx); Wd.pillow(ctx);
+  }
+  function branchSky(ctx, t, mode) {
+    Wd.sky(ctx, X0, 0, XW, H, mode, t);
+    if (X0) G.limb(ctx, [[X0 - 40, 1150], [-200, 1200], [-30, 1180]], { color: '#6B4A32', lw: 54, outline: 7, seed: 1404 }), G.limb(ctx, [[1100, 1100], [1300, 1060], [X0 + XW + 40, 1120]], { color: '#6B4A32', lw: 54, outline: 7, seed: 1405 });
+    G.limb(ctx, [[-40, 1180], [400, 1130], [760, 1170], [1120, 1100]], { color: '#6B4A32', lw: 54, outline: 7, seed: 1400 });
+    G.limb(ctx, [[560, 1150], [700, 1020], [780, 960]], { color: '#6B4A32', lw: 26, outline: 6, seed: 1401 });
+    for (let i = 0; i < 6; i++) G.ellipse(ctx, 160 + i * 170, 1120 - (i % 2) * 50, 50, 24, { fill: '#5FAF6A', lw: 5, seed: 1402 + i, stroke: INK });
+  }
+  // abstract background (burst / flat) with the hero standing: for big reactions, imagined scenes, "me inside"
+  function burstBG(ctx, t, cols = ['#FFD23A', '#FF8A3A'], cx = W / 2, cy = 820) {
+    ctx.fillStyle = cols[1]; ctx.fillRect(X0, 0, XW, H);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.25);
+    for (let i = 0; i < 20; i++) { if (i % 2) continue; ctx.fillStyle = cols[0]; const a0 = (i / 20) * 2 * PI, a1 = ((i + 1) / 20) * 2 * PI; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a0) * 2400, Math.sin(a0) * 2400); ctx.lineTo(Math.cos(a1) * 2400, Math.sin(a1) * 2400); ctx.fill(); }
+    ctx.restore();
+  }
+  const BG = { yellow: ['#FFE38A', '#FFC23A'], red: ['#FF6A5A', '#E6402E'], blue: ['#4A5CA0', '#34457E'], pink: ['#FF9FC0', '#F07AA0'], green: ['#8FD68A', '#62B86A'], purple: ['#8E6ABF', '#6E4E9E'], dark: ['#2A2440', '#1A1628'] };
+
+  // ---------- text helpers ----------
+  function stamp(ctx, txt, x, y, t, t0, o = {}) {
+    const dur = o.dur || 0.7;
+    if (t < t0 || t > t0 + dur) return;
+    const k = pop(t, t0, 0.14), out = clamp((t - t0 - dur + 0.15) / 0.15);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? -0.12); ctx.scale(k * (1 + out * 0.3), k * (1 + out * 0.3)); ctx.globalAlpha *= 1 - out;
+    fitText(ctx, txt, 0, 0, o.size || 120, FW - 160, { fam: 'Bungee', color: o.color || '#FFD23A', stroke: INK, strokeW: 16, boil: 0.5 });
+    ctx.restore();
+  }
+  function fitText(ctx, txt, x, y, size, maxW, o) {
+    const w = G.measure(ctx, txt, size, o.fam || 'Inter', o.weight || 800);
+    const k = Math.min(1, maxW / Math.max(1, w));
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    G.text(ctx, txt, 0, 0, Object.assign({ size, align: 'center', boil: 0 }, o));
+    ctx.restore();
+  }
+
+  // ================= SETS (studio/library/sets/*) =================
+  Object.assign(E, { MODE, skyOf, lightOf, HIP, sofaRoom, CAT, bedroomBase, branchSky, burstBG, BG, standBase, label, fitText, stamp, guy, heroPose, setTV });
+  const SCENES = Lib.build('set', E);
+  const SETM = Object.fromEntries(Lib.list('set').map((e) => [e.name, e.manifest]));
+  const FACE = Object.fromEntries(Object.entries(SETM).map(([k, m]) => [k, (m.anchors && m.anchors.face) || [540, 960]]));
+  const TV_SCENES = new Set(Object.keys(SETM).filter((k) => SETM[k].tv));
+  E.HERO_SCENES = new Set(Object.keys(SETM).filter((k) => (SETM[k].tags || []).includes('hero')));
+
+  // ---------- cameras: frame the stage for the format ----------
+  const ZOOM = { face: 1.5, close: 2.2, medium: 1.18, wide: 1.0 };
+  // a shot's zoom: its kind of shot, unless the set's manifest overrides it (cam.zoom: { close: 1.2, '*': 1.0 })
+  function zoomFor(sh) {
+    const kind = sh.cam || 'medium', m = (SETM[sh.scene] || {}).cam;
+    let z = ZOOM[kind] || ZOOM[kind.replace(/_.*/, '')] || 1.15;
+    if (m && m.zoom) z = m.zoom[kind] != null ? m.zoom[kind] : m.zoom['*'] != null ? m.zoom['*'] : z;
+    return z;
+  }
+  // where the camera looks, in stage coords, as an offset for Shots.cam (which zooms about the frame centre).
+  // A zoom z shows FW/z x FH/z of the stage, so characters are the same size on screen in every format.
+  function aim(sh, z) {
+    const f = FACE[sh.scene] || [540, 960], m = (SETM[sh.scene] || {}).cam || {}, lock = m.lockY != null;
+    if (!WIDE) { // portrait: the stage as designed (wide = the whole stage), close shots centre on the face
+      const x = z <= 1.0 ? 0 : f[0] - FW / 2;
+      const y = lock ? m.lockY - FH / 2 : z <= 1.0 ? 0 : f[1] - FH / 2 + (z > 1.3 ? 40 : 0);
+      return [x, y];
+    }
+    // landscape: a window around the face (a little headroom), kept inside the stage and its bleed
+    const ww = FW / z, wh = FH / z;
+    let cx = z <= 1.0 ? (m.wideX != null ? m.wideX : 540) : f[0];
+    let cy = lock ? m.lockY : f[1] + wh * (z <= 1.0 ? 0.1 : 0.06);
+    cx = ww >= XW ? X0 + XW / 2 : clamp(cx, X0 + ww / 2, X0 + XW - ww / 2);
+    cy = wh >= H ? H / 2 : clamp(cy, wh / 2, H - wh / 2);
+    return [cx - FW / 2, cy - FH / 2];
+  }
+  function camFor(sh) {
+    // landscape frames are short: the same push-in would crop heads, so zooms are gentler there
+    const z0 = zoomFor(sh), z = WIDE && z0 > 1 ? 1 + (z0 - 1) * 0.6 : z0, [ax, ay] = aim(sh, z);
+    const dur = Math.max(0.3, sh.end - sh.at);
+    return (s) => {
+      const u = clamp((s.t - sh.at) / dur);
+      let zz = z;
+      if (sh.camMove === 'push' || (sh.camMove == null && z > 1)) zz = z * lerp(1, 1.07, ease.inOutQuad(u));
+      if (sh.camMove === 'pull') zz = z * lerp(1.12, 1, ease.outCubic(u));
+      if (sh.camMove === 'crash') zz = z * lerp(1, 1.1, ease.outBack(clamp((s.t - sh.at) / 0.18))); // a snap push-in that lands and holds
+      const cam = { x: ax, y: ay, zoom: zz, rot: sh.camMove === 'dutch' ? -0.1 : 0 };
+      if (sh.camMove === 'handheld' || sh.fx.includes('handheld')) { const hh = Shots.handheld(10)(s); cam.x += hh.x || 0; cam.y += hh.y || 0; }
+      for (const st of sh.stamps) if (st.hit) { const k = Shots.shake(24, st.t, 7)(s); cam.x += (k.x || 0); cam.y += (k.y || 0); }
+      if (sh.fx.includes('shake')) { const k = Shots.shake(26, sh.at + 0.05, 6)(s); cam.x += (k.x || 0); cam.y += (k.y || 0); }
+      return cam;
+    };
+  }
+
+  // ---------- effects (studio/library/fx/*) ----------
+  const FX = Lib.build('fx', E), FXL = Lib.list('fx');
+  const UNDER = FXL.filter((e) => e.manifest.layer === 'under' && FX[e.name]).map((e) => e.name);
+  const OVER = FXL.filter((e) => e.manifest.layer === 'over' && FX[e.name]).map((e) => e.name);
+  function underFX(ctx, t, sh) { const f = FACE[sh.scene] || [540, 900]; for (const n of UNDER) if (sh.fx.includes(n)) FX[n](ctx, t, sh, f, t - sh.at); }
+  function overFX(ctx, t, sh) { const f = FACE[sh.scene] || [540, 900]; for (const n of OVER) if (sh.fx.includes(n)) FX[n](ctx, t, sh, f, t - sh.at); }
+
+  // ---------- assemble the shot list ----------
+  const drawShot = (sh) => (ctx, t) => {
+    if (sh.screen || TV_SCENES.has(sh.scene)) setTV(sh);
+    const grey = sh.fx.includes('grey') || sh.motion === 'freeze';
+    if (grey) { ctx.save(); ctx.filter = 'grayscale(0.85) contrast(1.1)'; }
+    underFX(ctx, t, sh);
+    const scene = SCENES[sh.scene] || SCENES.sofa;
+    if (sh.motion === 'freeze') scene(ctx, sh.at + 0.3, sh); else scene(ctx, t, sh);
+    if (grey) ctx.restore();
+    overFX(ctx, t, sh);
+  };
+  const film = Shots.film(S.SHOTS.map((sh) => ({ at: sh.at, draw: drawShot(sh), in: sh.in || 'cut', cam: camFor(sh) })), { end: S.DURATION });
+
+  // ================= OVERLAYS (studio/library/overlays/*) =================
+  const OVL = Lib.build('overlay', E), OVN = Lib.list('overlay').map((e) => e.name).filter((n) => OVL[n]);
+
+  let buf = null;
+  function rewind(ctx, t, r) {
+    const s = G.scale || 1, w = Math.round(FW * s), h = Math.round(FH * s);
+    if (!buf || buf.width !== w) buf = G.makeCanvas(w, h);
+    const b = buf.getContext('2d'); b.setTransform(s, 0, 0, s, 0, 0); b.clearRect(0, 0, FW, FH);
+    const k = (t - r[0]) / (r[1] - r[0]);
+    film(b, Math.max(0, r[0] - 0.05 - ease.inQuad(k) * (r[0] - 0.2)));
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, FW, FH);
+    const bands = 48, bh = FH / bands, f = Math.floor(t * 30);
+    for (let i = 0; i < bands; i++) { const off = (U.hash(i, f, 7) - 0.5) * 40 + (U.hash(i * 3, f) > 0.9 ? 120 : 0); ctx.drawImage(buf, 0, i * bh * s, w, bh * s, off, i * bh, FW, bh); }
+    ctx.fillStyle = 'rgba(40,20,80,0.25)'; ctx.fillRect(0, 0, FW, FH);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = 0; y < FH; y += 6) ctx.fillRect(0, y, FW, 2);
+    const ty = (t * 2400) % FH; ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(0, ty, FW, 30);
+    G.text(ctx, '◀◀ REWIND', G.SAFE.x + 30, G.SAFE.y + 90, { size: 70, fam: 'Inter', weight: 800, color: '#FFFFFF', boil: 0 });
+  }
+
+  globalThis.CAST = {};
+  Studio.film({
+    fadeOut: 0,
+    draw(ctx, t) {
+      const r = S.REWIND.find((q) => t >= q[0] && t < q[1]);
+      if (r) { rewind(ctx, t, r); return; }
+      film(ctx, t);
+      for (const n of OVN) OVL[n](ctx, t);
+    },
+  });
+})();

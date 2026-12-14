@@ -1,0 +1,434 @@
+{
+ "arc": [
+  {
+   "from": 0,
+   "to": 2.7,
+   "part": "hook",
+   "energy": 5,
+   "intent": "The end state (still in bed at 11:30) against the big promise: the viewer already knows how this ends."
+  },
+  {
+   "from": 2.7,
+   "to": 15.1,
+   "part": "setup",
+   "energy": 2,
+   "intent": "Confident planning at night: clothes, five alarms, the cat does not believe it."
+  },
+  {
+   "from": 15.1,
+   "to": 26.1,
+   "part": "escalation",
+   "energy": 3,
+   "intent": "Alarm after alarm, every snooze bigger on the HUD."
+  },
+  {
+   "from": 26.1,
+   "to": 32.8,
+   "part": "escalation",
+   "energy": 4,
+   "intent": "He bargains with sleepy himself and calls it cardio: the absurd high point."
+  },
+  {
+   "from": 32.8,
+   "to": 35.4,
+   "part": "escalation",
+   "energy": 1,
+   "intent": "One second of closed eyes, quiet, the calm before the drop."
+  },
+  {
+   "from": 35.4,
+   "to": 38.1,
+   "part": "twist",
+   "energy": 5,
+   "intent": "Silence, the clock reads 9:47, panic hit."
+  },
+  {
+   "from": 38.1,
+   "to": 61.2,
+   "part": "escalation",
+   "energy": 3,
+   "intent": "He actually gets ready, and the sofa wins: motivation videos, two hours, zero reps."
+  },
+  {
+   "from": 61.2,
+   "to": 67.1,
+   "part": "payoff",
+   "energy": 5,
+   "intent": "The bank notification: he paid forty dollars for a sofa workout."
+  },
+  {
+   "from": 67.1,
+   "to": 72.8,
+   "part": "loop",
+   "energy": 4,
+   "intent": "Same promise at night, the cat facepalms, back to the first line."
+  }
+ ],
+ "seconds": [
+  {
+   "t": 0,
+   "see": "He lies in bed at 11:30 in the morning, dead-eyed, the camera pulls back",
+   "hear": "heroic music starts"
+  },
+  {
+   "t": 1,
+   "see": "Whip to a sunburst: he throws both fists up, \"NEW ME\" title and stars",
+   "hear": "whoosh, hit on \"me\""
+  },
+  {
+   "t": 2,
+   "see": "Standing in the living room, he raises one finger: \"6:00 AM\" clock",
+   "hear": "pop"
+  },
+  {
+   "t": 3,
+   "see": "He crosses his arms, smug; the camera crashes in",
+   "hear": ""
+  },
+  {
+   "t": 4,
+   "see": "Close on him, arms crossed",
+   "hear": ""
+  },
+  {
+   "t": 5,
+   "see": "The cat stares at the camera, unimpressed",
+   "hear": "music turns bouncy"
+  },
+  {
+   "t": 6,
+   "see": "Cat still judging",
+   "hear": ""
+  },
+  {
+   "t": 7,
+   "see": "Whip to night: \"10:00 PM\", he holds up the gym clothes proudly",
+   "hear": "whoosh, pop"
+  },
+  {
+   "t": 8,
+   "see": "He keeps showing the clothes",
+   "hear": ""
+  },
+  {
+   "t": 9,
+   "see": "Close-up: thumbs up, stars, \"READY\" stamp",
+   "hear": "stamp pop"
+  },
+  {
+   "t": 10,
+   "see": "In bed with the phone: the alarm card slides up, 5 alarms set",
+   "hear": "ding"
+  },
+  {
+   "t": 11,
+   "see": "He grins at the phone",
+   "hear": ""
+  },
+  {
+   "t": 12,
+   "see": "The cat listens, ears up",
+   "hear": ""
+  },
+  {
+   "t": 13,
+   "see": "The cat facepalms as the camera crashes in",
+   "hear": ""
+  },
+  {
+   "t": 14,
+   "see": "Cat facepalm holds",
+   "hear": ""
+  },
+  {
+   "t": 15,
+   "see": "Flash: 6:00 AM, BEEP, he shoots up in bed in shock",
+   "hear": "tense music, stamp thud"
+  },
+  {
+   "t": 16,
+   "see": "Shocked face, sweat, the room shakes",
+   "hear": ""
+  },
+  {
+   "t": 17,
+   "see": "Still shocked",
+   "hear": ""
+  },
+  {
+   "t": 18,
+   "see": "He slaps the alarm half asleep: CLICK, SNOOZES 1",
+   "hear": "click"
+  },
+  {
+   "t": 19,
+   "see": "The alarm clock rattles on the nightstand",
+   "hear": "beep"
+  },
+  {
+   "t": 20,
+   "see": "Back in bed, tired, slapping it again: SNOOZES 2",
+   "hear": "click"
+  },
+  {
+   "t": 21,
+   "see": "Dutch angle: the clock rattles, BEEP",
+   "hear": "beep"
+  },
+  {
+   "t": 22,
+   "see": "Facepalm in bed, CLICK, SNOOZES turns red: 3",
+   "hear": "sigh, click"
+  },
+  {
+   "t": 23,
+   "see": "Facepalm holds, tilted frame",
+   "hear": ""
+  },
+  {
+   "t": 24,
+   "see": "He reaches for the alarm again: \"BEEP ×5\", SNOOZES 5",
+   "hear": "beep"
+  },
+  {
+   "t": 25,
+   "see": "Sunburst, hand on chin, question mark",
+   "hear": ""
+  },
+  {
+   "t": 26,
+   "see": "He thinks hard, scheming",
+   "hear": "music turns sneaky"
+  },
+  {
+   "t": 27,
+   "see": "He argues with \"SLEEPY ME\" in a blue hoodie",
+   "hear": ""
+  },
+  {
+   "t": 28,
+   "see": "They shake hands on the deal",
+   "hear": ""
+  },
+  {
+   "t": 29,
+   "see": "Cut: he sprints on the spot with speed lines",
+   "hear": "whoosh"
+  },
+  {
+   "t": 30,
+   "see": "\"ZOOM\" stamp, still bouncing",
+   "hear": "stamp"
+  },
+  {
+   "t": 31,
+   "see": "Smug thumbs up, \"SMART\" stamp",
+   "hear": "pop"
+  },
+  {
+   "t": 32,
+   "see": "Zoom in on him cheering: \"CARDIO\" with stars",
+   "hear": "whoosh, stamp"
+  },
+  {
+   "t": 33,
+   "see": "Back in bed, eyes closing, Zs float up",
+   "hear": "sleepy music"
+  },
+  {
+   "t": 34,
+   "see": "The camera pushes in slowly as he dozes",
+   "hear": ""
+  },
+  {
+   "t": 35,
+   "see": "Cut to the cat asleep too",
+   "hear": "silence"
+  },
+  {
+   "t": 36,
+   "see": "Clock close-up shaking: 9:47 AM",
+   "hear": "tick"
+  },
+  {
+   "t": 37,
+   "see": "The clock keeps shaking",
+   "hear": ""
+  },
+  {
+   "t": 38,
+   "see": "Flash: he grabs his head in panic, HIT on \"seven\"",
+   "hear": "thud, flash"
+  },
+  {
+   "t": 39,
+   "see": "Wide shot of birds singing in the full sun",
+   "hear": "bouncy music, chirps"
+  },
+  {
+   "t": 40,
+   "see": "One bird crashes into the lens, mocking",
+   "hear": "chirps"
+  },
+  {
+   "t": 41,
+   "see": "He shrugs nervously: \"still counts\"",
+   "hear": ""
+  },
+  {
+   "t": 42,
+   "see": "He shrugs it off",
+   "hear": ""
+  },
+  {
+   "t": 43,
+   "see": "Whip: he springs up in gym clothes and salutes",
+   "hear": "whoosh"
+  },
+  {
+   "t": 44,
+   "see": "Kitchen: he fills his bottle; the note on the fridge says GYM, 6 AM, NO EXCUSES",
+   "hear": "fridge hum"
+  },
+  {
+   "t": 45,
+   "see": "Kitchen continues",
+   "hear": ""
+  },
+  {
+   "t": 46,
+   "see": "He stretches with a huge yawn",
+   "hear": ""
+  },
+  {
+   "t": 47,
+   "see": "Still stretching",
+   "hear": ""
+  },
+  {
+   "t": 48,
+   "see": "Wide: he plops onto the sofa, PLOP!, the cat watches",
+   "hear": "thud"
+  },
+  {
+   "t": 49,
+   "see": "Sitting, about to tie his shoes",
+   "hear": ""
+  },
+  {
+   "t": 50,
+   "see": "He melts into the sofa, hearts float up: the sofa said hello",
+   "hear": ""
+  },
+  {
+   "t": 51,
+   "see": "He slumps further",
+   "hear": ""
+  },
+  {
+   "t": 52,
+   "see": "On the phone: a \"YOU CAN DO IT\" motivation video card",
+   "hear": "sneaky music, ding"
+  },
+  {
+   "t": 53,
+   "see": "He watches, excited",
+   "hear": ""
+  },
+  {
+   "t": 54,
+   "see": "Zoom in: the next video, now evening light",
+   "hear": "whoosh"
+  },
+  {
+   "t": 55,
+   "see": "Card: \"2 HOURS LATER, still on the sofa\"",
+   "hear": "whoosh"
+  },
+  {
+   "t": 56,
+   "see": "The card holds",
+   "hear": ""
+  },
+  {
+   "t": 57,
+   "see": "Close on him, tired eyes on the phone: \"11:58 AM\", \"+0 REPS\" stamp",
+   "hear": "pop"
+  },
+  {
+   "t": 58,
+   "see": "Sunburst: tears of inspiration, hand on heart",
+   "hear": ""
+  },
+  {
+   "t": 59,
+   "see": "Still crying, rays behind him",
+   "hear": ""
+  },
+  {
+   "t": 60,
+   "see": "He slumps on the sofa, a tumbleweed rolls past, the cat judges",
+   "hear": ""
+  },
+  {
+   "t": 61,
+   "see": "He stays still",
+   "hear": ""
+  },
+  {
+   "t": 62,
+   "see": "The phone buzzes: the bank card slides up, -$40.00 gym membership",
+   "hear": "tense music, ding"
+  },
+  {
+   "t": 63,
+   "see": "He squints at the phone, suspicious",
+   "hear": ""
+  },
+  {
+   "t": 64,
+   "see": "Flash, crash zoom: frozen and grey, HIT on \"renewed\"",
+   "hear": "thud"
+  },
+  {
+   "t": 65,
+   "see": "He rants, a vein pops, symbols fly, \"-$40\" stamp, GYM VISITS turns red: 0",
+   "hear": "stamp"
+  },
+  {
+   "t": 66,
+   "see": "He keeps ranting",
+   "hear": ""
+  },
+  {
+   "t": 67,
+   "see": "Wide: him melted into the sofa, \"WORKOUT\" stamp, the cat judges",
+   "hear": "stamp"
+  },
+  {
+   "t": 68,
+   "see": "Night again, \"10:00 PM\", he salutes with the clothes",
+   "hear": "heroic music"
+  },
+  {
+   "t": 69,
+   "see": "Close-up: smug salute, stars",
+   "hear": ""
+  },
+  {
+   "t": 70,
+   "see": "The cat facepalms",
+   "hear": ""
+  },
+  {
+   "t": 71,
+   "see": "Whip to the sunburst: \"NEW ME\" title, HIT on \"me\", back to the start",
+   "hear": "whoosh, thud"
+  },
+  {
+   "t": 72,
+   "see": "The loop lands on the first frame",
+   "hear": ""
+  }
+ ]
+}

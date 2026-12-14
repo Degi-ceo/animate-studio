@@ -1,0 +1,11 @@
+node_modules/
+.env
+episodes/*/build/
+episodes/**/*.mp4
+episodes/**/*.wav
+episodes/**/voice/part*.mp3
+episodes/**/sheet.png
+studio/engine/out/
+studio-app/dist/
+episodes/*/studio.json
+.cache/

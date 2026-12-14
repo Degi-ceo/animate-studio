@@ -1,0 +1,37 @@
+// What the studio can draw, for the writer prompt (stages/write.js), the episode validator (lib/episode.js)
+// and the app (/api/config). Scenes, moods, actions, motions and effects come from the plugin manifests in
+// studio/library/ (see docs/LIBRARY.md): adding a plugin file there is all it takes for a new one to appear
+// here. The lists below them are fixed vocabulary handled elsewhere (camera, sound, music).
+const { load } = require('./lib/library');
+function build() {
+  const LIB = load();
+  const visible = (kind) => (LIB.kinds[kind] || []).filter((e) => !e.manifest.hidden);
+  const described = (kind) => Object.fromEntries(visible(kind).map((e) => [e.name, e.manifest.describe || e.name]));
+  const names = (kind) => visible(kind).map((e) => e.name);
+
+  const SCENES = described('set');
+  const MOODS = names('mood');
+  const ACTIONS = described('action');
+  const MOTIONS = described('motion');
+  // rewind: a VHS rewind of the film so far plays in the half-second before this shot (a flashback)
+  const FX = names('fx');
+  const FORMATS = Object.keys(LIB.formats);
+  // sets whose walls and floors reach past the stage, so a landscape (16:9) wide shot can see all of them
+  const WIDE_SAFE = visible('set').filter((e) => e.manifest.wideSafe).map((e) => e.name);
+
+  const CAMS = ['face', 'close', 'medium', 'wide'];
+  const CAM_MOVES = ['push', 'pull', 'crash', 'handheld', 'dutch', 'static'];
+  const TRANSITIONS = ['cut', 'whip', 'zoom', 'flash'];
+  const TIMES = ['day', 'evening', 'night', 'late', 'dawn'];
+  const CAT = ['none', 'asleep', 'judging', 'watching', 'shocked', 'facepalm'];
+  const TV_STATES = ['show', 'cliff', 'fire', 'countdown', 'dialog', 'survive', 'credits', 'season2', 'off'];
+  const BGS = ['yellow', 'red', 'blue', 'pink', 'green', 'purple', 'dark'];
+  const SFX = ['whoosh', 'pop', 'thud', 'boing', 'click', 'crunch', 'ding', 'scratch', 'chirps', 'tick', 'stab', 'timpani', 'zap', 'hum', 'cricket', 'rewind', 'fanfare', 'sigh', 'heartbeat', 'glass'];
+  const MUSIC = ['bouncy', 'sneaky', 'tense', 'sleepy', 'sad', 'heroic', 'silence'];
+
+  return { SCENES, MOODS, ACTIONS, MOTIONS, CAMS, CAM_MOVES, TRANSITIONS, TIMES, FX, CAT, TV_STATES, BGS, SFX, MUSIC, FORMATS, WIDE_SAFE };
+}
+
+// reload() re-reads the plugin files in place, so a long-running process (the studio server) sees a new
+// plugin without a restart; everything holding this module sees the update
+module.exports = Object.assign(build(), { reload: () => Object.assign(module.exports, build()) });

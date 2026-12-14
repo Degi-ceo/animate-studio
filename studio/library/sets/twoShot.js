@@ -1,0 +1,44 @@
+// Set "twoShot".
+// two characters: the hero (left) and a second one (right): another cast member or a second self
+(function () {
+  Lib.define('set', 'twoShot', {
+    order: 13,
+    describe: 'hero (left) with a second character (right): with.who = a cast extra name or "self"; interaction: talk | argue | handshake | hug. bg: "room" or a burst colour.',
+    anchors: { face: [540, 1150] },
+    cam: { zoom: { '*': 1.0, close: 1.2 } },
+    tags: ['hero'],
+    wideSafe: true,
+  }, (E) => {
+    const { U, G, T, Wd, UI, S, EP, W, H, X0, XW, PI, INK, clamp, lerp, ease, kf, pop, spring, sstep, pt, guy, heroPose, withPal, palFor, HERO, MODE, skyOf, lightOf, HIP, sofaRoom, bedroomBase, burstBG, branchSky, BG, CAT, MOODS, PROPS, standBase, label, fitText, blink, talk, vis, talkEnv } = E;
+    return (ctx, t, sh) => {
+      const mode = MODE(sh), w = sh.with || {};
+      if (sh.bg === 'room') { sofaRoom(ctx, t, Object.assign({}, sh, { cat: 'none' }), () => {}); ctx.fillStyle = 'rgba(0,0,0,0)'; }
+      else { burstBG(ctx, t, sh.bgColors || ['#3B4A82', '#2E3D6A']); ctx.fillStyle = '#B5784B'; ctx.fillRect(X0, 1500, XW, H); G.line(ctx, [[X0, 1500], [X0 + XW, 1500]], { lw: 6, seed: 1330 }); }
+      const other = (EP.cast && EP.cast.extras && EP.cast.extras[w.who]) || null;
+      const inter = sh.interaction || 'talk';
+      const pump = inter === 'handshake' ? Math.sin(clamp((t - sh.at - 0.3) / 1.2) * PI * 5) * 40 : 0;
+      const me = (u, sd, mood, isHero) => {
+        const m = MOODS[mood] || MOODS.neutral;
+        const lt = u - sh.at;
+        const p = Object.assign({ x: 540 + sd * 250, y: 1680, s: 0.92, pose: 'stand', lid: blink(u, 4 + sd), look: [-sd * 0.8, 0], tilt: sd * 0.05 }, m);
+        const near = sd < 0 ? 'armR' : 'armL', far = sd < 0 ? 'armL' : 'armR';
+        if (inter === 'handshake') { p[near] = pt(-sd * 270, (1000 + pump - 1680) / 0.92 + 175, 'fist', { bend: 0.25, noSmear: true }); p[far] = pt(sd * 110, -30); }
+        else if (inter === 'argue') { p[near] = pt(-sd * (230 + Math.sin(lt * 20 + sd) * 20), -260, 'point', { fa: sd < 0 ? -0.2 : PI + 0.2, noSmear: true }); p[far] = pt(sd * 150, -240 + Math.sin(lt * 16) * 30, 'fist', { noSmear: true }); }
+        else if (inter === 'hug') { p.x = 540 + sd * 150; p[near] = pt(-sd * 200, -170, 'open', { noSmear: true }); p[far] = pt(sd * 110, -30); }
+        else { p[near] = pt(-sd * 110, -30); p[far] = pt(sd * 110, -30); }
+        const speaking = isHero ? sh.speaker !== 'other' : sh.speaker === 'other';
+        p.lips = speaking && sh.lipsync !== false;
+        p.talk = p.lips ? talk(u) : 0;
+        p.mw = p.lips ? vis(u)[1] : 1;
+        p.env = p.lips ? talkEnv(u) : 0;
+        if (!isHero && w.label) p.prop = label(w.label, w.labelColor);
+        if (isHero && sh.heroLabel) p.prop = label(sh.heroLabel, '#4C72B6');
+        return p;
+      };
+      guy(ctx, (u) => me(u, -1, sh.mood, true), t);
+      guy(ctx, (u) => me(u, 1, w.mood || 'neutral', false), t, w.who === 'self' ? HERO : other);
+      if (inter === 'handshake' && t > sh.at + 0.2) for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI + t * 2; G.star(ctx, 540 + Math.cos(a) * 90, 1000 + pump + Math.sin(a) * 60, 18, { fill: '#FFE38A', rot: t * 3 }); }
+      if (sh.bg === 'room') { const lm = lightOf(mode); if (lm) Wd.light(ctx, lm, { x: 540, y: 900, r: 1300 }); }
+    };
+  });
+})();

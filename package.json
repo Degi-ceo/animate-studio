@@ -1,0 +1,21 @@
+{
+  "name": "animate-studio",
+  "private": true,
+  "description": "Idea -> script -> voice -> 2D cartoon animation -> sound -> finished vertical video. Every frame drawn in code.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "ideas": "node pipeline/cli.js ideas",
+    "make": "node pipeline/cli.js make",
+    "run": "node pipeline/cli.js run",
+    "check": "node pipeline/cli.js check",
+    "example": "node pipeline/cli.js run just-one-episode --from score",
+    "studio": "npm --prefix studio-app install --no-audit --no-fund && npm --prefix studio-app run build && node server/index.js",
+    "server": "node server/index.js",
+    "test": "node server/test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  }
+}
