@@ -146,7 +146,7 @@ function run(ctx) {
   const out = MIX.mixdown({ vo, mus, sfx }, { vo: 1.0, mus: 0.24, sfx: 0.55 });
   MIX.highpass(out, 30);
   MIX.fadeOut(out, D - 0.12, D);
-  MIX.master(out, 0.8, 0.84, { lufs: ctx.lufs ?? -14 });
+  MIX.master(out, 0.8, 0.8, { lufs: ctx.lufs ?? -14 });
   for (const ch of [out.L, out.R]) for (let i = 0; i < ch.length; i++) if (!Number.isFinite(ch[i])) throw new Error(`sound: the mix has a broken sample at ${(i / SR).toFixed(2)} s`);
   MIX.writeWav(ctx.file('build/out/music.wav'), out);
   ctx.log(`sound: ${tl.SFX.length} effects, music ${tl.MUSIC.map((s) => s.mood).join(' → ')}, ${D.toFixed(2)} s → build/out/music.wav`);
