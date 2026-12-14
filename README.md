@@ -2,7 +2,7 @@
 
 Automatyczna produkcja animowanych filmików TikTok/Reels/Shorts (9:16, 1080×1920) w stylu kreskówki 2D „rubber-hose":
 
-**pomysł → scenariusz + storyboard (Claude) → lektor (ElevenLabs) → timeline → muzyka + efekty → animacja → montaż → gotowe MP4 + opis posta**
+**pomysł → scenariusz + storyboard (Claude) → lektor (ElevenLabs) → plan reżyserski sekunda po sekundzie (Claude) → timeline → muzyka + efekty → animacja → montaż → gotowe MP4 + opis posta**
 
 Każda klatka jest rysowana kodem (Canvas 2D w headless Chrome), muzyka i efekty są syntezowane w JS. Nie ma żadnych generatorów wideo AI, więc postacie i styl są zawsze identyczne między odcinkami, a koszt odcinka to tylko tekst Claude + kilkaset znaków lektora.
 
@@ -37,15 +37,32 @@ Wynik trafia do `episodes/<slug>/`:
 | `idea.json` | pomysł |
 | `episode.json` | scenariusz + storyboard (można edytować ręcznie) |
 | `voice/vo.mp3`, `voice/words.json` | lektor + czasy każdego słowa |
+| `plan.md`, `plan.json` | plan reżyserski: łuk odcinka (hook / setup / eskalacja / twist / payoff / pętla z poziomem energii) i co się dzieje w każdej sekundzie, co widać i co słychać |
+| `shotlist.md` | rozpiska tego, co naprawdę jest w filmie: każde ujęcie i każda sekunda (tekst, scena, kamera, aktorstwo, efekty, stampy, dźwięki, muzyka) + ostrzeżenia o martwych fragmentach |
 | `timeline.json` | ujęcia, napisy, efekty, muzyka w sekundach |
 | `<slug>.mp4` | gotowy film |
 | `sheet.png`, `qa.txt` | arkusz kontrolny i raport (głośność, tempo cięć, hook) |
 | `post.txt` | opis + hashtagi |
 | `review.md` | (z `--review`) uwagi Claude po obejrzeniu arkusza |
 
+### Planowanie scen
+
+Etap **plan** działa po nagraniu lektora, więc zna dokładną sekundę każdego słowa. Claude jako reżyser:
+
+1. rozpisuje łuk odcinka (hook 0–3 s, setup, kolejne eskalacje, twist, payoff, pętla) z poziomem energii,
+2. planuje każdą sekundę: co się dzieje na ekranie i co słychać,
+3. przerabia storyboard pod ten plan: cięcia na słowach, hity na puentach, stampy na fizycznych akcjach, ruchy kamery, zmiany muzyki, liczniki HUD.
+
+Plan jest sprawdzany przez zbudowanie prawdziwego timeline'u. Odrzucane są: nazwy spoza katalogu, zmieniony tekst (lektor jest już nagrany), ujęcia dłuższe niż 2,6 s i fragmenty, w których przez ponad 2,2 s nic się nie zmienia. Wtedy Claude dostaje listę błędów i poprawia plan. Poprzednia wersja storyboardu zostaje w `episode.before-plan.json`.
+
+```bash
+node pipeline/cli.js run <slug> --from plan --replan --notes "więcej akcji w środku"
+node pipeline/cli.js run <slug> --skip-plan            # bez reżysera, storyboard jak napisany
+```
+
 ### Etapy i poprawki
 
-`write → voice → score → sound → render → qa`. Każdy etap czyta pliki poprzedniego, więc po ręcznej poprawce wystarczy puścić resztę:
+`write → voice → plan → score → sound → render → qa`. Każdy etap czyta pliki poprzedniego, więc po ręcznej poprawce wystarczy puścić resztę:
 
 ```bash
 node pipeline/cli.js check <slug>                       # walidacja episode.json

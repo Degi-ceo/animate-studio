@@ -8,11 +8,13 @@
 //   node pipeline/cli.js check <slug>                           validate episode.json
 //   node pipeline/cli.js stills <slug> [t ...]                  frames for review (default: every shot)
 //
-// stages, in order: write -> voice -> score -> sound -> render -> qa
+// stages, in order: write -> voice -> plan -> score -> sound -> render -> qa
 //   write  Claude writes episode.json (script + shot list) from the idea          needs ANTHROPIC_API_KEY
 //   voice  ElevenLabs reads the script, then transcribes it for word timings     needs ELEVENLABS_API_KEY
 //          (or bring your own: --audio vo.mp3 [--words words.json])
-//   score  aligns script and voice, resolves every shot, overlay and sound cue -> timeline.json
+//   plan   Claude directs every second (arc, actions, effects, sounds), reworks the shots -> plan.md
+//          (--skip-plan to keep the storyboard as written, --replan for a new plan)
+//   score  aligns script and voice, resolves every shot, overlay and sound cue -> timeline.json + shotlist.md
 //   sound  music bed + sound effects + voice, mixed to -14 LUFS
 //   render every frame in headless Chrome, muxed -> episodes/<slug>/<slug>.mp4
 //   qa     contact sheet, loudness, pacing report (+ --review: Claude looks at the sheet)
@@ -20,7 +22,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const STAGES = ['write', 'voice', 'score', 'sound', 'render', 'qa'];
+const STAGES = ['write', 'voice', 'plan', 'score', 'sound', 'render', 'qa'];
 
 function parseArgs(argv) {
   const pos = [], o = {};
@@ -52,6 +54,7 @@ async function runStages(ctx, from = 'write', to = 'qa') {
     console.log(`\n── ${st} ──`);
     if (st === 'write') await require('./stages/write').run(ctx);
     if (st === 'voice') await require('./stages/voice').run(ctx);
+    if (st === 'plan') await require('./stages/plan').run(ctx);
     if (st === 'score') await require('./stages/score').run(ctx);
     if (st === 'sound') require('./stages/sound').run(ctx);
     if (st === 'render') require('./stages/render').run(ctx);
@@ -64,7 +67,7 @@ async function main() {
   const { pos, o } = parseArgs(process.argv.slice(2));
   const cmd = pos[0];
   const E = require('./lib/episode');
-  if (!cmd || cmd === 'help' || o.help) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 19).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); return; }
+  if (!cmd || cmd === 'help' || o.help) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 20).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); return; }
 
   if (cmd === 'ideas') { await require('./stages/write').ideas({ root: ROOT, n: +(o.n || 10), theme: o.theme }); return; }
 

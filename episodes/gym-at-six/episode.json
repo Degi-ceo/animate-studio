@@ -1,0 +1,826 @@
+{
+  "title": "Gym at six",
+  "slug": "gym-at-six",
+  "language": "en",
+  "premise": "You swear you'll hit the gym at 6 AM tomorrow and end up paying for a sofa workout.",
+  "voice": {
+    "id": "UtGFWdNXV0N2DR9uhOQX",
+    "name": "Elliot"
+  },
+  "cast": {
+    "hero": {
+      "hoodie": "#E9A92B",
+      "hair": "#5A3A24",
+      "skin": "#F2C4A0",
+      "pants": "#5D6470"
+    },
+    "extras": {
+      "sleepy": {
+        "hoodie": "#7B8CDE",
+        "hair": "#5A3A24",
+        "skin": "#F2C4A0",
+        "pants": "#5D6470"
+      }
+    }
+  },
+  "hud": [
+    {
+      "label": "SNOOZES",
+      "value": "0",
+      "color": "#FF3A30"
+    },
+    {
+      "label": "GYM VISITS",
+      "value": "0",
+      "color": "#2FBF71"
+    }
+  ],
+  "punch": [
+    "new",
+    "six",
+    "excuses",
+    "five",
+    "believe",
+    "snooze",
+    "negotiating",
+    "run",
+    "cardio",
+    "nine",
+    "forty",
+    "seven",
+    "mocking",
+    "counts",
+    "sofa",
+    "hello",
+    "inspired",
+    "move",
+    "renewed",
+    "forty",
+    "dollars",
+    "workout",
+    "me"
+  ],
+  "beats": [
+    {
+      "say": "Tomorrow, I start a new me.",
+      "music": "heroic",
+      "shots": [
+        {
+          "scene": "bed",
+          "time": "day",
+          "mood": "dead",
+          "cam": "face",
+          "camMove": "pull",
+          "fx": [
+            "zzz"
+          ],
+          "bedClock": "11:30",
+          "lipsync": false
+        },
+        {
+          "at": "new",
+          "scene": "void",
+          "bg": "yellow",
+          "mood": "proud",
+          "action": "cheer",
+          "cam": "medium",
+          "in": "whip",
+          "fx": [
+            "stars"
+          ],
+          "title": "New me",
+          "stamp": {
+            "text": "",
+            "at": "me",
+            "hit": true
+          }
+        }
+      ]
+    },
+    {
+      "say": "Gym at six AM.",
+      "shot": {
+        "scene": "stand",
+        "time": "evening",
+        "mood": "excited",
+        "action": "point_up",
+        "cam": "face",
+        "clock": "6:00 AM"
+      }
+    },
+    {
+      "say": "No excuses.",
+      "shot": {
+        "scene": "stand",
+        "time": "evening",
+        "mood": "smug",
+        "action": "arms_crossed",
+        "cam": "close",
+        "camMove": "crash"
+      }
+    },
+    {
+      "say": "[deadpan] Here's how that went.",
+      "music": "bouncy",
+      "shot": {
+        "scene": "cat",
+        "time": "evening",
+        "cat": "judging",
+        "cam": "medium"
+      }
+    },
+    {
+      "say": "Ten p.m. I lay out my gym clothes.",
+      "shots": [
+        {
+          "scene": "stand",
+          "time": "night",
+          "mood": "proud",
+          "action": "hold",
+          "prop": "phone",
+          "cam": "medium",
+          "in": "whip",
+          "clock": "10:00 PM"
+        },
+        {
+          "at": "clothes",
+          "scene": "stand",
+          "time": "night",
+          "mood": "proud",
+          "action": "thumbs_up",
+          "cam": "close",
+          "camMove": "push",
+          "fx": [
+            "stars"
+          ],
+          "stamp": {
+            "text": "READY",
+            "at": "clothes",
+            "y": 1250
+          }
+        }
+      ]
+    },
+    {
+      "say": "I set five alarms.",
+      "shot": {
+        "scene": "bed",
+        "time": "night",
+        "mood": "smug",
+        "action": "phone",
+        "cam": "face",
+        "phone": {
+          "app": "Alarm",
+          "big": "5:55",
+          "title": "5 alarms set",
+          "sub": "5:55  6:00  6:05  6:10  6:15",
+          "color": "#FF9F0A"
+        },
+        "sfx": [
+          "ding"
+        ]
+      }
+    },
+    {
+      "say": "I even told my cat.",
+      "shot": {
+        "scene": "cat",
+        "time": "night",
+        "cat": "watching",
+        "cam": "close"
+      }
+    },
+    {
+      "say": "She did not believe me.",
+      "shot": {
+        "scene": "cat",
+        "time": "night",
+        "cat": "facepalm",
+        "cam": "medium",
+        "camMove": "crash"
+      }
+    },
+    {
+      "say": "Six a.m. Alarm number one.",
+      "music": "tense",
+      "shot": {
+        "scene": "bed",
+        "time": "dawn",
+        "mood": "shocked",
+        "cam": "face",
+        "in": "flash",
+        "fx": [
+          "exclaim",
+          "shake"
+        ],
+        "clock": "6:00 AM",
+        "bedClock": "6:00",
+        "stamp": {
+          "text": "BEEP",
+          "at": "Alarm",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "Snooze.",
+      "shot": {
+        "scene": "bed",
+        "time": "dawn",
+        "mood": "sleepy",
+        "action": "reach",
+        "cam": "close",
+        "hud": {
+          "SNOOZES": "1"
+        },
+        "stamp": {
+          "text": "CLICK",
+          "y": 1250
+        }
+      }
+    },
+    {
+      "say": "Alarm two. Snooze.",
+      "shots": [
+        {
+          "scene": "insert",
+          "time": "dawn",
+          "object": "clock",
+          "fx": [
+            "shake"
+          ],
+          "stamp": {
+            "text": "BEEP",
+            "y": 500
+          }
+        },
+        {
+          "at": "Snooze",
+          "scene": "bed",
+          "time": "dawn",
+          "mood": "tired",
+          "action": "reach",
+          "cam": "face",
+          "hud": {
+            "SNOOZES": "2"
+          },
+          "stamp": {
+            "text": "CLICK",
+            "y": 1250
+          }
+        }
+      ]
+    },
+    {
+      "say": "Alarm three. [sighs] Snooze.",
+      "shots": [
+        {
+          "scene": "insert",
+          "time": "dawn",
+          "object": "clock",
+          "cam": "medium",
+          "camMove": "dutch",
+          "fx": [
+            "shake"
+          ],
+          "stamp": {
+            "text": "BEEP",
+            "at": "Alarm",
+            "y": 500
+          }
+        },
+        {
+          "at": "Snooze",
+          "scene": "bed",
+          "time": "dawn",
+          "mood": "annoyed",
+          "action": "facepalm",
+          "cam": "close",
+          "camMove": "dutch",
+          "hud": {
+            "SNOOZES": "!3"
+          },
+          "stamp": {
+            "text": "CLICK",
+            "at": "Snooze",
+            "y": 1250
+          }
+        }
+      ]
+    },
+    {
+      "say": "By alarm five, I'm negotiating.",
+      "shots": [
+        {
+          "scene": "bed",
+          "time": "dawn",
+          "mood": "tired",
+          "action": "reach",
+          "cam": "medium",
+          "hud": {
+            "SNOOZES": "!5"
+          },
+          "stamp": {
+            "text": "BEEP ×5",
+            "at": "five",
+            "y": 500
+          }
+        },
+        {
+          "at": "negotiating",
+          "scene": "void",
+          "bg": "purple",
+          "mood": "suspicious",
+          "action": "thinking",
+          "cam": "face",
+          "camMove": "push",
+          "fx": [
+            "question"
+          ]
+        }
+      ]
+    },
+    {
+      "say": "Okay. Ten more minutes,",
+      "music": "sneaky",
+      "shot": {
+        "scene": "twoShot",
+        "with": {
+          "who": "sleepy",
+          "mood": "sleepy",
+          "label": "SLEEPY ME"
+        },
+        "interaction": "argue",
+        "speaker": "other",
+        "bg": "purple",
+        "mood": "suspicious"
+      }
+    },
+    {
+      "say": "but I'll run there instead of walking.",
+      "shots": [
+        {
+          "scene": "twoShot",
+          "with": {
+            "who": "sleepy",
+            "mood": "smug",
+            "label": "SLEEPY ME"
+          },
+          "interaction": "handshake",
+          "bg": "purple",
+          "mood": "happy"
+        },
+        {
+          "at": "run",
+          "scene": "void",
+          "bg": "green",
+          "mood": "excited",
+          "action": "cheer",
+          "motion": "bounce",
+          "cam": "medium",
+          "fx": [
+            "speedLines"
+          ],
+          "stamp": {
+            "text": "ZOOM",
+            "at": "walking",
+            "y": 1250
+          }
+        }
+      ]
+    },
+    {
+      "say": "Smart. Efficient. Basically cardio.",
+      "shots": [
+        {
+          "scene": "void",
+          "bg": "green",
+          "mood": "smug",
+          "action": "thumbs_up",
+          "cam": "face",
+          "stamp": {
+            "text": "SMART",
+            "at": "Smart",
+            "y": 500
+          }
+        },
+        {
+          "at": "Basically",
+          "scene": "void",
+          "bg": "yellow",
+          "mood": "proud",
+          "action": "cheer",
+          "cam": "medium",
+          "in": "zoom",
+          "fx": [
+            "stars"
+          ],
+          "stamp": {
+            "text": "CARDIO",
+            "at": "cardio",
+            "y": 500
+          }
+        }
+      ]
+    },
+    {
+      "say": "I closed my eyes for one second.",
+      "music": "sleepy",
+      "shots": [
+        {
+          "scene": "bed",
+          "time": "dawn",
+          "mood": "sleepy",
+          "cam": "face",
+          "camMove": "push",
+          "fx": [
+            "zzz"
+          ],
+          "lipsync": false
+        },
+        {
+          "at": "second",
+          "scene": "cat",
+          "time": "dawn",
+          "cat": "asleep",
+          "cam": "close",
+          "fx": [
+            "zzz"
+          ]
+        }
+      ]
+    },
+    {
+      "say": "[whispering] Nine. Forty. Seven.",
+      "music": "silence",
+      "shots": [
+        {
+          "scene": "insert",
+          "time": "day",
+          "object": "clock",
+          "fx": [
+            "shake"
+          ],
+          "clock": "9:47 AM"
+        },
+        {
+          "at": "Seven",
+          "scene": "bed",
+          "time": "day",
+          "mood": "panic",
+          "action": "hands_head",
+          "cam": "close",
+          "camMove": "crash",
+          "in": "flash",
+          "fx": [
+            "sweat"
+          ],
+          "stamp": {
+            "text": "",
+            "at": "Seven",
+            "hit": true
+          }
+        }
+      ]
+    },
+    {
+      "say": "The sun was fully up.",
+      "music": "bouncy",
+      "shot": {
+        "scene": "birds",
+        "time": "day",
+        "cam": "wide",
+        "sfx": [
+          "chirps"
+        ]
+      }
+    },
+    {
+      "say": "The birds were mocking me.",
+      "shot": {
+        "scene": "birds",
+        "time": "day",
+        "cam": "close",
+        "camMove": "crash",
+        "fx": [
+          "notes"
+        ]
+      }
+    },
+    {
+      "say": "But fine. Still counts.",
+      "shot": {
+        "scene": "stand",
+        "time": "day",
+        "mood": "nervous",
+        "action": "shrug",
+        "cam": "face"
+      }
+    },
+    {
+      "say": "I put on the gym clothes.",
+      "shot": {
+        "scene": "stand",
+        "time": "day",
+        "mood": "proud",
+        "action": "salute",
+        "motion": "stand_up",
+        "cam": "medium",
+        "in": "whip"
+      }
+    },
+    {
+      "say": "I filled my water bottle.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "day",
+        "mood": "happy",
+        "action": "hold",
+        "prop": "mug",
+        "cam": "medium",
+        "note": [
+          "GYM",
+          "6 AM",
+          "NO EXCUSES"
+        ]
+      }
+    },
+    {
+      "say": "I even stretched.",
+      "shot": {
+        "scene": "stand",
+        "time": "day",
+        "mood": "yawning",
+        "action": "yawn_stretch",
+        "cam": "medium",
+        "lipsync": false
+      }
+    },
+    {
+      "say": "Then I sat down to tie my shoes.",
+      "shot": {
+        "scene": "sofa",
+        "time": "day",
+        "mood": "neutral",
+        "motion": "plop",
+        "cam": "wide",
+        "cat": "watching",
+        "stamp": {
+          "text": "PLOP!",
+          "y": 1250
+        }
+      }
+    },
+    {
+      "say": "[deadpan] And the sofa said hello.",
+      "shot": {
+        "scene": "sofa",
+        "time": "day",
+        "mood": "dreamy",
+        "action": "lean_back",
+        "motion": "slump",
+        "cam": "face",
+        "fx": [
+          "hearts"
+        ],
+        "lipsync": false
+      }
+    },
+    {
+      "say": "One video about gym motivation.",
+      "music": "sneaky",
+      "shot": {
+        "scene": "sofa",
+        "time": "day",
+        "mood": "excited",
+        "action": "phone",
+        "cam": "face",
+        "phone": {
+          "app": "Videos",
+          "big": "▶",
+          "title": "YOU CAN DO IT",
+          "sub": "gym motivation · 12 min",
+          "color": "#FF3A30"
+        }
+      }
+    },
+    {
+      "say": "Then another.",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "excited",
+        "action": "phone",
+        "cam": "close",
+        "in": "zoom"
+      }
+    },
+    {
+      "say": "Two hours of watching people lift.",
+      "shots": [
+        {
+          "scene": "card",
+          "card": {
+            "big": "2 HOURS LATER",
+            "sub": "still on the sofa",
+            "bg": "blue"
+          },
+          "in": "whip"
+        },
+        {
+          "at": "lift",
+          "scene": "sofa",
+          "time": "evening",
+          "mood": "tired",
+          "action": "phone",
+          "cam": "close",
+          "camMove": "push",
+          "clock": "11:58 AM",
+          "stamp": {
+            "text": "+0 REPS",
+            "at": "lift",
+            "y": 1250
+          }
+        }
+      ]
+    },
+    {
+      "say": "I was so inspired.",
+      "shot": {
+        "scene": "void",
+        "bg": "red",
+        "mood": "crying",
+        "action": "heart",
+        "cam": "face",
+        "fx": [
+          "tears",
+          "rays"
+        ]
+      }
+    },
+    {
+      "say": "Too inspired to move.",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "dead",
+        "motion": "slump",
+        "cam": "medium",
+        "cat": "judging",
+        "fx": [
+          "tumbleweed"
+        ],
+        "lipsync": false
+      }
+    },
+    {
+      "say": "Then my phone buzzed.",
+      "music": "tense",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "suspicious",
+        "action": "phone",
+        "cam": "face",
+        "fx": [
+          "exclaim"
+        ],
+        "sfx": [
+          "ding"
+        ],
+        "phone": {
+          "app": "Bank",
+          "big": "-$40.00",
+          "title": "Gym membership",
+          "sub": "Renewed for another month",
+          "button": "OK",
+          "color": "#2FBF71"
+        }
+      }
+    },
+    {
+      "say": "My gym membership renewed.",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "shocked",
+        "cam": "close",
+        "camMove": "crash",
+        "in": "flash",
+        "fx": [
+          "grey"
+        ],
+        "stamp": {
+          "text": "",
+          "at": "renewed",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "Forty dollars, for a sofa workout.",
+      "shots": [
+        {
+          "scene": "stand",
+          "time": "evening",
+          "mood": "angry",
+          "action": "rant",
+          "cam": "medium",
+          "camMove": "handheld",
+          "fx": [
+            "vein",
+            "symbols"
+          ],
+          "hud": {
+            "GYM VISITS": "!0"
+          },
+          "stamp": {
+            "text": "-$40",
+            "at": "dollars",
+            "y": 500
+          }
+        },
+        {
+          "at": "sofa",
+          "scene": "sofa",
+          "time": "evening",
+          "mood": "dead",
+          "motion": "slump",
+          "cam": "wide",
+          "cat": "judging",
+          "stamp": {
+            "text": "WORKOUT",
+            "at": "workout",
+            "y": 1250
+          }
+        }
+      ]
+    },
+    {
+      "say": "So tonight, I lay out my gym clothes.",
+      "music": "heroic",
+      "shots": [
+        {
+          "scene": "stand",
+          "time": "night",
+          "mood": "proud",
+          "action": "salute",
+          "cam": "medium",
+          "clock": "10:00 PM"
+        },
+        {
+          "at": "clothes",
+          "scene": "stand",
+          "time": "night",
+          "mood": "smug",
+          "action": "salute",
+          "cam": "close",
+          "camMove": "push",
+          "fx": [
+            "stars"
+          ]
+        }
+      ]
+    },
+    {
+      "say": "[excited] Tomorrow, I start a new me.",
+      "shots": [
+        {
+          "scene": "cat",
+          "time": "night",
+          "cat": "facepalm",
+          "cam": "medium"
+        },
+        {
+          "at": "new",
+          "scene": "void",
+          "bg": "yellow",
+          "mood": "proud",
+          "action": "cheer",
+          "cam": "face",
+          "in": "whip",
+          "fx": [
+            "stars"
+          ],
+          "title": "New me",
+          "stamp": {
+            "text": "",
+            "at": "me",
+            "hit": true
+          }
+        }
+      ]
+    }
+  ],
+  "post": {
+    "caption": "the gym at 6am is a myth and i'm its biggest believer 🏋️",
+    "hashtags": [
+      "#storytime",
+      "#relatable",
+      "#animation",
+      "#gym",
+      "#newyearnewme",
+      "#snooze"
+    ]
+  }
+}

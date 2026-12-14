@@ -480,8 +480,10 @@
     if (sh.fx.includes('exclaim')) { const k = pop(t, sh.at + 0.05, 0.2); ctx.save(); ctx.translate(f[0] + 170, f[1] - 190); ctx.scale(k, k); G.text(ctx, '!', 0, 0, { size: 170, fam: 'Bungee', color: '#FF3A30', stroke: INK, strokeW: 14, align: 'center', boil: 0.4 }); ctx.restore(); }
     if (sh.fx.includes('symbols')) G.text(ctx, '#!?@!', f[0] + 150, f[1] - 180, { size: 74, fam: 'Bungee', color: '#FF3A30', stroke: INK, strokeW: 12, align: 'center', alpha: clamp(lt / 0.15) });
     if (sh.fx.includes('tumbleweed')) { const tw = lt * 260; ctx.save(); ctx.translate(-100 + tw, 1640); ctx.rotate(tw / 60); ctx.strokeStyle = '#8A6A3A'; ctx.lineWidth = 6; for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(0, 0, 30 + i * 3, i, i + 3); ctx.stroke(); } ctx.restore(); }
-    for (const st of sh.stamps) stamp(ctx, st.text, st.x ?? 540, st.y ?? 700, t, st.t, { size: st.size, color: st.color, dur: st.dur });
   }
+  // sound-word stamps live in screen space (not zoomed by the camera), so they always fit the frame
+  const STAMPS = S.SHOTS.flatMap((sh) => sh.stamps || []).filter((st) => st.text);
+  function stamps(ctx, t) { for (const st of STAMPS) stamp(ctx, st.text, st.x ?? 540, st.y ?? 700, t, st.t, { size: st.size, color: st.color, dur: st.dur }); }
 
   // ---------- assemble the shot list ----------
   const drawShot = (sh) => (ctx, t) => {
@@ -590,6 +592,7 @@
       pillHUD(ctx, t);
       titles(ctx, t);
       phoneCard(ctx, t);
+      stamps(ctx, t);
       captions(ctx, t);
     },
   });

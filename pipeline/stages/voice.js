@@ -36,7 +36,7 @@ async function stt(file, language) {
   const r = await fetch(`${API}/speech-to-text`, { method: 'POST', headers: { 'xi-api-key': key() }, body: fd });
   if (!r.ok) throw new Error(`ElevenLabs speech-to-text ${r.status}: ${(await r.text()).slice(0, 400)}`);
   const j = await r.json();
-  return (j.words || []).filter((w) => w.type === 'word').map((w) => ({ text: w.text, start: w.start, end: w.end }));
+  return (j.words || []).filter((w) => w.type === 'word' && !/^\[.*\]$/.test(w.text)).map((w) => ({ text: w.text, start: w.start, end: w.end }));
 }
 
 // long scripts go out in chunks of whole beats, then get joined

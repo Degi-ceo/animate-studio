@@ -100,7 +100,10 @@ async function run(ctx) {
   fs.writeFileSync(ctx.file('timeline.json'), JSON.stringify(tl, null, 1));
   fs.mkdirSync(ctx.file('build'), { recursive: true });
   fs.writeFileSync(ctx.file('build/score.js'), scoreJs(tl));
-  ctx.log(`timeline: ${tl.SHOTS.length} shots, ${tl.DURATION.toFixed(2)} s, ${tl.SFX.length} sound cues, script↔voice match ${(tl.alignQuality * 100).toFixed(0)}%`);
+  fs.writeFileSync(ctx.file('shotlist.md'), require('../lib/shotlist').build(tl));
+  ctx.log(`timeline: ${tl.SHOTS.length} shots, ${tl.DURATION.toFixed(2)} s, ${tl.SFX.length} sound cues, script↔voice match ${(tl.alignQuality * 100).toFixed(0)}% → shotlist.md`);
+  const dead = require('../lib/shotlist').deadAir(tl);
+  if (dead.length) ctx.warn(`static stretches: ${dead.map(([a, b]) => `${a.toFixed(1)}-${b.toFixed(1)} s`).join(', ')}`);
   if (tl.alignQuality < 0.8) ctx.warn('the voiceover differs a lot from the script: check voice/words.json');
   return tl;
 }

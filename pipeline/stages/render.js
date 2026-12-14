@@ -53,7 +53,7 @@ function qa(ctx) {
   const report = [];
   // loudness of the soundtrack
   const r = spawnSync(process.env.FFMPEG || 'ffmpeg', ['-hide_banner', '-nostats', '-i', ctx.file('build/out/music.wav'), '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' });
-  const I = /I:\s+(-?[\d.]+) LUFS/.exec(r.stderr || ''), P = /Peak:\s+(-?[\d.]+) dBFS/.exec((r.stderr || '').split('True peak')[1] || '');
+  const summary = (r.stderr || '').split('Summary:').pop(), I = /I:\s+(-?[\d.]+) LUFS/.exec(summary), P = /Peak:\s+(-?[\d.]+) dBFS/.exec(summary.split('True peak')[1] || '');
   report.push(`loudness: ${I ? I[1] : '?'} LUFS integrated, true peak ${P ? P[1] : '?'} dBFS (target -14 LUFS)`);
   // shot pacing
   const lens = tl.SHOTS.map((s) => s.end - s.at);
