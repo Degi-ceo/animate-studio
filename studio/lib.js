@@ -67,7 +67,7 @@
   const PUNCH = new Set((S.PUNCH || []).map(norm));
   const sstep = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
   // punch-word accent: ramps in over 3 frames, then decays (no one-frame pop)
-  const accent = (t) => { let a = 0; for (const [w, s0] of WORDS) { if (s0 - 0.1 > t) break; if (!PUNCH.has(norm(w))) continue; const k = t - s0 + 0.1; if (k < 0.1) a = Math.max(a, sstep(k / 0.1)); else if (k < 0.7) a = Math.max(a, Math.exp(-(k - 0.1) * 6)); } return a; };
+  const accent = (t) => { let a = 0; for (const [w, s0] of WORDS) { if (s0 - 0.18 > t) break; if (!PUNCH.has(norm(w))) continue; const k = t - s0 + 0.18; if (k < 0.18) a = Math.max(a, sstep(k / 0.18)); else if (k < 0.8) a = Math.max(a, Math.exp(-(k - 0.18) * 5)); } return a; };
   // speaking envelope for the body: smooth in before a word, holds through short gaps, eases out after,
   // so gestures follow phrases instead of flickering with every syllable (that is the mouth's job)
   const talkEnv = (t) => { let e = 0; for (const [, a, b] of WORDS) { if (a - 0.15 > t) break; if (t > b + 0.35) continue; e = Math.max(e, t < a ? sstep((t - a + 0.15) / 0.15) : t <= b ? 1 : 1 - sstep((t - b) / 0.35)); } return e; };
@@ -214,9 +214,9 @@
     for (const [a, sd] of [['armL', -1], ['armR', 1]]) {
       const A = p[a]; if (!A || !A.h || A.noSmear || A.hand === 'hold' || A.prop || A.propFront) continue;
       const ph = Math.sin(t * 3.1 + (sd > 0 ? 1.3 : 0));
-      p[a] = Object.assign({}, A, { h: [A.h[0] + sd * g * 14, A.h[1] - g * (16 + 10 * ph) - ac * 20] });
+      p[a] = Object.assign({}, A, { h: [A.h[0] + sd * g * 14, A.h[1] - g * (16 + 10 * ph) - ac * 14] });
     }
-    p.es = (p.es || 1) * (1 + 0.1 * ac); p.hy = (p.hy || 0) + 10 * ac; p.tilt = (p.tilt || 0) - 0.04 * ac;
+    p.es = (p.es || 1) * (1 + 0.07 * ac); p.hy = (p.hy || 0) + 6 * ac; p.tilt = (p.tilt || 0) - 0.04 * ac;
     return p;
   }
   function guy(ctx, P, t, cast) {
