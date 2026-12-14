@@ -98,7 +98,7 @@ function run(ctx) {
     thud: () => { // body + a 55 Hz sub drop + a short click on top
       const x = I.thud(), sub = buf(0.35); let ph = 0;
       for (let i = 0; i < sub.length; i++) { const t = i / SR; ph += 2 * Math.PI * (55 + 50 * Math.exp(-t * 30)) / SR; sub[i] = Math.sin(ph) * Math.exp(-t * 9) * 0.9; }
-      const out = buf(Math.max(x.length, sub.length) / SR); for (let i = 0; i < out.length; i++) out[i] = (x[i] || 0) + sub[i] * 0.8 + (i < 90 ? (R() * 2 - 1) * (1 - i / 90) * 0.5 : 0);
+      const out = buf(Math.max(x.length, sub.length) / SR); for (let i = 0; i < out.length; i++) out[i] = (x[i] || 0) + (sub[i] || 0) * 0.8 + (i < 90 ? (R() * 2 - 1) * (1 - i / 90) * 0.5 : 0);
       return [out, 1.0];
     },
     boing: () => [I.boing(), 0.6],
@@ -147,6 +147,7 @@ function run(ctx) {
   MIX.highpass(out, 30);
   MIX.fadeOut(out, D - 0.12, D);
   MIX.master(out, 0.8, 0.84, { lufs: ctx.lufs ?? -14 });
+  for (const ch of [out.L, out.R]) for (let i = 0; i < ch.length; i++) if (!Number.isFinite(ch[i])) throw new Error(`sound: the mix has a broken sample at ${(i / SR).toFixed(2)} s`);
   MIX.writeWav(ctx.file('build/out/music.wav'), out);
   ctx.log(`sound: ${tl.SFX.length} effects, music ${tl.MUSIC.map((s) => s.mood).join(' → ')}, ${D.toFixed(2)} s → build/out/music.wav`);
 }

@@ -36,8 +36,9 @@ assets/audio/             optional samples: music/<mood>, sfx/<name> (see its RE
 
 ## Rules
 
-- **Never spend ElevenLabs credits without the user's explicit OK.** No `--revoice`, no `--retime`. Re-running
-  `--from voice` is free: it rebuilds vo.mp3/words.json from the raw take.
+- **Never spend ElevenLabs or Claude API credits without the user's explicit OK.** No `--revoice`, `--retime`,
+  `--replan`. `--from voice --to voice` is free (rebuilds vo.mp3/words.json from the raw take); then go on with
+  `--from score`. The plan stage calls Claude when an episode has no plan.json, so skip it for finished episodes.
 - Never edit `vo.mp3` / `words.json` by hand: change `voice.tempo` / `voice.gaps` / a beat's `pause` in episode.json.
 - `timeline.json` and `build/` are generated: edit episode.json and re-run `--from score`.
 - Determinism: frames are a pure function of t. Use `U.hash`, never `Math.random`.
@@ -50,7 +51,8 @@ assets/audio/             optional samples: music/<mood>, sfx/<name> (see its RE
 ```
 npm test                                         server + tighten + rules tests
 node pipeline/cli.js check <slug>                schema + rules
-node pipeline/cli.js run <slug> --from voice     everything after the recording (no API calls)
+node pipeline/cli.js run <slug> --from voice --to voice   rebuild the tightened voice (no API calls)
+node pipeline/cli.js run <slug> --from score      timeline, sound, render, qa
 node pipeline/cli.js stills <slug> 3.2 10.5      frames at given times → build/out/stills
 ```
 Targets: −14 LUFS, true peak ≤ −1.5 dBTP, 0 glitches, no shot under 0.65 s, ≤ 0.2 s after the last word.
