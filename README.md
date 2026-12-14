@@ -29,6 +29,8 @@ npm run studio            # buduje UI i startuje serwer → http://127.0.0.1:431
 - **Poprawka z notatką:** na bramce wpisujesz np. „mocniejszy hook, więcej kota”, a Claude robi nową wersję.
 - **Film & QA:** gotowe MP4, raport QA, arkusz klatek, opis posta.
 - **Inne:** “Stop” przerywa etap razem z renderem. `npm test` to szybki test serwera.
+- **Format:** każdy odcinek może być pionowy 9:16 (TikTok, Reels, Shorts) albo poziomy 16:9 (YouTube). Wybierasz go przy tworzeniu odcinka albo w Settings. Ten sam scenariusz renderuje się w obu, bo kamera kadruje każde ujęcie pod format.
+- **Library:** przegląd wszystkich scen, akcji, min, ruchów, efektów, nakładek i propsów, z podglądem na żywo w 9:16 i 16:9. Każdy z nich to plik-plugin w `studio/library/`. Nowy plik od razu trafia do scenariuszy, walidatora i UI. Szczegóły w [docs/LIBRARY.md](docs/LIBRARY.md).
 
 Serwer słucha tylko na 127.0.0.1. Stan trzymany jest w plikach w `episodes/<slug>/`, więc CLI i studio działają na tych samych danych.
 

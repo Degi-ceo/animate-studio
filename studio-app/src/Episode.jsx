@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, useData, useEvents, STAGE_LABEL, STATUS_LABEL, ago } from './api.js';
+import { api, useData, useEvents, STAGE_LABEL, STATUS_LABEL, ago, FORMATS } from './api.js';
 import Preview from './Preview.jsx';
 import Script from './Script.jsx';
 
@@ -109,10 +109,13 @@ export default function Episode({ slug }) {
 }
 
 function Settings({ ep, onSaved, run, cfg }) {
-  const s = ep.settings;
+  const s = ep.settings, fmt = (ep.episode && ep.episode.format) || (ep.idea && ep.idea.format) || '9:16';
   const save = (patch) => api.put(`/api/episodes/${ep.slug}/settings`, patch).then(onSaved);
   return (
     <div className="card">
+      <h3>Frame</h3>
+      {FORMATS.map(([f, l]) => <label key={f} className="block"><input type="radio" name="fmt" checked={fmt === f} onChange={() => save({ format: f })} /> {l}</label>)}
+      <p className="muted small">The same script renders in either frame: the camera re-frames every shot. Changing it rebuilds from the Edit stage.</p>
       <h3>Gates (where the autopilot stops)</h3>
       {Object.keys(GATE_LABEL).map((g) => <label key={g} className="block"><input type="checkbox" checked={!!s.gates[g]} onChange={(e) => save({ gates: { [g]: e.target.checked } })} /> {GATE_LABEL[g]}</label>)}
       <p className="muted small">The autopilot always stops when it finds a problem: script errors, an animation glitch, wrong loudness, a failed stage.</p>

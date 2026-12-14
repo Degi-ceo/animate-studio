@@ -127,12 +127,12 @@ Ekrany:
 7. **Ustawienia:** klucze trzymane lokalnie w `.env` i nigdy w repo, domyślne bramki i progi ocen, głosy.
 
 ## Kolejność wdrożenia (kamienie milowe)
-- **M1. Serwer + UI nad obecnym pipeline (9:16).**
+- **M1. Serwer + UI nad obecnym pipeline (9:16).** ✅ zrobione
   - Kolejka zadań, SSE, ekrany 1–2–5.
   - Podgląd na żywo w przeglądarce.
   - Bramki i autopilot.
   - Efekt: robisz shorty z UI.
-- **M2. Biblioteka-pluginy + przestrzeń planu.**
+- **M2. Biblioteka-pluginy + przestrzeń planu.** ✅ zrobione (docs/LIBRARY.md)
   - Rozbicie `lib.js` na moduły z manifestami i automatyczny katalog.
   - Kamera zależna od formatu.
   - Ekran 6 (przegląd biblioteki).

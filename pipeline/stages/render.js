@@ -9,6 +9,8 @@ function stageStudio(ctx) {
   const B = ctx.file('build');
   fs.mkdirSync(B, { recursive: true });
   for (const f of ['index.html', 'toon.js', 'world.js', 'lib.js']) { const d = path.join(B, f); fs.rmSync(d, { force: true }); link(path.join(ctx.studio, f), d); }
+  // the plugin library (studio/library/**) goes in as one script
+  const lib = path.join(B, 'library.js'); fs.rmSync(lib, { force: true }); fs.writeFileSync(lib, require('../lib/library').bundle());
   const E = path.join(B, 'engine');
   fs.rmSync(E, { recursive: true, force: true });
   copyTree(path.join(ctx.studio, 'engine'), E);
@@ -48,12 +50,16 @@ function stills(ctx, times) {
 // from the previous one, and flag sudden jumps in the middle of a shot that no planned event explains
 // (a cut, transition, flash, stamp, overlay). Those are pops: a limb snapping, a pose flipping, a flicker.
 function glitches(file, tl, fps = 30) {
-  const W = 68, H = 120;
+  // sampled small and grey, in the film's own aspect ratio
+  const wide = tl.format === '16:9';
+  const W = wide ? 120 : 68, H = wide ? 68 : 120;
   const r = spawnSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-i', file, '-vf', `fps=${fps},scale=${W}:${H},format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 });
   const buf = r.stdout; if (!buf || !buf.length) return null;
   const n = Math.floor(buf.length / (W * H)), d = new Float32Array(Math.max(0, n - 1));
-  // the caption band (words pop in on purpose, ~62-80% down the frame) is left out of the measure
-  const c0 = Math.floor(H * 0.62) * W, c1 = Math.ceil(H * 0.8) * W, px = W * H - (c1 - c0);
+  // the caption band (words pop in on purpose: ~62-80% down a 9:16 frame, ~74-92% down a 16:9 one)
+  // is left out of the measure; the band comes from the format's caption line (studio/library/formats.js)
+  const band = wide ? [0.74, 0.92] : [0.62, 0.8];
+  const c0 = Math.floor(H * band[0]) * W, c1 = Math.ceil(H * band[1]) * W, px = W * H - (c1 - c0);
   for (let i = 1; i < n; i++) { let s = 0; const a = (i - 1) * W * H, b = i * W * H; for (let k = 0; k < W * H; k++) if (k < c0 || k >= c1) s += Math.abs(buf[b + k] - buf[a + k]); d[i - 1] = s / px; }
   const ev = require('../lib/shotlist').events(tl);
   const explained = (t) => ev.some((e) => { const after = e.kind === 'overlay' ? 0.6 : e.kind === 'cut' ? 0.35 : 0.3; return t >= e.t - 0.12 && t <= e.t + after; });

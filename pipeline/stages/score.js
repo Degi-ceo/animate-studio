@@ -71,7 +71,7 @@ function build(ep, words, { fps = 30 } = {}) {
   const punch = new Set((ep.punch || []).flatMap((w) => tokens(w)));
   const WORDS = words.map((w) => [w.text, +w.start.toFixed(3), +w.end.toFixed(3)]);
   return {
-    title: ep.title, slug: ep.slug, fps, DURATION, alignQuality: beats.quality,
+    title: ep.title, slug: ep.slug, format: ep.format || '9:16', fps, DURATION, alignQuality: beats.quality,
     WORDS, PUNCH: [...punch], SHOTS: shots, TITLES: titles, TIMES: times, PHONES: phones, HUD: hud, FLASH: flash.sort((a, b) => a - b), REWIND: rewind,
     SFX: sfx.filter((x) => x.t >= 0 && x.t < DURATION).sort((a, b) => a.t - b.t), MUSIC: music, markers,
     EPISODE: { cast: ep.cast, tv: ep.tv || null },
@@ -84,7 +84,7 @@ function scoreJs(tl) {
 (function () {
   const node = typeof require !== 'undefined';
   const U = node ? require('./engine/util') : globalThis.U;
-  const FORMAT = U.pickFormat('9:16');
+  const FORMAT = U.pickFormat(${JSON.stringify(tl.format || '9:16')});
   const [W, H] = U.formatSize(FORMAT);
   const TL = ${JSON.stringify(tl)};
   const SCORE = Object.assign({ FPS: TL.fps, FORMAT, W, H, SAFE: U.safeArea(W, H), STYLE: 'paper', S: { all: [0, TL.DURATION] } }, TL);

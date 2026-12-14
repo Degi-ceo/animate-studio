@@ -58,7 +58,7 @@ export default function Preview({ slug, audio }) {
 
   if (err) return <div className="err">{err}</div>;
   return (
-    <div className="preview">
+    <div className={`preview ${tl && tl.format === '16:9' ? 'land' : ''}`}>
       <div className="screen">
         {page && <iframe ref={frame} src={page} title="preview" />}
         {!ready && <div className="loading">Loading the studio…</div>}

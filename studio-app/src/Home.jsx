@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, useData, useEvents, STAGE_LABEL, ago } from './api.js';
+import { api, useData, useEvents, STAGE_LABEL, ago, FORMATS } from './api.js';
 import { Stages } from './Episode.jsx';
 
 const GATE_LABEL = { script: 'after the script', voice: 'after the voiceover', storyboard: 'after the storyboard (preview)', publish: 'before publishing' };
@@ -47,16 +47,20 @@ export default function Home() {
   function NewEpisode({ onMade }) {
     const [premise, setPremise] = useState(''), [title, setTitle] = useState('');
     const [gates, setGates] = useState({ script: true, voice: false, storyboard: true, publish: true });
-    const [draft, setDraft] = useState(false), [err, setErr] = useState(null), [sending, setSending] = useState(false);
+    const [format, setFormat] = useState('9:16'), [draft, setDraft] = useState(false), [err, setErr] = useState(null), [sending, setSending] = useState(false);
     const make = async (start) => {
       setSending(true); setErr(null);
-      try { onMade(await api.post('/api/episodes', { premise, title, gates, draft, start })); } catch (e) { setErr(e.message); } finally { setSending(false); }
+      try { onMade(await api.post('/api/episodes', { premise, title, gates, draft, format, start })); } catch (e) { setErr(e.message); } finally { setSending(false); }
     };
     return (
       <div className="card">
         <h3>New episode</h3>
         <input placeholder="Title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} />
         <textarea rows={4} placeholder="Idea: what the story is about, in 1–3 sentences. E.g. “You swear you’ll hit the gym at 6 AM tomorrow…”" value={premise} onChange={(e) => setPremise(e.target.value)} />
+        <div className="gates">
+          <span className="muted small">Frame:</span>
+          {FORMATS.map(([f, l]) => <label key={f}><input type="radio" name="fmt" checked={format === f} onChange={() => setFormat(f)} /> {l}</label>)}
+        </div>
         <div className="gates">
           <span className="muted small">Stop:</span>
           {Object.keys(GATE_LABEL).map((g) => <label key={g}><input type="checkbox" checked={gates[g]} onChange={(e) => setGates({ ...gates, [g]: e.target.checked })} /> {GATE_LABEL[g]}</label>)}

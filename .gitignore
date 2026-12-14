@@ -8,3 +8,4 @@ episodes/**/sheet.png
 studio/engine/out/
 studio-app/dist/
 episodes/*/studio.json
+.cache/

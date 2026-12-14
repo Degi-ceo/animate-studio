@@ -34,6 +34,7 @@ export function useData(url, deps = []) {
   return [data, reload, error, setData];
 }
 
+export const FORMATS = [['9:16', 'Vertical 9:16 (TikTok, Reels, Shorts)'], ['16:9', 'Landscape 16:9 (YouTube)']];
 export const STAGE_LABEL = { write: 'Script', voice: 'Voiceover', plan: 'Direction', score: 'Edit', sound: 'Sound', render: 'Render', qa: 'QA' };
 export const STATUS_LABEL = { done: 'done', stale: 'out of date', todo: 'to do', skipped: 'skipped' };
 export const ago = (ms) => { if (!ms) return ''; const s = (Date.now() - ms) / 1000; return s < 90 ? 'just now' : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`; };

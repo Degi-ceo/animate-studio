@@ -59,12 +59,14 @@ route('POST', /^\/api\/episodes$/, async (req) => {
   const b = await body(req);
   const premise = String(b.premise || '').trim();
   if (!premise) throw Object.assign(new Error('premise is required'), { status: 400 });
+  if (b.format && !require('../pipeline/catalog').FORMATS.includes(b.format)) throw Object.assign(new Error(`unknown format ${b.format}`), { status: 400 });
   const E = require('../pipeline/lib/episode');
   let slug = E.slugify(b.slug || b.title || premise.split(/\s+/).slice(0, 6).join(' '));
   for (let i = 2; fs.existsSync(path.join(S.EPISODES, slug)); i++) slug = `${slug.replace(/-\d+$/, '')}-${i}`;
   fs.mkdirSync(path.join(S.EPISODES, slug), { recursive: true });
   const idea = { title: String(b.title || '').trim() || premise.split(/[.!?]/)[0].slice(0, 60), premise };
   for (const k of ['hook', 'twist', 'ending']) if (b[k]) idea[k] = String(b[k]);
+  if (b.format) idea.format = b.format;
   fs.writeFileSync(path.join(S.EPISODES, slug, 'idea.json'), JSON.stringify(idea, null, 2));
   S.saveSettings(slug, { gates: b.gates || {}, draft: !!b.draft });
   if (b.start) J.enqueue({ slug, from: 'write', to: 'qa', opts: { draft: !!b.draft } });
@@ -74,11 +76,18 @@ route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/settings$/, async (req, m) => {
   const b = await body(req), patch = {};
   if (b.gates) patch.gates = Object.fromEntries(Object.entries(b.gates).filter(([k]) => Object.values(S.GATES).some((g) => g.id === k)).map(([k, v]) => [k, !!v]));
   if ('draft' in b) patch.draft = !!b.draft;
+  // the frame lives in the script (episode.json, or idea.json before there is one): changing it re-stages from score
+  if (b.format) {
+    if (!require('../pipeline/catalog').FORMATS.includes(b.format)) throw Object.assign(new Error(`unknown format ${b.format}`), { status: 400 });
+    const dir = S.dirOf(m[1]);
+    for (const f of ['episode.json', 'idea.json']) { const p = path.join(dir, f), j = S.readJSON(p); if (j && j.format !== b.format && (f === 'idea.json' || j.beats)) { j.format = b.format; fs.writeFileSync(p, JSON.stringify(j, null, 2) + '\n'); } }
+  }
   return S.saveSettings(m[1], patch);
 });
 // edit the script by hand: validated before it is saved
 route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/episode$/, async (req, m) => {
   const ep = await body(req);
+  require('../pipeline/catalog').reload();
   const errs = require('../pipeline/lib/episode').validate(ep);
   if (errs.length) throw Object.assign(new Error(errs.slice(0, 6).join('\n')), { status: 422 });
   fs.writeFileSync(path.join(S.dirOf(m[1]), 'episode.json'), JSON.stringify(ep, null, 2));
@@ -107,10 +116,24 @@ route('GET', /^\/api\/ideas$/, () => S.readJSON(path.join(S.ROOT, 'ideas.json'),
 route('POST', /^\/api\/ideas$/, async (req) => { const b = await body(req); return J.enqueue({ kind: 'ideas', opts: { n: Math.min(20, +b.n || 10), theme: b.theme ? String(b.theme).slice(0, 300) : '' } }); });
 route('GET', /^\/api\/jobs$/, () => J.list());
 route('POST', /^\/api\/jobs\/(\d+)\/cancel$/, (req, m) => J.cancel(m[1]) || Promise.reject(Object.assign(new Error('no such job'), { status: 404 })));
+// the plugin library: manifests for the Library screen, and a preview page that draws any one plugin
+const LIB = require('../pipeline/lib/library');
+const PREVIEW = path.join(S.ROOT, '.cache', 'lib-preview');
+function stagePreview() {
+  fs.mkdirSync(PREVIEW, { recursive: true });
+  const studio = path.join(S.ROOT, 'studio');
+  for (const f of ['index.html', 'toon.js', 'world.js', 'lib.js']) fs.copyFileSync(path.join(studio, f), path.join(PREVIEW, f));
+  fs.copyFileSync(path.join(studio, 'library-preview.js'), path.join(PREVIEW, 'score.js'));
+  fs.writeFileSync(path.join(PREVIEW, 'library.js'), LIB.bundle());
+  const E = path.join(PREVIEW, 'engine');
+  if (!fs.existsSync(E)) fs.cpSync(path.join(studio, 'engine'), E, { recursive: true });
+}
+route('GET', /^\/api\/library$/, () => { require('../pipeline/catalog').reload(); return LIB.load(); });
+route('POST', /^\/api\/library\/preview$/, () => { stagePreview(); return { ok: true, page: '/lib-preview/index.html' }; });
 route('GET', /^\/api\/config$/, () => ({
   stages: S.STAGES, gates: S.GATES,
   keys: { anthropic: !!process.env.ANTHROPIC_API_KEY, elevenlabs: !!process.env.ELEVENLABS_API_KEY },
-  catalog: (() => { const C = require('../pipeline/catalog'); const k = (x) => (Array.isArray(x) ? x : Object.keys(x || {})); return { scenes: k(C.SCENES), moods: k(C.MOODS), actions: k(C.ACTIONS), motions: k(C.MOTIONS), cams: k(C.CAMS), camMoves: k(C.CAM_MOVES), fx: k(C.FX), transitions: k(C.TRANSITIONS), times: k(C.TIMES), music: k(C.MUSIC) }; })(),
+  catalog: (() => { const C = require('../pipeline/catalog'); C.reload(); const k = (x) => (Array.isArray(x) ? x : Object.keys(x || {})); return { scenes: k(C.SCENES), moods: k(C.MOODS), actions: k(C.ACTIONS), motions: k(C.MOTIONS), cams: k(C.CAMS), camMoves: k(C.CAM_MOVES), fx: k(C.FX), transitions: k(C.TRANSITIONS), times: k(C.TIMES), music: k(C.MUSIC) }; })(),
 }));
 
 function events(req, res) {
@@ -125,6 +148,7 @@ const server = http.createServer(async (req, res) => {
   const url = req.url.split('?')[0];
   try {
     if (url === '/api/events') return events(req, res);
+    if (url.startsWith('/lib-preview/')) return serveFile(req, res, PREVIEW, url.slice('/lib-preview/'.length));
     if (url.startsWith('/ep/')) { const [, , slug, ...rest] = url.split('/'); return serveFile(req, res, S.dirOf(slug), rest.join('/')); }
     if (url.startsWith('/api/')) {
       for (const r of routes) { const m = r.method === req.method && r.re.exec(url); if (m) return send(res, 200, await r.fn(req, m)); }

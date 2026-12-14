@@ -25,6 +25,18 @@ const S = require('./state');
   assert(cfg.catalog.scenes.includes('sofa') && cfg.catalog.moods.length > 5);
   ok('config + catalogue');
 
+  // the plugin library: manifests, a preview page, and the frame formats
+  const [, lib] = await json('/api/library');
+  assert(lib.kinds.set.find((e) => e.name === 'sofa' && e.file === 'sets/sofa.js'), 'sofa plugin listed with its file');
+  assert.deepStrictEqual(lib.kinds.set.map((e) => e.name).filter((n) => cfg.catalog.scenes.includes(n)), cfg.catalog.scenes, 'every scene in the catalogue comes from a set plugin');
+  assert(lib.formats['9:16'] && lib.formats['16:9']);
+  const [, pv] = await json('/api/library/preview', { method: 'POST' });
+  for (const f of ['index.html', 'score.js', 'library.js', 'lib.js']) assert.strictEqual((await get(`${pv.page.replace('index.html', '')}${f}`)).status, 200, f);
+  ok(`library: ${Object.entries(lib.kinds).map(([k, v]) => `${v.length} ${k}`).join(', ')} + preview page`);
+  const [s400] = await json('/api/episodes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ premise: 'x', format: '4:3' }) });
+  assert.strictEqual(s400, 400);
+  ok('unknown frame format refused');
+
   const r = await get(`/ep/${ep.slug}/timeline.json`, { range: 'bytes=0-9' });
   assert.strictEqual(r.status, 206); assert.strictEqual((await r.arrayBuffer()).byteLength, 10);
   ok('episode files with byte ranges');

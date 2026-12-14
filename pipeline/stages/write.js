@@ -8,7 +8,7 @@ const AI = require('../lib/claude');
 
 function catalogue() {
   const L = [];
-  L.push('Sets that exist: a living room (sofa, coffee table, TV wall), a kitchen with a fridge, a bedroom, a desk with a laptop, outside on a path, a branch with birds, plus abstract backgrounds and text cards. Set the story where these sets work.');
+  L.push(`Sets that exist (one per scene below): ${Object.keys(C.SCENES).join(', ')}. Set the story where these sets work.`);
   L.push('\nscene (where, and what the shot shows):'); for (const [k, v] of Object.entries(C.SCENES)) L.push(`  ${k}: ${v}`);
   L.push(`\nmood (the hero's face): ${C.MOODS.join(', ')}`);
   L.push('\naction (the arms):'); for (const [k, v] of Object.entries(C.ACTIONS)) L.push(`  ${k}: ${v}`);
@@ -46,6 +46,7 @@ async function run(ctx) {
     try { ep = AI.parseJSON(text); errs = E.validate(ep); } catch (e) { errs = [`the reply is not valid JSON: ${e.message}`]; }
     if (!errs.length) {
       ep.slug = ctx.slug;
+      if (idea.format && !ep.format) ep.format = idea.format; // the frame chosen with the idea (9:16 or 16:9)
       fs.writeFileSync(ctx.file('episode.json'), JSON.stringify(ep, null, 2));
       if (ep.post) fs.writeFileSync(ctx.file('post.txt'), `${ep.post.caption || ''}\n\n${(ep.post.hashtags || []).join(' ')}\n`);
       const words = E.narration(ep, { tags: false }).split(' ').length;

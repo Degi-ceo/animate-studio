@@ -1,0 +1,63 @@
+// Actions: what the arms (and body) do, in the hero's local units (hips at 0, shoulders at y -170, head ~ -290).
+// Each returns arm targets pt(x, y, hand, extra) and face/body overrides for the local time lt in the shot.
+(function () {
+  Lib.group('action', {
+    idle: { describe: 'hands resting' },
+    hold: { describe: 'holds a prop (prop: remote | phone | mug | snack)' },
+    point_up: { describe: 'raises ONE finger ("just one")' },
+    point: { describe: 'points to the side' },
+    point_viewer: { describe: 'points at the viewer' },
+    shrug: { describe: 'shrugs, palms up' },
+    facepalm: { describe: 'hand on face' },
+    hands_head: { describe: 'both hands on head (panic)' },
+    cheer: { describe: 'both fists up' },
+    heart: { describe: 'hand on heart (sincere)' },
+    wave: { describe: 'waves' },
+    thumbs_up: { describe: 'thumbs up' },
+    fist_shake: { describe: 'shakes a fist' },
+    rant: { describe: 'wild ranting gestures' },
+    arms_crossed: { describe: 'arms crossed' },
+    thinking: { describe: 'hand on chin' },
+    phone: { describe: 'looks down at a glowing phone' },
+    eat: { describe: 'eats crisps from a bag in a loop' },
+    drink: { describe: 'sips from a mug' },
+    mash: { describe: 'mashes the remote button' },
+    type: { describe: 'types on a laptop' },
+    yawn_stretch: { describe: 'big yawn and stretch' },
+    lean_back: { describe: 'leans back, hands behind head' },
+    reach: { describe: 'reaches to the side' },
+    hug_self: { describe: 'hugs himself, shivering' },
+    salute: { describe: 'salutes' },
+  }, (E) => {
+    const { U, G, T, PI, INK, clamp, lerp, ease, kf, pop, spring, sstep, pt, PROPS } = E;
+    const { remote, chip, mug, snack: bag } = PROPS, phoneProp = () => PROPS.phone;
+    return {
+      idle: (o) => ({ armL: pt(-110, -10), armR: pt(110, -10) }),
+      hold: (o) => ({ armL: pt(-110, -10), armR: pt(100, -60, 'hold', { prop: PROPS[o.prop] || remote }) }),
+      point_up: (o, lt) => { const up = kf(lt, [[0, 0], [0.1, -0.25], [0.28, 1, ease.outBack]]); return { armL: o.prop ? pt(-80, -60, 'hold', { prop: PROPS[o.prop] }) : pt(-110, -10), armR: pt(lerp(110, 150, clamp(up)), lerp(-10, -380, up), up > 0.6 ? 'one' : 'fist', { fa: -PI / 2 - 0.1, bend: 0.2 }) }; },
+      point: (o, lt) => ({ armL: pt(-110, -10), armR: pt(260, -270, 'point', { fa: -0.3 + Math.sin(lt * 9) * 0.04, bend: -0.2 }) }),
+      point_viewer: (o, lt) => ({ armsFront: true, armL: pt(-110, -10), armR: pt(70, -220 + Math.sin(lt * 10) * 8, 'point', { fa: -PI / 2 - 0.2 }) }),
+      shrug: () => ({ armL: pt(-220, -230, 'open'), armR: pt(220, -230, 'open'), brows: 'up', tilt: 0.1 }),
+      facepalm: () => ({ armL: pt(-110, -10), armR: pt(30, -280, 'open', { bend: 0.6, noSmear: true }), eyes: 'closed', tilt: 0.12 }),
+      hands_head: (o, lt) => ({ armL: pt(-120, -380 + Math.sin(lt * 18) * 8, 'open', { bend: -0.5 }), armR: pt(120, -380 + Math.cos(lt * 18) * 8, 'open', { bend: -0.5 }) }),
+      cheer: (o, lt) => ({ armL: pt(-170, -440 + Math.sin(lt * 14) * 20, 'fist'), armR: pt(170, -440 + Math.cos(lt * 14) * 20, 'fist') }),
+      heart: () => ({ armL: pt(-10, -120, 'open', { bend: 0.5 }), armR: pt(110, -10) }),
+      wave: (o, lt) => ({ armL: pt(-110, -10), armR: pt(200 + Math.sin(lt * 12) * 40, -380, 'open', { noSmear: true }) }),
+      thumbs_up: () => ({ armL: pt(-110, -10), armR: pt(160, -200, 'thumb') }),
+      fist_shake: (o, lt) => ({ armL: pt(-120, -30, 'fist'), armR: pt(170 + Math.sin(lt * 26) * 22, -300 + Math.cos(lt * 26) * 22, 'fist', { noSmear: true }) }),
+      rant: (o, lt) => ({ armL: pt(-200 + Math.sin(lt * 18) * 30, -300 + Math.cos(lt * 18) * 40, 'open', { noSmear: true }), armR: pt(150, -260 + Math.sin(lt * 11) * 30, 'point', { fa: -PI / 2 - 0.4, noSmear: true }) }),
+      arms_crossed: () => ({ armsFront: true, armL: pt(70, -110, 'fist', { noSmear: true }), armR: pt(-70, -100, 'fist', { noSmear: true }), brows: 'angry' }),
+      thinking: () => ({ armL: pt(-60, -90, 'fist'), armR: pt(40, -215, 'fist', { bend: 0.5 }), look: [0.6, -0.6] }),
+      phone: () => ({ armR: pt(40, -150, 'hold', { prop: phoneProp(), noSmear: true }), armL: pt(-50, -130), look: [0, 0.8] }),
+      eat: (o, lt) => { const c = (lt * 1.6) % 1, m = c < 0.5 ? ease.inOutQuad(c / 0.5) : 1 - ease.inOutQuad((c - 0.5) / 0.5); return { mouth: m > 0.8 ? 'o' : 'chew', lipsync: false, armR: pt(lerp(150, 40, m), lerp(-20, -250, m), 'fist', { propFront: m > 0.3 ? chip : null, bend: 0.4, noSmear: true }), armL: pt(-120, -40, 'hold', { prop: bag }) }; },
+      drink: (o, lt) => { const m = clamp(Math.sin(lt * 2) * 1.2); return { armR: pt(lerp(120, 30, m), lerp(-60, -240, m), 'hold', { propFront: mug, noSmear: true }), armL: pt(-110, -10) }; },
+      mash: (o, lt) => { const j = Math.sin(lt * 60) * 12; return { armsFront: true, lean: 0.06, look: [0, 0.4], armR: pt(40, -110 + j, 'fist', { noSmear: true, prop: remote }), armL: pt(-40, -100 - j, 'thumb', { noSmear: true }) }; },
+      type: (o, lt) => ({ armsFront: true, look: [0, 0.5], armL: pt(-70, -60 + Math.max(0, Math.sin(lt * 30)) * -14, 'open', { noSmear: true }), armR: pt(70, -60 + Math.max(0, Math.sin(lt * 30 + 1.7)) * -14, 'open', { noSmear: true }) }),
+      yawn_stretch: (o, lt) => { const y = clamp(lt / 0.35); return { mouth: 'yawn', eyes: 'closed', lipsync: false, sy: 1 + 0.08 * y, armL: pt(-120, lerp(-40, -520, y), 'fist', { bend: 0.1 }), armR: pt(120, lerp(-40, -520, y), 'fist', { bend: 0.1 }) }; },
+      lean_back: (o, lt) => { const k = ease.outCubic(clamp(lt / 0.5)); return { y: 30 * k, sy: 1 - 0.08 * k, tilt: 0.08 * k, armL: pt(-80, -360, 'fist', { bend: -0.6 }), armR: pt(80, -360, 'fist', { bend: -0.6 }) }; },
+      reach: (o, lt) => { const k = ease.outBack(clamp(lt / 0.4)); return { armL: pt(-110, -10), armR: pt(lerp(110, 320, k), lerp(-10, -200, k), 'open'), lean: -0.05 * k }; },
+      hug_self: () => ({ armsFront: true, armL: pt(80, -150, 'open', { noSmear: true }), armR: pt(-80, -140, 'open', { noSmear: true }), tremble: true }),
+      salute: () => ({ armL: pt(-110, -10), armR: pt(60, -330, 'open', { bend: 0.7, fa: -2.6 }) }),
+    };
+  });
+})();

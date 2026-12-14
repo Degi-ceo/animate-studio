@@ -3,7 +3,12 @@
   const U = globalThis.U, G = globalThis.G, T = globalThis.Toon, S = globalThis.SCORE;
   const { clamp, lerp, ease } = U;
   const INK = T.INK;
-  const W = G.W, H = G.H;
+  // sets are drawn on a 1080 x 1920 stage; walls and floors reach BL px past its sides when the film is
+  // landscape (studio/library/formats.js), so a 16:9 camera never sees the edge of the room
+  const W = 1080, H = 1920;
+  const FMT = globalThis.Lib && Lib.formats ? Lib.formats[S && S.FORMAT] || Lib.formatFor(G.W, G.H) : null;
+  const BL = FMT ? FMT.bleed : 0, X0 = -BL, XW = W + 2 * BL, X1 = W + BL;
+  const from = (x, step) => x - Math.ceil(BL / step) * step; // first repeat of a pattern, left of the stage
   const Wd = {};
   const o6 = (fill, seed, extra) => Object.assign({ fill, lw: 4.5, seed, stroke: fill && fill[0] === '#' ? G.tint(fill, -0.62) : INK, amp: 0.4, weight: false }, extra || {});
 
@@ -55,8 +60,9 @@
 
   // ---------- the living room, facing the sofa (the TV is behind the camera) ----------
   Wd.livingFront = (ctx, t, mode, o = {}) => {
-    ctx.fillStyle = '#EFDFC4'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#E6D2B2'; for (let x = 0; x < W; x += 90) ctx.fillRect(x, 0, 40, 1100);
+    ctx.fillStyle = '#EFDFC4'; ctx.fillRect(X0, 0, XW, H);
+    ctx.fillStyle = '#E6D2B2'; for (let x = from(0, 90); x < X1; x += 90) ctx.fillRect(x, 0, 40, 1100);
+    if (BL) Wd.wideFront(ctx, t, mode, o);
     Wd.window(ctx, 90, 330, 330, 400, o.sky || mode, t);
     // picture frame + shelf
     G.rrect(ctx, 640, 380, 220, 170, 6, o6('#3D7A74', 830)); G.ellipse(ctx, 750, 470, 50, 40, o6('#F2B84B', 831, { lw: 4 }));
@@ -66,9 +72,9 @@
     // floor lamp
     G.rrect(ctx, 990, 420, 12, 760, 4, o6('#2A2A33', 841)); G.poly(ctx, [[940, 420], [1050, 420], [1020, 330], [970, 330]], o6('#F6E7B8', 842, { step: 16 }));
     // floor
-    ctx.fillStyle = '#B5784B'; ctx.fillRect(0, 1330, W, H - 1330);
-    ctx.strokeStyle = 'rgba(70,35,15,0.35)'; ctx.lineWidth = 4; for (let y = 1380; y < H; y += 70) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-    G.line(ctx, [[0, 1330], [W, 1330]], { lw: 6, seed: 843, amp: 0.3 });
+    ctx.fillStyle = '#B5784B'; ctx.fillRect(X0, 1330, XW, H - 1330);
+    ctx.strokeStyle = 'rgba(70,35,15,0.35)'; ctx.lineWidth = 4; for (let y = 1380; y < H; y += 70) { ctx.beginPath(); ctx.moveTo(X0, y); ctx.lineTo(X1, y); ctx.stroke(); }
+    G.line(ctx, [[X0, 1330], [X1, 1330]], { lw: 6, seed: 843, amp: 0.3 });
     // sofa back
     G.rrect(ctx, 70, 860, 940, 330, 60, o6('#C8664F', 844));
     for (let k = 0; k < 2; k++) G.rrect(ctx, 120 + k * 430, 900, 410, 280, 50, o6('#D67A60', 845 + k));
@@ -243,31 +249,36 @@
 
   // ---------- reverse: the TV wall, over the sofa ----------
   Wd.livingBack = (ctx, t, o = {}) => {
-    ctx.fillStyle = '#2E3D5F'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#34456A'; for (let x = 0; x < W; x += 120) ctx.fillRect(x, 0, 6, 1300);
+    ctx.fillStyle = '#2E3D5F'; ctx.fillRect(X0, 0, XW, H);
+    ctx.fillStyle = '#34456A'; for (let x = from(0, 120); x < X1; x += 120) ctx.fillRect(x, 0, 6, 1300);
+    if (BL) Wd.wideBack(ctx, t);
     // plant + lamp
     G.rrect(ctx, 30, 1020, 120, 140, 14, o6('#C8664F', 970)); for (let k = 0; k < 6; k++) G.ellipse(ctx, 90 + Math.cos(k) * 50, 940 - k * 26, 40, 18, o6('#5FAF6A', 971 + k, { lw: 4 }));
     G.rrect(ctx, 960, 560, 12, 600, 4, o6('#1A1A22', 978)); G.poly(ctx, [[910, 560], [1030, 560], [1000, 470], [940, 470]], o6('#F6E7B8', 979, { step: 16 }));
     // console
     G.rrect(ctx, 120, 1050, 840, 120, 16, o6('#9A5F36', 980)); G.rrect(ctx, 150, 1080, 240, 60, 8, o6('#B8794A', 981)); G.rrect(ctx, 690, 1080, 240, 60, 8, o6('#B8794A', 982));
-    ctx.fillStyle = '#7E4A2A'; ctx.fillRect(0, 1170, W, H - 1170);
+    ctx.fillStyle = '#7E4A2A'; ctx.fillRect(X0, 1170, XW, H - 1170);
     const tw = o.tvW || 860;
     Wd.tv(ctx, (W - tw) / 2, o.tvY || 520, tw, t, o);
   };
   Wd.sofaBack = (ctx, y) => {
-    G.rrect(ctx, -40, y, W + 80, 700, 70, o6('#C8664F', 990));
+    G.rrect(ctx, X0 - 40, y, XW + 80, 700, 70, o6('#C8664F', 990));
     G.line(ctx, [[W / 2, y + 30], [W / 2, y + 400]], { lw: 6, seed: 991, color: '#8E3F2C' });
   };
 
   // ---------- kitchen ----------
   Wd.kitchen = (ctx, t, open, o = {}) => {
-    ctx.fillStyle = '#9FC2A8'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#93B89D'; for (let y = 0; y < 1200; y += 80) for (let x = (y / 80) % 2 ? 0 : 40; x < W; x += 80) ctx.fillRect(x, y, 36, 36);
+    ctx.fillStyle = '#9FC2A8'; ctx.fillRect(X0, 0, XW, H);
+    ctx.fillStyle = '#93B89D'; for (let y = 0; y < 1200; y += 80) for (let x = from((y / 80) % 2 ? 0 : 40, 80); x < X1; x += 80) ctx.fillRect(x, y, 36, 36);
+    if (BL) { // more cupboards and counter run on to both sides
+      for (const [x, w] of [[X0 - 20, BL + 20], [1080, BL + 20]]) { G.rrect(ctx, x, 300, w, 220, 10, o6('#E9E2D4', 1006)); G.rrect(ctx, x, 1000, w, 340, 10, o6('#E9E2D4', 1007)); G.rrect(ctx, x - 10, 980, w + 20, 40, 8, o6('#6A6A7A', 1008)); }
+      G.rrect(ctx, X0 + 140, 880, 90, 100, 12, o6('#C8664F', 1009)); G.ellipse(ctx, X1 - 200, 940, 70, 40, o6('#F2B84B', 1038));
+    }
     G.rrect(ctx, -20, 300, 260, 220, 10, o6('#F3EDE2', 1000)); G.rrect(ctx, 840, 300, 260, 220, 10, o6('#F3EDE2', 1001));
     G.rrect(ctx, -20, 1000, 300, 340, 10, o6('#F3EDE2', 1002)); G.rrect(ctx, -30, 980, 320, 40, 8, o6('#6A6A7A', 1003));
     G.rrect(ctx, 820, 1000, 300, 340, 10, o6('#F3EDE2', 1004)); G.rrect(ctx, 800, 980, 320, 40, 8, o6('#6A6A7A', 1005));
-    ctx.fillStyle = '#D9C9A8'; ctx.fillRect(0, 1340, W, H - 1340);
-    ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 4; for (let x = 0; x < W; x += 120) { ctx.beginPath(); ctx.moveTo(x, 1340); ctx.lineTo(x, H); ctx.stroke(); }
+    ctx.fillStyle = '#D9C9A8'; ctx.fillRect(X0, 1340, XW, H - 1340);
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 4; for (let x = from(0, 120); x < X1; x += 120) { ctx.beginPath(); ctx.moveTo(x, 1340); ctx.lineTo(x, H); ctx.stroke(); }
     // fridge (x 290..790, y 420..1420)
     const fx = 290, fy = 420, fw = 500, fh = 1000;
     if (open > 0) {
@@ -283,7 +294,7 @@
       // light spill
       ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.5 * clamp(open);
       const g = ctx.createRadialGradient(fx + fw / 2, fy + fh / 2, 50, fx + fw / 2, fy + fh / 2, 800); g.addColorStop(0, '#FFF2B0'); g.addColorStop(1, 'rgba(255,242,176,0)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+      ctx.fillStyle = g; ctx.fillRect(X0, 0, XW, H); ctx.restore();
     } else {
       G.rrect(ctx, fx, fy, fw, fh, 26, o6('#F4F6FA', 1030));
       G.line(ctx, [[fx, fy + 330], [fx + fw, fy + 330]], { lw: 6, seed: 1031 });
@@ -299,8 +310,9 @@
 
   // ---------- bedroom ----------
   Wd.bedroom = (ctx, t, sky) => {
-    ctx.fillStyle = '#B8A6D4'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#AE9BCB'; for (let x = 40; x < W; x += 110) ctx.fillRect(x, 0, 8, 1260);
+    ctx.fillStyle = '#B8A6D4'; ctx.fillRect(X0, 0, XW, H);
+    ctx.fillStyle = '#AE9BCB'; for (let x = from(40, 110); x < X1; x += 110) ctx.fillRect(x, 0, 8, 1260);
+    if (BL) Wd.wideBedroom(ctx, t);
     Wd.window(ctx, 640, 300, 330, 380, sky, t, 1050);
     // poster
     ctx.save(); ctx.translate(250, 470); ctx.rotate(-0.04);
@@ -310,8 +322,8 @@
     G.text(ctx, 'SPACE', 0, -120, { size: 52, fam: 'Bungee', color: '#F2B84B', align: 'center', boil: 0 });
     G.text(ctx, 'CATS', 0, 160, { size: 52, fam: 'Bungee', color: '#F2B84B', align: 'center', boil: 0 });
     ctx.restore();
-    ctx.fillStyle = '#7E5A8A'; ctx.fillRect(0, 1260, W, H - 1260);
-    G.line(ctx, [[0, 1260], [W, 1260]], { lw: 6, seed: 1065, amp: 0.3 });
+    ctx.fillStyle = '#7E5A8A'; ctx.fillRect(X0, 1260, XW, H - 1260);
+    G.line(ctx, [[X0, 1260], [X1, 1260]], { lw: 6, seed: 1065, amp: 0.3 });
   };
   Wd.bedHead = (ctx) => { G.rrect(ctx, 60, 760, 760, 420, 40, o6('#A86A3E', 1070)); G.rrect(ctx, 100, 800, 680, 120, 30, o6('#BE8152', 1071)); };
   Wd.pillow = (ctx, x = 440, y = 980) => G.rrect(ctx, x - 230, y - 70, 460, 140, 60, o6('#F7F3EC', 1072));
@@ -329,6 +341,24 @@
     G.text(ctx, txt, 960, 1024, { size: 50, fam: 'Bungee', color: blink ? '#FF3A30' : '#7A1A18', align: 'center', boil: 0 });
   };
 
+  // ---------- what a landscape camera sees past the portrait stage (drawn only when BL > 0) ----------
+  Wd.wideFront = (ctx, t, mode, o) => {
+    // left: a bookcase; right: a second window and a plant on a stool
+    G.rrect(ctx, X0 + 60, 520, 300, 660, 10, o6('#9A5F36', 870));
+    for (let r = 0; r < 4; r++) { G.rrect(ctx, X0 + 80, 560 + r * 150, 260, 16, 4, o6('#7A4A2A', 871 + r, { lw: 4 })); for (let k = 0; k < 6; k++) G.rrect(ctx, X0 + 92 + k * 40, 560 + r * 150 - 96 + (k % 3) * 8, 30, 96 - (k % 3) * 8, 4, o6(['#D9482B', '#4C72B6', '#F2B84B', '#7BC86A', '#E8718D', '#8E6ABF'][(k + r) % 6], 875 + r * 6 + k, { lw: 3.5 })); }
+    Wd.window(ctx, W + 110, 330, 300, 400, o.sky || mode, t, 880);
+    G.rrect(ctx, W + 190, 1060, 140, 120, 12, o6('#C8664F', 885)); for (let k = 0; k < 6; k++) G.ellipse(ctx, W + 260 + Math.cos(k * 1.3) * 60, 990 - k * 30, 46, 20, o6('#5FAF6A', 886 + k, { lw: 4 }));
+  };
+  Wd.wideBack = (ctx, t) => {
+    G.rrect(ctx, X0 + 80, 700, 260, 470, 10, o6('#3E4E78', 960)); G.rrect(ctx, X0 + 100, 740, 220, 14, 4, o6('#2A3558', 961, { lw: 4 })); G.rrect(ctx, X0 + 100, 940, 220, 14, 4, o6('#2A3558', 962, { lw: 4 }));
+    G.rrect(ctx, W + 150, 380, 240, 300, 8, o6('#24304F', 963)); G.ellipse(ctx, W + 270, 530, 70, 70, o6('#F2B84B', 964));
+  };
+  Wd.wideBedroom = (ctx, t) => {
+    G.rrect(ctx, X0 + 90, 640, 320, 620, 12, o6('#9C7AB0', 1090)); G.rrect(ctx, X0 + 110, 660, 135, 580, 8, o6('#AE8CC2', 1091)); G.rrect(ctx, X0 + 255, 660, 135, 580, 8, o6('#AE8CC2', 1092));
+    G.ellipse(ctx, X0 + 230, 950, 10, 10, o6('#F2B84B', 1093, { lw: 3 }));
+    G.rrect(ctx, W + 140, 380, 260, 200, 8, o6('#F7F3EC', 1094)); G.text(ctx, 'LIFT', W + 270, 500, { size: 64, fam: 'Bungee', color: '#E6402E', align: 'center', boil: 0 });
+  };
+
   // ---------- light: multiply a radial gradient over the frame ----------
   Wd.light = (ctx, mode, o = {}) => {
     const cx = o.x ?? W / 2, cy = o.y ?? H * 0.45, r = o.r ?? 1300;
@@ -342,12 +372,12 @@
     if (!P) return;
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = P[2];
     const g = ctx.createRadialGradient(cx, cy, 60, cx, cy, r); g.addColorStop(0, P[0]); g.addColorStop(1, P[1]);
-    ctx.fillStyle = g; ctx.fillRect(-200, -200, W + 400, H + 400); ctx.restore();
+    ctx.fillStyle = g; ctx.fillRect(X0 - 200, -200, XW + 400, H + 400); ctx.restore();
     if (o.tv) { // the TV's flicker on faces
       const [col, b] = o.tv;
       ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = clamp(0.22 * b, 0, 0.5);
       const g2 = ctx.createRadialGradient(cx, cy, 40, cx, cy, 700); g2.addColorStop(0, col); g2.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g2; ctx.fillRect(-200, -200, W + 400, H + 400); ctx.restore();
+      ctx.fillStyle = g2; ctx.fillRect(X0 - 200, -200, XW + 400, H + 400); ctx.restore();
     }
   };
 

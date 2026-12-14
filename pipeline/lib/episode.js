@@ -12,6 +12,8 @@ function validate(ep) {
   if (!ep.title) err('title', 'missing');
   if (!Array.isArray(ep.beats) || !ep.beats.length) err('beats', 'must be a non-empty array');
   const extras = Object.keys((ep.cast && ep.cast.extras) || {});
+  if (ep.format != null && !C.FORMATS.includes(ep.format)) err('format', `"${ep.format}" is not one of ${C.FORMATS.join('|')}`);
+  const wide = ep.format === '16:9';
   (ep.beats || []).forEach((b, i) => {
     const P = `beats[${i}]`;
     if (!stripTags(b.say)) err(P + '.say', 'empty narration');
@@ -25,6 +27,7 @@ function validate(ep) {
       if (s.action && !oneOf(C.ACTIONS, s.action)) err(Q + '.action', `"${s.action}" is not one of ${Object.keys(C.ACTIONS).join('|')}`);
       if (s.motion && !oneOf(C.MOTIONS, s.motion)) err(Q + '.motion', `"${s.motion}" unknown`);
       if (s.cam && !oneOf(C.CAMS, s.cam)) err(Q + '.cam', `"${s.cam}" is not one of ${C.CAMS.join('|')}`);
+      if (wide && s.cam === 'wide' && s.scene && oneOf(C.SCENES, s.scene) && !C.WIDE_SAFE.includes(s.scene)) err(Q + '.cam', `"${s.scene}" has no landscape bleed: use medium, close or face in 16:9`);
       if (s.camMove && !oneOf(C.CAM_MOVES, s.camMove)) err(Q + '.camMove', `"${s.camMove}" unknown`);
       if (s.in && !oneOf(C.TRANSITIONS, s.in)) err(Q + '.in', `"${s.in}" is not one of ${C.TRANSITIONS.join('|')}`);
       if (s.time && !oneOf(C.TIMES, s.time)) err(Q + '.time', `"${s.time}" is not one of ${C.TIMES.join('|')}`);
