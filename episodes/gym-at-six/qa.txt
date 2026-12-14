@@ -1,0 +1,4 @@
+loudness: -13.9 LUFS integrated, true peak -1.5 dBFS (target -14 LUFS)
+shots: 49, average 1.49 s, longest 2.40 s (beat 8)
+hook: first cut at 1.60 s
+script ↔ voice match: 100%
