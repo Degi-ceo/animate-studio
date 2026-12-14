@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+// animate-studio: idea -> script -> voice -> animation -> sound -> finished vertical cartoon (9:16 MP4).
+//
+//   node pipeline/cli.js ideas [--n 10] [--theme "..."]        brainstorm episode ideas      -> ideas.json
+//   node pipeline/cli.js make "<idea>" [--slug x] [--draft]     the whole pipeline for one idea
+//   node pipeline/cli.js make --from-ideas [--count 3]          the next N unused ideas from ideas.json
+//   node pipeline/cli.js run <slug> [--from stage] [--to stage] re-run stages of an episode
+//   node pipeline/cli.js check <slug>                           validate episode.json
+//   node pipeline/cli.js stills <slug> [t ...]                  frames for review (default: every shot)
+//
+// stages, in order: write -> voice -> score -> sound -> render -> qa
+//   write  Claude writes episode.json (script + shot list) from the idea          needs ANTHROPIC_API_KEY
+//   voice  ElevenLabs reads the script, then transcribes it for word timings     needs ELEVENLABS_API_KEY
+//          (or bring your own: --audio vo.mp3 [--words words.json])
+//   score  aligns script and voice, resolves every shot, overlay and sound cue -> timeline.json
+//   sound  music bed + sound effects + voice, mixed to -14 LUFS
+//   render every frame in headless Chrome, muxed -> episodes/<slug>/<slug>.mp4
+//   qa     contact sheet, loudness, pacing report (+ --review: Claude looks at the sheet)
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const STAGES = ['write', 'voice', 'score', 'sound', 'render', 'qa'];
+
+function parseArgs(argv) {
+  const pos = [], o = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) { const k = a.slice(2); const v = argv[i + 1]; if (v == null || v.startsWith('--')) o[k] = true; else { o[k] = v; i++; } }
+    else pos.push(a);
+  }
+  return { pos, o };
+}
+
+function context(slug, o = {}) {
+  const dir = path.join(ROOT, 'episodes', slug);
+  fs.mkdirSync(dir, { recursive: true });
+  const ctx = {
+    root: ROOT, studio: path.join(ROOT, 'studio'), dir, slug, draft: !!o.draft, review: !!o.review, opts: o,
+    file: (...p) => path.join(dir, ...p),
+    log: (...a) => console.log(`[${slug}]`, ...a),
+    warn: (...a) => console.warn(`[${slug}] ⚠`, ...a),
+  };
+  return ctx;
+}
+
+async function runStages(ctx, from = 'write', to = 'qa') {
+  const a = STAGES.indexOf(from), b = STAGES.indexOf(to);
+  if (a < 0 || b < 0) throw new Error(`stages are: ${STAGES.join(', ')}`);
+  for (const st of STAGES.slice(a, b + 1)) {
+    const t0 = Date.now();
+    console.log(`\n── ${st} ──`);
+    if (st === 'write') await require('./stages/write').run(ctx);
+    if (st === 'voice') await require('./stages/voice').run(ctx);
+    if (st === 'score') await require('./stages/score').run(ctx);
+    if (st === 'sound') require('./stages/sound').run(ctx);
+    if (st === 'render') require('./stages/render').run(ctx);
+    if (st === 'qa') { require('./stages/render').qa(ctx); if (ctx.review) await require('./stages/write').review(ctx); }
+    console.log(`   (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+  }
+}
+
+async function main() {
+  const { pos, o } = parseArgs(process.argv.slice(2));
+  const cmd = pos[0];
+  const E = require('./lib/episode');
+  if (!cmd || cmd === 'help' || o.help) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 19).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); return; }
+
+  if (cmd === 'ideas') { await require('./stages/write').ideas({ root: ROOT, n: +(o.n || 10), theme: o.theme }); return; }
+
+  if (cmd === 'make') {
+    let ideas = [];
+    if (o['from-ideas']) {
+      const f = path.join(ROOT, 'ideas.json');
+      const all = JSON.parse(fs.readFileSync(f, 'utf8'));
+      ideas = all.filter((x) => !x.used).slice(0, +(o.count || 1));
+      if (!ideas.length) throw new Error('no unused ideas in ideas.json: run `ideas` first');
+      for (const x of ideas) { x.used = true; }
+      fs.writeFileSync(f, JSON.stringify(all, null, 2));
+    } else {
+      if (!pos[1]) throw new Error('make "<idea>"');
+      ideas = [{ title: o.slug || pos[1], premise: pos[1] }];
+    }
+    for (const idea of ideas) {
+      const slug = o.slug && ideas.length === 1 ? o.slug : E.slugify(idea.title);
+      const ctx = context(slug, o);
+      fs.writeFileSync(ctx.file('idea.json'), JSON.stringify(idea, null, 2));
+      await runStages(ctx, o.from || 'write', o.to || 'qa');
+      console.log(`\n✓ ${slug}: ${ctx.file(`${slug}${ctx.draft ? '-draft' : ''}.mp4`)}`);
+    }
+    return;
+  }
+
+  const slug = pos[1];
+  if (!slug) throw new Error(`${cmd} <slug>`);
+  const ctx = context(slug, o);
+  if (cmd === 'run') { await runStages(ctx, o.from || 'write', o.to || 'qa'); return; }
+  if (cmd === 'check') {
+    const ep = JSON.parse(fs.readFileSync(ctx.file('episode.json'), 'utf8'));
+    const errs = E.validate(ep);
+    if (errs.length) { console.log(errs.join('\n')); process.exitCode = 1; } else console.log(`✓ episode.json is valid: ${ep.beats.length} beats, ${E.narration(ep, { tags: false }).split(' ').length} words`);
+    return;
+  }
+  if (cmd === 'stills') { const ts = require('./stages/render').stills(ctx, pos.slice(2).map(Number)); console.log(`stills → ${ctx.file('build/out/stills')} (${ts.length})`); return; }
+  throw new Error(`unknown command ${cmd}`);
+}
+
+main().catch((e) => { console.error('✗', e.message); process.exit(1); });

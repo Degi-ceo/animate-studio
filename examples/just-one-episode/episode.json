@@ -1,0 +1,115 @@
+{
+  "title": "Just one episode",
+  "slug": "just-one-episode",
+  "language": "en",
+  "premise": "You promise yourself one episode before bed and lose the whole night to a baking show.",
+  "voice": { "id": "UtGFWdNXV0N2DR9uhOQX", "name": "Elliot" },
+  "cast": {
+    "hero": { "hoodie": "#E9A92B", "hair": "#5A3A24", "skin": "#F2C4A0", "pants": "#5D6470" },
+    "extras": {}
+  },
+  "tv": { "show": "BAKE OR BREAK" },
+  "hud": [
+    { "label": "EPISODES", "value": "14", "color": "#FF3A30" },
+    { "label": "ALARM IN", "value": "!2h", "color": "#2FBF71" }
+  ],
+  "punch": ["tv", "eight", "cliffhanger", "fire", "five", "monster", "hungry", "fridge", "watching", "excuse", "me", "adult", "pay", "hate", "every", "survives", "cry", "year", "responsible", "new", "episode", "one"],
+  "beats": [
+    { "say": "If you've ever said", "music": "bouncy",
+      "shot": { "scene": "sofa", "time": "dawn", "blanket": true, "mood": "tired", "cam": "face", "camMove": "pull", "cat": "asleep", "snacks": 5, "talkScale": 0.6 } },
+    { "say": "\"Just one episode,\"",
+      "shot": { "scene": "sofa", "time": "evening", "mood": "smug", "action": "point_up", "prop": "remote", "cam": "face", "in": "whip", "cat": "watching", "title": "Just one episode", "fx": ["stars"], "stamp": { "text": "", "at": "one", "hit": true } } },
+    { "say": "you already know how this ends.",
+      "shot": { "scene": "cat", "time": "evening", "cat": "judging", "cam": "medium" } },
+    { "say": "By sunrise, I'd lose my sleep,",
+      "shot": { "scene": "bedEmpty", "time": "dawn", "in": "whip", "bedClock": "6:00" } },
+    { "say": "my snacks,",
+      "shot": { "scene": "insert", "time": "dawn", "object": "snack", "objectLabel": "EMPTY", "snacks": 5, "stamp": { "text": "CRUNCH", "y": 1250, "color": "#FFB03A", "sfx": "crunch" } } },
+    { "say": "and an argument with a TV.",
+      "shot": { "scene": "stand", "time": "night", "mood": "angry", "action": "rant", "cam": "medium", "camMove": "handheld", "fx": ["symbols"], "lipsync": false } },
+    { "say": "Ten p.m.", "music": "bouncy",
+      "shot": { "scene": "sofa", "time": "evening", "mood": "happy", "motion": "plop", "in": "flash", "cam": "medium", "cat": "shocked", "clock": "10:00 PM", "fx": ["rewind"],
+        "hud": { "EPISODES": "1", "ALARM IN": "10h" }, "stamp": { "text": "PLOP!", "y": 700, "size": 130 } } },
+    { "say": "Work's at eight.",
+      "shot": { "scene": "sofa", "time": "evening", "mood": "neutral", "action": "phone", "cam": "face", "phone": { "app": "Alarm", "big": "7:00", "sub": "WORK. TOMORROW. REAL JOB.", "button": "ALARM ON" } } },
+    { "say": "So I make a deal with myself,",
+      "shot": { "scene": "twoShot", "with": { "who": "self", "mood": "smug", "label": "BED" }, "interaction": "handshake", "mood": "happy", "in": "whip", "title": "The deal" } },
+    { "say": "one episode, then bed.",
+      "shots": [
+        { "scene": "sofa", "time": "evening", "mood": "neutral", "action": "point_up", "cam": "face" },
+        { "at": "bed", "scene": "sofa", "time": "evening", "mood": "yawning", "action": "yawn_stretch", "cam": "face", "fx": ["zzz"] }
+      ] },
+    { "say": "But the episode ends on a cliffhanger.", "music": "tense",
+      "shot": { "scene": "tvBack", "time": "night", "mood": "shocked", "screen": { "state": "cliff" }, "camMove": "push" } },
+    { "say": "Her cake is on fire,",
+      "shot": { "scene": "tvScreen", "screen": { "state": "fire" }, "in": "zoom", "fx": ["shake"] } },
+    { "say": "and the next one starts in five seconds.",
+      "shots": [
+        { "scene": "tvScreen", "screen": { "state": "countdown" } },
+        { "at": "five", "scene": "sofa", "time": "night", "mood": "nervous", "action": "hold", "prop": "remote", "cam": "close", "camMove": "handheld" }
+      ] },
+    { "say": "[deadpan] I'm not a monster.",
+      "shot": { "scene": "sofa", "time": "night", "mood": "proud", "action": "heart", "cam": "face", "fx": ["rays"] } },
+    { "say": "I let it play.",
+      "shot": { "scene": "sofa", "time": "night", "mood": "smug", "action": "lean_back", "cam": "face" } },
+    { "say": "Midnight, episode four.", "music": "sleepy",
+      "shot": { "scene": "sofa", "time": "late", "mood": "chewing", "action": "eat", "cam": "face", "in": "whip", "cat": "asleep", "snacks": 2, "clock": "Midnight", "hud": { "EPISODES": "4", "ALARM IN": "8h" } } },
+    { "say": "I'm not hungry.",
+      "shot": { "scene": "kitchen", "mood": "neutral", "cam": "wide", "note": ["NO MORE", "MIDNIGHT", "SNACKS!!"] } },
+    { "say": "I'm just checking on the fridge.",
+      "shot": { "scene": "fridgeInside", "mood": "neutral", "in": "zoom", "cam": "wide" } },
+    { "say": "2 AM, episode nine,",
+      "shot": { "scene": "sofa", "time": "late", "mood": "tired", "action": "hold", "prop": "remote", "motion": "slump", "cam": "medium", "in": "whip", "snacks": 3, "clock": "2:00 AM", "hud": { "EPISODES": "9", "ALARM IN": "!6h" } } },
+    { "say": "and then the TV asks me, \"Are you still watching?\"", "music": "silence",
+      "shots": [
+        { "scene": "tvBack", "time": "late", "mood": "neutral", "camMove": "push" },
+        { "at": "are", "scene": "tvScreen", "screen": { "state": "dialog", "pressAt": 9 } }
+      ] },
+    { "say": "[offended] Excuse me?",
+      "shot": { "scene": "sofa", "time": "late", "mood": "shocked", "action": "heart", "cam": "close", "in": "zoom", "snacks": 3, "fx": ["speedLines"], "stamp": { "text": "", "at": "me", "hit": true, "sfx": "stab" }, "lipsync": false },
+      "sfx": ["scratch"] },
+    { "say": "I'm a grown adult. I pay for this.", "music": "heroic",
+      "shot": { "scene": "stand", "time": "late", "mood": "angry", "action": "rant", "cam": "medium", "camMove": "handheld", "snacks": 3, "fx": ["vein"] } },
+    { "say": "Of course I'm still watching.", "music": "bouncy",
+      "shots": [
+        { "scene": "sofa", "time": "late", "mood": "angry", "action": "mash", "cam": "face", "camMove": "handheld", "snacks": 3, "screen": { "state": "dialog", "pressAt": 0.4 }, "stamp": { "text": "CLICK!!", "y": 560, "size": 110, "dur": 0.4 } },
+        { "at": "watching", "scene": "cat", "time": "late", "cat": "facepalm", "stamp": { "text": "SIGH", "x": 820, "y": 520, "size": 80, "color": "#FFFFFF" } }
+      ] },
+    { "say": "4 AM, the birds start singing.", "music": "sleepy",
+      "shot": { "scene": "birds", "time": "dawn", "in": "flash", "clock": "4:00 AM", "hud": { "EPISODES": "12", "ALARM IN": "!4h" } } },
+    { "say": "[deadpan] I hate every single one of them.",
+      "shots": [
+        { "scene": "sofa", "time": "dawn", "blanket": true, "mood": "annoyed", "cam": "face", "fx": ["notes"], "snacks": 4 },
+        { "at": "them", "scene": "birds", "time": "dawn", "cam": "close" }
+      ] },
+    { "say": "6 AM. Final episode.", "music": "sad",
+      "shot": { "scene": "sofa", "time": "dawn", "blanket": true, "mood": "dead", "cam": "face", "camMove": "push", "in": "whip", "cat": "asleep", "snacks": 4, "clock": "6:00 AM", "hud": { "EPISODES": "14", "ALARM IN": "!2h" } } },
+    { "say": "The cake survives.",
+      "shot": { "scene": "tvScreen", "screen": { "state": "survive" } }, "sfx": ["fanfare"] },
+    { "say": "[voice cracking] I cry.",
+      "shot": { "scene": "sofa", "time": "dawn", "blanket": true, "mood": "crying", "cam": "face", "snacks": 4, "stamp": { "text": "", "at": "cry", "hit": true } } },
+    { "say": "Then the screen says,",
+      "shot": { "scene": "tvBack", "time": "late", "blanket": true, "screen": { "state": "credits" } } },
+    { "say": "\"Season 2, coming next year.\"",
+      "shot": { "scene": "tvScreen", "screen": { "state": "season2", "texts": { "big": "SEASON 2", "sub": "COMING NEXT YEAR" } }, "camMove": "push" }, "sfx": ["stab"] },
+    { "say": "So I do the responsible thing.", "music": "bouncy",
+      "shots": [
+        { "scene": "sofa", "time": "dawn", "blanket": true, "mood": "dead", "motion": "freeze", "cam": "face", "fx": ["tumbleweed"], "lipsync": false },
+        { "at": "responsible", "scene": "stand", "time": "dawn", "mood": "proud", "action": "heart", "motion": "stand_up", "cam": "medium", "in": "whip", "snacks": 4, "stamp": { "text": "BOING", "y": 520, "size": 90, "dur": 0.5 } }
+      ] },
+    { "say": "I turn off the TV,",
+      "shot": { "scene": "tvRemote", "time": "dawn", "screen": { "state": "off" }, "stamp": { "text": "CLICK", "at": "tv", "x": 620, "y": 1080, "size": 70, "dur": 0.4, "sfx": "click" } } },
+    { "say": "I get into bed,",
+      "shot": { "scene": "flop", "time": "dawn", "in": "whip", "bedClock": "6:05", "stamp": { "text": "FLOMP!", "at": "bed", "y": 760, "size": 130 } } },
+    { "say": "I open my phone,",
+      "shot": { "scene": "bed", "time": "late", "mood": "neutral", "action": "phone", "cam": "face" } },
+    { "say": "and I find a new show.",
+      "shot": { "scene": "bed", "time": "late", "mood": "excited", "action": "phone", "cam": "close", "phone": { "app": "New for you", "color": "#E6402E", "big": "SOUP WARS", "title": "SEASON 1 OF 7", "button": "▶  PLAY E1" } } },
+    { "say": "Just one episode.",
+      "shot": { "scene": "bed", "time": "late", "mood": "smug", "action": "point_up", "prop": "phone", "cam": "face", "in": "whip", "title": "Just one episode", "fx": ["blush"], "hud": { "EPISODES": "1", "ALARM IN": "!1h" } } }
+  ],
+  "post": {
+    "caption": "it's never just one episode 💀 #relatable",
+    "hashtags": ["#storytime", "#relatable", "#animation", "#bingewatching", "#justoneepisode"]
+  }
+}
