@@ -5,6 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const E = require('../lib/episode');
+const T = require('../lib/tighten');
+const { alignBeats } = require('../lib/align');
 
 const API = 'https://api.elevenlabs.io/v1';
 const DEFAULT_VOICE = process.env.ELEVEN_VOICE_ID || 'UtGFWdNXV0N2DR9uhOQX'; // "Elliot - Young British Narrator"
@@ -50,13 +52,21 @@ function chunks(ep, max = 2400) {
 async function run(ctx) {
   const ep = E.normalize(JSON.parse(fs.readFileSync(ctx.file('episode.json'), 'utf8')));
   const dir = ctx.file('voice'); fs.mkdirSync(dir, { recursive: true });
-  const vo = path.join(dir, 'vo.mp3'), wf = path.join(dir, 'words.json');
+  // the original take is the source of truth: vo.raw.mp3 + words.raw.json. vo.mp3 + words.json are always
+  // made from it (pauses shortened, tempo), so re-running this stage never speeds the voice up twice.
+  const vo = path.join(dir, 'vo.raw.mp3'), wf = path.join(dir, 'words.raw.json');
+  const outVo = path.join(dir, 'vo.mp3'), outW = path.join(dir, 'words.json');
+  if (!fs.existsSync(vo) && fs.existsSync(outVo) && !ctx.opts.audio && !ctx.opts.revoice) { // older episodes: adopt the take
+    fs.renameSync(outVo, vo);
+    if (fs.existsSync(outW) && !fs.existsSync(wf)) fs.renameSync(outW, wf);
+    ctx.log('kept the original take as voice/vo.raw.mp3 + words.raw.json');
+  }
   const own = ctx.opts.audio;
   if (own) { // a recording you made
     spawnSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-y', '-i', own, '-ar', '44100', '-b:a', '128k', vo]);
     if (ctx.opts.words) fs.copyFileSync(ctx.opts.words, wf);
   } else if (fs.existsSync(vo) && !ctx.opts.revoice) {
-    ctx.log('voice/vo.mp3 exists: keeping it (pass --revoice for a new take)');
+    ctx.log('voice/vo.raw.mp3 exists: keeping it (pass --revoice for a new take)');
   } else {
     const v = ep.voice || {};
     const parts = chunks(ep);
@@ -77,7 +87,14 @@ async function run(ctx) {
     fs.writeFileSync(wf, JSON.stringify(words));
   }
   const words = JSON.parse(fs.readFileSync(wf, 'utf8'));
-  ctx.log(`voice: ${words.length} words, ${words.length ? words[words.length - 1].end.toFixed(1) : 0} s`);
+  const opt = T.options(ep.voice);
+  const beats = alignBeats(ep.beats, words, E.stripTags).map((a, i) => ({ words: a.words, pause: !!ep.beats[i].pause }));
+  const r = T.tighten(T.decode(vo), words, beats, opt);
+  T.encode(r.pcm, outVo, opt.tempo);
+  fs.writeFileSync(outW, JSON.stringify(r.words));
+  fs.writeFileSync(path.join(dir, 'tighten.json'), JSON.stringify({ tempo: opt.tempo, gaps: opt.gaps, removed: +r.removed.toFixed(3), cuts: r.cuts.map(([a, b]) => [+a.toFixed(3), +b.toFixed(3)]) }, null, 1));
+  const was = words.length ? words[words.length - 1].end : 0, now = r.words.length ? r.words[r.words.length - 1].end : 0;
+  ctx.log(`voice: ${words.length} words, ${was.toFixed(1)} s → ${now.toFixed(1)} s (pauses −${r.removed.toFixed(1)} s, tempo ×${opt.tempo})`);
 }
 
 module.exports = { run };

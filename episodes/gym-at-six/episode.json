@@ -5,7 +5,8 @@
   "premise": "You swear you'll hit the gym at 6 AM tomorrow and end up paying for a sofa workout.",
   "voice": {
     "id": "UtGFWdNXV0N2DR9uhOQX",
-    "name": "Elliot"
+    "name": "Elliot",
+    "tempo": 1.1
   },
   "cast": {
     "hero": {
@@ -106,7 +107,7 @@
         "mood": "excited",
         "action": "point_up",
         "cam": "face",
-        "clock": "6:00 AM"
+        "title": "Gym at 6 AM"
       }
     },
     {

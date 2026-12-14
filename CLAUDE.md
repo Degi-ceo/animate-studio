@@ -1,0 +1,56 @@
+# animate-studio: notes for Claude
+
+Automated pipeline for first-person storytime cartoons (TikTok / Reels / Shorts, 9:16 by default, 16:9 too).
+One episode = `episodes/<slug>/episode.json` (script + storyboard) → MP4. Every frame is drawn on a canvas in
+headless Chrome; every sound is synthesized in code unless a sample exists in `assets/audio/`.
+
+## Map
+
+```
+pipeline/                 the production line: node pipeline/cli.js run <slug> [--from st] [--to st] [--draft]
+  cli.js                  stages: write → voice → plan → score → sound → render → qa; also check, stills, ideas
+  catalog.js              the vocabulary (scenes, moods, actions, props, objects, sfx, music) built from studio/library
+  stages/write.js         Claude writes episode.json (prompt: prompts/write.md)
+  stages/voice.js         ElevenLabs take → voice/vo.raw.mp3 + words.raw.json (SOURCE OF TRUTH);
+                          then lib/tighten.js makes vo.mp3 + words.json (pauses cut, tempo) — always from raw
+  stages/plan.js          Claude re-plans shots against the real timing (prompt: prompts/plan.md)
+  stages/score.js         episode + words → timeline.json + build/score.js (picture AND sound read this)
+  stages/sound.js         music bed + sfx + voice → build/out/music.wav (samples from assets/audio/ win)
+  stages/render.js        frames + mux → <slug>.mp4 (engine: studio/engine/render.js)
+  stages/qa.js            sheet, loudness, pacing, glitches, file size, rules → qa.txt (rule errors fail)
+  lib/episode.js          schema validation + normalize
+  lib/rules.js            story logic: clock vs time, catalogue-only props/objects, title+clock, min shot 0.65 s
+  lib/tighten.js          pause trimming + atempo with the word-time map
+  lib/align.js            script beats ↔ spoken words
+  tools/shotsheet.js      one frame per shot (+ --pair before/after): the review sheet for every visual change
+studio/                   the renderer (runs in the browser)
+  toon.js                 the hero (T.guy), hands, faces: ACTIVE character code
+  lib.js                  shots: camera (aim/keepBox), acting, sets glue
+  world.js                rooms and furniture
+  library/                plugins: sets, props, moods, actions, motions, fx, overlays, formats (see docs/LIBRARY.md)
+  engine/                 vendored toolkit: render.js (stills, sheet, video, mux), audio/, video/
+  engine/video/chars.js   LEGACY: only used by `render.js cast`. Do not edit it for episode work.
+server/, studio-app/      the local web app (API + UI); `npm test` runs server/test.js
+assets/audio/             optional samples: music/<mood>, sfx/<name> (see its README)
+```
+
+## Rules
+
+- **Never spend ElevenLabs credits without the user's explicit OK.** No `--revoice`, no `--retime`. Re-running
+  `--from voice` is free: it rebuilds vo.mp3/words.json from the raw take.
+- Never edit `vo.mp3` / `words.json` by hand: change `voice.tempo` / `voice.gaps` / a beat's `pause` in episode.json.
+- `timeline.json` and `build/` are generated: edit episode.json and re-run `--from score`.
+- Determinism: frames are a pure function of t. Use `U.hash`, never `Math.random`.
+- Visual changes: make a before/after with `node pipeline/tools/shotsheet.js <slug> --pair` and look at it.
+- Work in sprints and stop for the user's acceptance after each one.
+- Commits: never include model names; keep the user's private details out of the repo.
+
+## Checks
+
+```
+npm test                                         server + tighten + rules tests
+node pipeline/cli.js check <slug>                schema + rules
+node pipeline/cli.js run <slug> --from voice     everything after the recording (no API calls)
+node pipeline/cli.js stills <slug> 3.2 10.5      frames at given times → build/out/stills
+```
+Targets: −14 LUFS, true peak ≤ −1.5 dBTP, 0 glitches, no shot under 0.65 s, ≤ 0.2 s after the last word.

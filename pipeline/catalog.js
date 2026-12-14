@@ -13,6 +13,7 @@ function build() {
   const MOODS = names('mood');
   const ACTIONS = described('action');
   const MOTIONS = described('motion');
+  const PROPS = names('prop'); // what a character can hold (prop: ...)
   // rewind: a VHS rewind of the film so far plays in the half-second before this shot (a flashback)
   const FX = names('fx');
   const FORMATS = Object.keys(LIB.formats);
@@ -26,10 +27,11 @@ function build() {
   const CAT = ['none', 'asleep', 'judging', 'watching', 'shocked', 'facepalm'];
   const TV_STATES = ['show', 'cliff', 'fire', 'countdown', 'dialog', 'survive', 'credits', 'season2', 'off'];
   const BGS = ['yellow', 'red', 'blue', 'pink', 'green', 'purple', 'dark'];
-  const SFX = ['whoosh', 'pop', 'thud', 'boing', 'click', 'crunch', 'ding', 'scratch', 'chirps', 'tick', 'stab', 'timpani', 'zap', 'hum', 'cricket', 'rewind', 'fanfare', 'sigh', 'heartbeat', 'glass'];
+  const SFX = ['whoosh', 'pop', 'thud', 'boing', 'click', 'crunch', 'ding', 'scratch', 'chirps', 'tick', 'stab', 'timpani', 'zap', 'hum', 'cricket', 'rewind', 'fanfare', 'sigh', 'heartbeat', 'glass', 'alarm'];
+  const OBJECTS = ['snack', 'clock', 'phone', 'mug', 'bottle']; // what the insert close-up can drop in (object: ...)
   const MUSIC = ['bouncy', 'sneaky', 'tense', 'sleepy', 'sad', 'heroic', 'silence'];
 
-  return { SCENES, MOODS, ACTIONS, MOTIONS, CAMS, CAM_MOVES, TRANSITIONS, TIMES, FX, CAT, TV_STATES, BGS, SFX, MUSIC, FORMATS, WIDE_SAFE };
+  return { SCENES, MOODS, ACTIONS, MOTIONS, PROPS, OBJECTS, CAMS, CAM_MOVES, TRANSITIONS, TIMES, FX, CAT, TV_STATES, BGS, SFX, MUSIC, FORMATS, WIDE_SAFE };
 }
 
 // reload() re-reads the plugin files in place, so a long-running process (the studio server) sees a new

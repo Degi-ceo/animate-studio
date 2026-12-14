@@ -14,9 +14,14 @@ function validate(ep) {
   const extras = Object.keys((ep.cast && ep.cast.extras) || {});
   if (ep.format != null && !C.FORMATS.includes(ep.format)) err('format', `"${ep.format}" is not one of ${C.FORMATS.join('|')}`);
   const wide = ep.format === '16:9';
+  const v = ep.voice || {};
+  if (v.tempo != null && !(typeof v.tempo === 'number' && v.tempo >= 0.8 && v.tempo <= 1.3)) err('voice.tempo', 'a number from 0.8 to 1.3 (1.1 = 10% faster, same pitch)');
+  for (const k of Object.keys(v.gaps || {})) if (!['inBeat', 'between', 'pause', 'lead'].includes(k) || !(typeof v.gaps[k] === 'number' && v.gaps[k] >= 0 && v.gaps[k] <= 2)) err(`voice.gaps.${k}`, 'inBeat|between|pause|lead: seconds from 0 to 2');
+  if (ep.missing_assets != null && !Array.isArray(ep.missing_assets)) err('missing_assets', 'a list of names');
   (ep.beats || []).forEach((b, i) => {
     const P = `beats[${i}]`;
     if (!stripTags(b.say)) err(P + '.say', 'empty narration');
+    if (b.pause != null && typeof b.pause !== 'boolean') err(P + '.pause', 'true or false');
     const shots = b.shots || (b.shot ? [b.shot] : []);
     if (!shots.length) err(P, 'needs shot or shots');
     const words = stripTags(b.say).toLowerCase().split(/\s+/).map((w) => w.replace(/[^a-z0-9ąćęłńóśźż']/g, ''));

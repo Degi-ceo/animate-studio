@@ -6,13 +6,14 @@ const E = require('../lib/episode');
 const { alignBeats, tokens } = require('../lib/align');
 
 const LEAD = 0.12; // cut a hair before the first word of a beat
-const TAIL = 1.0; // seconds after the last word
+const TAIL = 0.18; // seconds after the last word: short, so the film loops cleanly back into its first line
+const MIN_SHOT = 0.65; // no shot shorter than this (the QA rules refuse them)
 
 function build(ep, words, { fps = 30 } = {}) {
   const beats = alignBeats(ep.beats, words, E.stripTags);
   const end = words[words.length - 1].end + (ep.tail ?? TAIL);
   const DURATION = Math.round(end * fps) / fps;
-  const shots = [], titles = [], times = [], phones = [], flash = [], rewind = [], sfx = [], music = [], hud = [], markers = {};
+  const late = [], shots = [], titles = [], times = [], phones = [], flash = [], rewind = [], sfx = [], music = [], hud = [], markers = {};
   let hudNow = (ep.hud || []).map((h) => ({ label: String(h.label).toUpperCase(), value: String(h.value).replace(/^!/, ''), dot: h.color || '#2FBF71', bad: String(h.value).startsWith('!') }));
   // the HUD stays off the hook: it appears with its first change, or on a shot with showHud: true
   // (ep.hudFromStart: true shows it from the first frame)
@@ -20,12 +21,22 @@ function build(ep, words, { fps = 30 } = {}) {
   if (hudNow.length && ep.hudFromStart) { hud.push({ t: 0, items: hudNow }); hudOn = true; }
   ep.beats.forEach((b, bi) => {
     const A = beats[bi];
-    const beatAt = bi === 0 ? 0 : Math.max(A.start - LEAD, (shots.length ? shots[shots.length - 1].at + 0.4 : 0));
+    const want = A.start - LEAD;
+    const beatAt = bi === 0 ? 0 : Math.max(want, (shots.length ? Math.ceil((shots[shots.length - 1].at + MIN_SHOT) * fps - 1e-6) / fps : 0));
+    if (bi > 0 && beatAt - want > 0.25) late.push(`beat ${bi} cuts ${(beatAt - want).toFixed(2)} s after its first word (the shot before it is too short)`);
     if (b.music) music.push({ t: beatAt, mood: b.music });
     b.shots.forEach((s, si) => {
       let at = beatAt;
-      if (si > 0) { const w = A.find(s.at); at = w != null ? Math.max(w - 0.08, shots[shots.length - 1].at + 0.35) : beatAt + 0.6 * si; }
+      const prevAt = shots.length ? shots[shots.length - 1].at : -Infinity;
+      if (si > 0) {
+        const w = A.find(s.at);
+        at = w != null ? Math.max(w - 0.08, prevAt + MIN_SHOT) : beatAt + MIN_SHOT * si;
+        // leave the next beat room to cut on its first word: a cut on a word may come up to 0.3 s early
+        const nextWant = bi + 1 < beats.length ? beats[bi + 1].start - LEAD : Infinity;
+        if (si === b.shots.length - 1 && at > nextWant - MIN_SHOT) at = Math.max(prevAt + MIN_SHOT, nextWant - MIN_SHOT, (w ?? at) - 0.3);
+      }
       at = Math.round(at * fps) / fps;
+      if (at - prevAt < MIN_SHOT - 1e-6) at = Math.ceil((prevAt + MIN_SHOT) * fps - 1e-6) / fps; // whole frames, never under the minimum
       const sh = Object.assign({}, s, { at, beat: bi });
       const st = s.stamp ? [].concat(s.stamp) : [];
       sh.stamps = st.map((x) => { const tw = x.at ? A.find(x.at) : null; return { text: String(x.text || '').toUpperCase(), t: tw != null ? tw : at + (sh.motion === 'plop' ? 0.45 : 0.25), hit: !!x.hit, color: x.color, size: x.size, y: x.y, x: x.x, dur: x.dur, sfx: x.sfx }; });
@@ -72,6 +83,16 @@ function build(ep, words, { fps = 30 } = {}) {
       hud.push({ t: sh.at + 0.03, items: hudNow }); sfx.push({ t: sh.at + 0.03, name: 'pop', gain: 0.5 });
     }
   }
+  // alarms: a ringing clock whenever a NEW alarm time shows (bedside clock or a clock insert)
+  let lastAlarm = null;
+  for (const sh of shots) {
+    const shown = sh.bedClock || (sh.scene === 'insert' && sh.object === 'clock' ? (sh.clockText || sh.clock || lastAlarm) : null);
+    if (shown && String(shown) !== lastAlarm) { sfx.push({ t: sh.at + 0.05, name: 'alarm', dur: Math.min(1.2, sh.end - sh.at - 0.05) }); lastAlarm = String(shown); }
+  }
+  // no pop spam: at most one pop every 3 seconds (thuds and hit stamps are not pops)
+  sfx.sort((a, b) => a.t - b.t);
+  let lastPop = -Infinity;
+  for (let i = 0; i < sfx.length; i++) if (sfx[i].name === 'pop') { if (sfx[i].t - lastPop < 3) sfx.splice(i--, 1); else lastPop = sfx[i].t; }
   if (!music.length) music.push({ t: 0, mood: 'bouncy' });
   const punch = new Set((ep.punch || []).flatMap((w) => tokens(w)));
   const WORDS = words.map((w) => [w.text, +w.start.toFixed(3), +w.end.toFixed(3)]);
@@ -81,6 +102,7 @@ function build(ep, words, { fps = 30 } = {}) {
     SFX: sfx.filter((x) => x.t >= 0 && x.t < DURATION).sort((a, b) => a.t - b.t), MUSIC: music, markers,
     EPISODE: { cast: ep.cast, tv: ep.tv || null },
     beats: beats.map((b, i) => ({ i, start: b.start, end: b.end })),
+    late,
   };
 }
 
@@ -101,12 +123,19 @@ function scoreJs(tl) {
 async function run(ctx) {
   const ep = E.normalize(JSON.parse(fs.readFileSync(ctx.file('episode.json'), 'utf8')));
   const words = JSON.parse(fs.readFileSync(ctx.file('voice/words.json'), 'utf8')).filter((w) => !w.type || w.type === 'word');
+  const R = require('../lib/rules');
+  const pre = R.episode(ep);
+  if (pre.errors.length) throw new Error(`episode.json breaks the rules:\n  ${pre.errors.join('\n  ')}`);
   const tl = build(ep, words);
+  const post = R.timeline(tl);
+  if (post.errors.length) throw new Error(`the timeline breaks the rules:\n  ${post.errors.join('\n  ')}`);
+  post.warnings.forEach((w) => ctx.warn(w));
   fs.writeFileSync(ctx.file('timeline.json'), JSON.stringify(tl, null, 1));
   fs.mkdirSync(ctx.file('build'), { recursive: true });
   fs.writeFileSync(ctx.file('build/score.js'), scoreJs(tl));
   fs.writeFileSync(ctx.file('shotlist.md'), require('../lib/shotlist').build(tl));
   ctx.log(`timeline: ${tl.SHOTS.length} shots, ${tl.DURATION.toFixed(2)} s, ${tl.SFX.length} sound cues, script↔voice match ${(tl.alignQuality * 100).toFixed(0)}% → shotlist.md`);
+  for (const l of tl.late || []) ctx.warn(l);
   const dead = require('../lib/shotlist').deadAir(tl);
   if (dead.length) ctx.warn(`static stretches: ${dead.map(([a, b]) => `${a.toFixed(1)}-${b.toFixed(1)} s`).join(', ')}`);
   if (tl.alignQuality < 0.8) ctx.warn('the voiceover differs a lot from the script: check voice/words.json');

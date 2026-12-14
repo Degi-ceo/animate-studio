@@ -20,6 +20,8 @@ function catalogue() {
   L.push(`fx: ${C.FX.join(', ')}`);
   L.push(`cat (on the sofa, or the cat scene): ${C.CAT.join(', ')}`);
   L.push(`screen.state (TV): ${C.TV_STATES.join(', ')} (show = the show playing, cliff = "to be continued", fire = drama on the show, countdown = next episode in 5, dialog = a question with two buttons, survive = happy ending, credits, season2 = big text + sub, off)`);
+  L.push(`prop (the one thing in the hero's hand; only these exist): ${C.PROPS.join(', ')}`);
+  L.push(`object (what the insert close-up drops in; only these exist): ${C.OBJECTS.join(', ')}`);
   L.push(`bg colours: ${C.BGS.join(', ')}`);
   L.push(`beat sfx: ${C.SFX.join(', ')} (many are automatic: whooshes on whips, pops on titles, thuds on hits, crunches when eating, clicks when mashing)`);
   L.push(`music moods: ${C.MUSIC.join(', ')}`);
@@ -50,7 +52,7 @@ async function run(ctx) {
       fs.writeFileSync(ctx.file('episode.json'), JSON.stringify(ep, null, 2));
       if (ep.post) fs.writeFileSync(ctx.file('post.txt'), `${ep.post.caption || ''}\n\n${(ep.post.hashtags || []).join(' ')}\n`);
       const words = E.narration(ep, { tags: false }).split(' ').length;
-      ctx.log(`"${ep.title}": ${ep.beats.length} beats, ${words} words (~${Math.round(words / 2.6)} s)`);
+      ctx.log(`"${ep.title}": ${ep.beats.length} beats, ${words} words (~${Math.round(words / 2.9)} s)`);
       return ep;
     }
     ctx.warn(`${errs.length} problem(s): ${errs.slice(0, 5).join(' | ')}`);

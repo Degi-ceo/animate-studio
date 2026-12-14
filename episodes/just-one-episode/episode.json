@@ -3,7 +3,7 @@
   "slug": "just-one-episode",
   "language": "en",
   "premise": "You promise yourself one episode before bed and lose the whole night to a baking show.",
-  "voice": { "id": "UtGFWdNXV0N2DR9uhOQX", "name": "Elliot" },
+  "voice": { "id": "UtGFWdNXV0N2DR9uhOQX", "name": "Elliot", "tempo": 1.1 },
   "cast": {
     "hero": { "hoodie": "#E9A92B", "hair": "#5A3A24", "skin": "#F2C4A0", "pants": "#5D6470" },
     "extras": {}
@@ -92,7 +92,7 @@
       "shot": { "scene": "tvBack", "time": "late", "blanket": true, "screen": { "state": "credits" } } },
     { "say": "\"Season 2, coming next year.\"",
       "shot": { "scene": "tvScreen", "screen": { "state": "season2", "texts": { "big": "SEASON 2", "sub": "COMING NEXT YEAR" } }, "camMove": "push" }, "sfx": ["stab"] },
-    { "say": "So I do the responsible thing.", "music": "bouncy",
+    { "say": "So I do the responsible thing.", "pause": true, "music": "bouncy",
       "shots": [
         { "scene": "sofa", "time": "dawn", "blanket": true, "mood": "dead", "motion": "freeze", "cam": "face", "fx": ["tumbleweed"], "lipsync": false },
         { "at": "responsible", "scene": "stand", "time": "dawn", "mood": "proud", "action": "heart", "motion": "stand_up", "cam": "medium", "in": "whip", "snacks": 4, "stamp": { "text": "BOING", "y": 520, "size": 90, "dur": 0.5 } }

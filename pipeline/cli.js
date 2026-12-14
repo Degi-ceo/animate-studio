@@ -58,7 +58,7 @@ async function runStages(ctx, from = 'write', to = 'qa') {
     if (st === 'score') await require('./stages/score').run(ctx);
     if (st === 'sound') require('./stages/sound').run(ctx);
     if (st === 'render') require('./stages/render').run(ctx);
-    if (st === 'qa') { require('./stages/render').qa(ctx); if (ctx.review) await require('./stages/write').review(ctx); }
+    if (st === 'qa') { require('./stages/qa').run(ctx); if (ctx.review) await require('./stages/write').review(ctx); }
     console.log(`   (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   }
 }
@@ -101,6 +101,12 @@ async function main() {
   if (cmd === 'check') {
     const ep = JSON.parse(fs.readFileSync(ctx.file('episode.json'), 'utf8'));
     const errs = E.validate(ep);
+    if (!errs.length) {
+      const R = require('./lib/rules'), a = R.episode(E.normalize(ep));
+      const tl = fs.existsSync(ctx.file('timeline.json')) ? R.timeline(JSON.parse(fs.readFileSync(ctx.file('timeline.json'), 'utf8'))) : { errors: [], warnings: [] };
+      errs.push(...a.errors, ...tl.errors);
+      [...a.warnings, ...tl.warnings].forEach((w) => console.log('⚠ ' + w));
+    }
     if (errs.length) { console.log(errs.join('\n')); process.exitCode = 1; } else console.log(`✓ episode.json is valid: ${ep.beats.length} beats, ${E.narration(ep, { tags: false }).split(' ').length} words`);
     return;
   }
