@@ -114,6 +114,25 @@ route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/stage$/, (req, m) => {
 });
 route('GET', /^\/api\/ideas$/, () => S.readJSON(path.join(S.ROOT, 'ideas.json'), []));
 route('POST', /^\/api\/ideas$/, async (req) => { const b = await body(req); return J.enqueue({ kind: 'ideas', opts: { n: Math.min(20, +b.n || 10), theme: b.theme ? String(b.theme).slice(0, 300) : '' } }); });
+// autopilot: start a series, see its plan and cost first, pick another candidate idea, missing assets
+const COSTS = require('../pipeline/lib/costs');
+route('POST', /^\/api\/autopilot$/, async (req) => {
+  const b = await body(req);
+  const mode = b.mode === 'auto' ? 'auto' : b.mode === 'draft' || b.mode == null ? 'draft' : null;
+  if (!mode) throw Object.assign(new Error('mode: draft or auto'), { status: 400 });
+  const count = Math.max(1, Math.min(10, +b.count || 1));
+  return Object.assign(J.enqueue({ kind: 'autopilot', opts: { mode, count, topic: b.topic ? String(b.topic).slice(0, 300) : '' } }), { plan: COSTS.plan(mode, count) });
+});
+route('GET', /^\/api\/autopilot\/plan$/, (req) => { const q = new URL(req.url, 'http://x').searchParams; return COSTS.plan(q.get('mode') === 'auto' ? 'auto' : 'draft', Math.max(1, Math.min(10, +q.get('count') || 1))); });
+route('GET', /^\/api\/stages$/, () => ({ pipeline: COSTS.stages(), autopilot: { draft: COSTS.plan('draft').steps, auto: COSTS.plan('auto').steps } }));
+route('GET', /^\/api\/missing-assets$/, () => require('../pipeline/lib/missing').read(S.ROOT));
+route('GET', /^\/api\/episodes\/([a-z0-9-]+)\/candidates$/, (req, m) => S.readJSON(path.join(S.dirOf(m[1]), 'ideas-candidates.json')) || Promise.reject(Object.assign(new Error('no candidates for this episode'), { status: 404 })));
+route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/candidates\/(\d+)\/select$/, async (req, m) => {
+  S.dirOf(m[1]);
+  if (J.list().some((x) => x.slug === m[1] && (x.status === 'queued' || x.status === 'running'))) throw Object.assign(new Error('this episode has a job in the queue'), { status: 409 });
+  const idea = require('../pipeline/stages/ideate').select(S.ROOT, m[1], +m[2]);
+  return { idea, episode: S.detail(m[1]) };
+});
 route('GET', /^\/api\/jobs$/, () => J.list());
 route('POST', /^\/api\/jobs\/(\d+)\/cancel$/, (req, m) => J.cancel(m[1]) || Promise.reject(Object.assign(new Error('no such job'), { status: 404 })));
 // the plugin library: manifests for the Library screen, and a preview page that draws any one plugin
@@ -131,7 +150,7 @@ function stagePreview() {
 route('GET', /^\/api\/library$/, () => { require('../pipeline/catalog').reload(); return LIB.load(); });
 route('POST', /^\/api\/library\/preview$/, () => { stagePreview(); return { ok: true, page: '/lib-preview/index.html' }; });
 route('GET', /^\/api\/config$/, () => ({
-  stages: S.STAGES, gates: S.GATES,
+  stages: S.STAGES, gates: S.GATES, costs: COSTS.stages(),
   keys: { anthropic: !!process.env.ANTHROPIC_API_KEY, elevenlabs: !!process.env.ELEVENLABS_API_KEY },
   catalog: (() => { const C = require('../pipeline/catalog'); C.reload(); const k = (x) => (Array.isArray(x) ? x : Object.keys(x || {})); return { scenes: k(C.SCENES), moods: k(C.MOODS), actions: k(C.ACTIONS), motions: k(C.MOTIONS), cams: k(C.CAMS), camMoves: k(C.CAM_MOVES), fx: k(C.FX), transitions: k(C.TRANSITIONS), times: k(C.TIMES), music: k(C.MUSIC) }; })(),
 }));

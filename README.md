@@ -62,8 +62,57 @@ Wynik trafia do `episodes/<slug>/`:
 | `timeline.json` | ujęcia, napisy, efekty, muzyka w sekundach |
 | `<slug>.mp4` | gotowy film |
 | `sheet.png`, `qa.txt` | arkusz kontrolny i raport (głośność, tempo cięć, hook) |
-| `post.txt` | opis + hashtagi |
+| `post.txt` | opis + hashtagi (po autopilocie `--auto`: pełna paczka do publikacji) |
 | `review.md` | (z `--review`) uwagi Claude po obejrzeniu arkusza |
+
+## Autopilot (odcinek od zera)
+
+Jedna komenda prowadzi od pomysłu do paczki do publikacji. Każdy kolejny odcinek w serii widzi poprzednie, więc tematy i puenty się nie powtarzają.
+
+```bash
+node pipeline/cli.js autopilot --dry-run [--auto] [--count 3]   # plan + szacunek zużycia, zero API
+node pipeline/cli.js autopilot --draft [--topic "pranie"]        # ideate → write (+auto-fix) → check, zero ElevenLabs
+node pipeline/cli.js autopilot --auto  [--topic "..."] [--count N]
+#   ideate → write → check → voice → plan → score → sound → render → shotsheet → qa → post.txt
+node pipeline/cli.js pick <slug> <i>                             # inny kandydat z ideas-candidates.json (przed lektorem)
+```
+
+| krok | koszt | co robi |
+|---|---|---|
+| ideate | PAID (Claude) | 5 kandydatów, ocena: hook 0–2 s, zgodność z katalogiem, eskalacja, pętla/komentarze; lokalnie odrzuca powtórki (tytuł, premise, hook, twist, pętla, ≥ 50% wspólnych słów) i sety spoza katalogu |
+| write | PAID (Claude) | `episode.json`, auto-naprawa maks. 2 razy |
+| check | FREE | schemat + `rules.js` + 115–145 słów: **twarda bramka przed lektorem** |
+| voice | PAID (ElevenLabs) | tylko gdy check przeszedł |
+| plan | PAID (Claude) | auto-naprawa maks. 2 razy |
+| score, sound, render, shotsheet, qa, post | FREE | |
+
+**Auto-naprawa.** Po każdej odpowiedzi Claude sprawdzane są: schemat, reguły i limit słów. Przy błędach Claude dostaje tylko listę naruszeń i bieżący JSON, do punktowej poprawki (`pipeline/lib/repair.js`).
+
+**Bramka.** Jeśli po 2 poprawkach dalej są błędy, etap zapisuje `blocked.json` z raportem i przerywa. `voice` odmawia przed jakimkolwiek zapytaniem do ElevenLabs, dopóki ten plik istnieje albo skrypt łamie którąkolwiek regułę. Dotyczy to także ręcznego `run --from voice`. Wyjątki: przebudowa z istniejącego `vo.raw.mp3` i własne nagranie (`--audio`) nic nie kosztują i nie są blokowane.
+
+Nowe pliki:
+
+| plik | co to |
+|---|---|
+| `episodes/<slug>/idea.json` | wybrany pomysł: `slug, title, premise, hook, twist, loop, hud_idea, sets_used, language, scores` |
+| `episodes/<slug>/ideas-candidates.json` | wszystkie 5 kandydatów z ocenami i powodem odrzucenia |
+| `episodes/<slug>/blocked.json` | raport bramki: etap, błędy, liczba prób |
+| `episodes/<slug>/shotsheet.jpg` | jedna klatka na ujęcie |
+| `episodes/<slug>/post.txt` | tytuł, caption, hashtagi, długość, LUFS / true peak, status QA, ścieżki do MP4 i `shotsheet.jpg` |
+| `episodes/missing-assets.json` | czego scenarzysta i reżyser chcieli, a katalog nie ma: licznik + slugi odcinków |
+
+API dla UI (`server/`):
+
+| endpoint | co robi |
+|---|---|
+| `POST /api/autopilot` | `{mode: "draft"\|"auto", topic?, count?}` |
+| `GET /api/autopilot/plan?mode=&count=` | kroki FREE/PAID + szacunek |
+| `GET /api/stages` | koszt każdego etapu |
+| `GET /api/episodes/:slug/candidates` | kandydaci |
+| `POST /api/episodes/:slug/candidates/:i/select` | wybór kandydata; 409, gdy lektor już jest |
+| `GET /api/missing-assets` | brakujące assety |
+
+Szczegóły odcinka mają `blocked`, a każdy etap ma `cost`/`paid`.
 
 ### Planowanie scen
 

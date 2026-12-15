@@ -5,7 +5,8 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const EPISODES = path.join(ROOT, 'episodes');
-const STAGES = ['write', 'voice', 'plan', 'score', 'sound', 'render', 'qa'];
+const COSTS = require('../pipeline/lib/costs');
+const STAGES = COSTS.PIPELINE;
 
 // the file each stage leaves behind
 const OUTPUT = {
@@ -58,7 +59,8 @@ function stages(slug) {
     // the director rewrites episode.json after the voice, so the voice is judged by its words, not dates
     if (st === 'voice' && m) status = voiceMatches(dir) ? 'done' : 'stale';
     if (st === 'plan' && !m && mtime(path.join(dir, OUTPUT.score(slug)))) status = 'skipped';
-    out.push({ id: st, status, file: OUTPUT[st](slug), at: m || null, gate: GATES[st] || null });
+    const c = COSTS.describe(st);
+    out.push({ id: st, status, file: OUTPUT[st](slug), at: m || null, gate: GATES[st] || null, cost: c.cost, paid: c.paid });
     if (m) newest = Math.max(newest, m);
   }
   return out;
@@ -101,7 +103,8 @@ function summary(slug) {
   const video = st.find((x) => x.id === 'render');
   return {
     slug, title: (ep && ep.title) || idea.title || slug, premise: idea.premise || (ep && ep.logline) || '',
-    stages: st, settings: s, paused: s.paused || null,
+    stages: st, settings: s, paused: s.paused || null, blocked: readJSON(path.join(dir, 'blocked.json')),
+    candidates: fs.existsSync(path.join(dir, 'ideas-candidates.json')),
     beats: ep && ep.beats ? ep.beats.length : 0,
     video: video.status !== 'todo' ? `/ep/${slug}/${video.file}` : null,
     updated: Math.max(...st.map((x) => x.at || 0), mtime(path.join(dir, 'idea.json'))),

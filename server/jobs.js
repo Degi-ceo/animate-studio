@@ -87,12 +87,22 @@ async function runIdeas(j) {
   return 'done';
 }
 
+// autopilot: a whole series in one CLI run (ideate → write → check [→ voice … post.txt])
+async function runAutopilot(j) {
+  const o = j.opts, args = ['autopilot', o.mode === 'auto' ? '--auto' : '--draft', '--count', String(o.count || 1)];
+  if (o.topic) args.push('--topic', o.topic);
+  const code = await exec(j, args);
+  emit('episodes', {});
+  if (code !== 0) throw new Error(j.log.slice(-12).find((l) => l.startsWith('✗')) || 'autopilot stopped (see the log)');
+  return 'done';
+}
+
 async function pump() {
   if (running) return;
   const j = jobs.find((x) => x.status === 'queued');
   if (!j) return;
   running = j; j.status = 'running'; emit('job', pub(j));
-  try { j.status = await (j.kind === 'ideas' ? runIdeas(j) : runPipeline(j)); }
+  try { j.status = await (j.kind === 'ideas' ? runIdeas(j) : j.kind === 'autopilot' ? runAutopilot(j) : runPipeline(j)); }
   catch (e) { j.status = j.cancelled ? 'cancelled' : 'failed'; j.error = e.message; line(j, `✗ ${e.message}`); }
   j.stage = j.status === 'done' ? null : j.stage;
   running = null;

@@ -7,6 +7,9 @@
 //   node pipeline/cli.js run <slug> [--from stage] [--to stage] re-run stages of an episode
 //   node pipeline/cli.js check <slug>                           validate episode.json
 //   node pipeline/cli.js stills <slug> [t ...]                  frames for review (default: every shot)
+//   node pipeline/cli.js autopilot [--draft|--auto] [--topic "..."] [--count N] [--dry-run]
+//                                                               episodes from nothing (see pipeline/autopilot.js)
+//   node pipeline/cli.js pick <slug> <i>                        use candidate i of ideas-candidates.json instead
 //
 // stages, in order: write -> voice -> plan -> score -> sound -> render -> qa
 //   write  Claude writes episode.json (script + shot list) from the idea          needs ANTHROPIC_API_KEY
@@ -35,11 +38,11 @@ function parseArgs(argv) {
   return { pos, o };
 }
 
-function context(slug, o = {}) {
-  const dir = path.join(ROOT, 'episodes', slug);
+function context(slug, o = {}, root = ROOT) {
+  const dir = path.join(root, 'episodes', slug);
   fs.mkdirSync(dir, { recursive: true });
   const ctx = {
-    root: ROOT, studio: path.join(ROOT, 'studio'), dir, slug, draft: !!o.draft, review: !!o.review, opts: o,
+    root, studio: path.join(root, 'studio'), dir, slug, draft: !!o.draft, review: !!o.review, opts: o,
     file: (...p) => path.join(dir, ...p),
     log: (...a) => console.log(`[${slug}]`, ...a),
     warn: (...a) => console.warn(`[${slug}] ⚠`, ...a),
@@ -47,7 +50,7 @@ function context(slug, o = {}) {
   return ctx;
 }
 
-async function runStages(ctx, from = 'write', to = 'qa') {
+async function runStages(ctx, from = 'write', to = 'qa', force = {}) {
   const a = STAGES.indexOf(from), b = STAGES.indexOf(to);
   if (a < 0 || b < 0) throw new Error(`stages are: ${STAGES.join(', ')}`);
   for (const st of STAGES.slice(a, b + 1)) {
@@ -58,7 +61,7 @@ async function runStages(ctx, from = 'write', to = 'qa') {
     if (st === 'plan') {
       // plan calls Claude (paid). It runs by itself only for a new episode (a run that includes write);
       // re-running a finished episode from voice/plan needs an explicit --plan or --replan
-      const asked = ctx.opts.plan || ctx.opts.replan || STAGES.indexOf(from) <= STAGES.indexOf('write');
+      const asked = force.plan || ctx.opts.plan || ctx.opts.replan || STAGES.indexOf(from) <= STAGES.indexOf('write');
       if (ctx.opts['skip-plan'] || ctx.opts.skipPlan) ctx.log('plan skipped (--skip-plan)');
       else if (!asked && !fs.existsSync(ctx.file('plan.json'))) ctx.log('plan skipped: it calls the Claude API (pass --plan to run it)');
       else await require('./stages/plan').run(ctx);
@@ -75,7 +78,15 @@ async function main() {
   const { pos, o } = parseArgs(process.argv.slice(2));
   const cmd = pos[0];
   const E = require('./lib/episode');
-  if (!cmd || cmd === 'help' || o.help) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 20).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); return; }
+  if (!cmd || cmd === 'help' || o.help) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 24).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); return; }
+
+  if (cmd === 'autopilot') {
+    if (o.draft && o.auto) throw new Error('pick one: --draft or --auto');
+    const r = await require('./autopilot').run({ root: ROOT, mode: o.auto ? 'auto' : 'draft', topic: typeof o.topic === 'string' ? o.topic : '', count: +(o.count || 1), dryRun: !!o['dry-run'], context, runStages, opts: o });
+    if (r.results.some((x) => !x.ok)) process.exitCode = 1;
+    return;
+  }
+  if (cmd === 'pick') { const idea = require('./stages/ideate').select(ROOT, pos[1], pos[2]); console.log(`✓ ${pos[1]}: now "${idea.title}" (run: node pipeline/cli.js run ${pos[1]} --to write)`); return; }
 
   if (cmd === 'ideas') { await require('./stages/write').ideas({ root: ROOT, n: +(o.n || 10), theme: o.theme }); return; }
 
@@ -110,7 +121,9 @@ async function main() {
     const ep = JSON.parse(fs.readFileSync(ctx.file('episode.json'), 'utf8'));
     const errs = E.validate(ep);
     if (!errs.length) {
-      const R = require('./lib/rules'), a = R.episode(E.normalize(ep));
+      const R = require('./lib/rules'), G = require('./lib/gate'), a = R.episode(E.normalize(ep));
+      const n = G.wordCount(ep);
+      if (n < G.WORDS.min || n > G.WORDS.max) console.log(`⚠ ${n} spoken words: a new voice take needs ${G.WORDS.min}-${G.WORDS.max} (the gate before ElevenLabs)`);
       const tl = fs.existsSync(ctx.file('timeline.json')) ? R.timeline(JSON.parse(fs.readFileSync(ctx.file('timeline.json'), 'utf8'))) : { errors: [], warnings: [] };
       errs.push(...a.errors, ...tl.errors);
       [...a.warnings, ...tl.warnings].forEach((w) => console.log('⚠ ' + w));
@@ -122,4 +135,5 @@ async function main() {
   throw new Error(`unknown command ${cmd}`);
 }
 
-main().catch((e) => { console.error('✗', e.message); process.exit(1); });
+if (require.main === module) main().catch((e) => { console.error('✗', e.message); process.exit(1); });
+module.exports = { context, runStages, STAGES, ROOT };
