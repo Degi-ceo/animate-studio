@@ -37,6 +37,41 @@ const S = require('./state');
   assert.strictEqual(s400, 400);
   ok('unknown frame format refused');
 
+  // autopilot API: FREE/PAID stages, the plan + estimate, missing assets, candidates (no job is started: it would call Claude)
+  const H = { 'content-type': 'application/json' };
+  const [, stg] = await json('/api/stages');
+  assert.deepStrictEqual(stg.pipeline.map((s) => s.id), S.STAGES);
+  assert(stg.pipeline.find((s) => s.id === 'voice').cost === 'elevenlabs' && stg.pipeline.find((s) => s.id === 'render').paid === false);
+  assert(ep.stages.every((s) => typeof s.paid === 'boolean' && s.cost), 'episode stages say free or paid');
+  const [, apl] = await json('/api/autopilot/plan?mode=auto&count=2');
+  assert(apl.mode === 'auto' && apl.steps.some((s) => s.id === 'shotsheet') && apl.estimate.elevenlabs.ttsChars === 1900);
+  const [, dpl] = await json('/api/autopilot/plan?mode=draft');
+  assert(dpl.steps.every((s) => s.cost !== 'elevenlabs'), 'draft never voices');
+  const [s400b] = await json('/api/autopilot', { method: 'POST', headers: H, body: JSON.stringify({ mode: 'everything' }) });
+  assert.strictEqual(s400b, 400);
+  const [, mis] = await json('/api/missing-assets');
+  assert(mis && typeof mis.assets === 'object');
+  const T = 'zz-autopilot-api-test', td = path.join(S.EPISODES, T);
+  fs.rmSync(td, { recursive: true, force: true }); fs.mkdirSync(td);
+  try {
+    const c = (title) => ({ title, premise: `${title} premise`, hook: 'h', twist: 't', loop: 'l', hud_idea: '', sets_used: ['sofa'], scores: { hook: 5, fit: 5, escalation: 5, loop: 5 }, total: 20 });
+    fs.writeFileSync(path.join(td, 'idea.json'), JSON.stringify(Object.assign({ slug: T }, c('First'))));
+    fs.writeFileSync(path.join(td, 'ideas-candidates.json'), JSON.stringify({ slug: T, candidates: [Object.assign(c('First'), { chosen: true }), c('Second')] }));
+    fs.writeFileSync(path.join(td, 'blocked.json'), JSON.stringify({ stage: 'write', errors: ['x'], attempts: 3 }));
+    const [, dd] = await json(`/api/episodes/${T}`);
+    assert(dd.blocked && dd.blocked.stage === 'write' && dd.candidates === true, 'detail shows the gate report');
+    const [, cl] = await json(`/api/episodes/${T}/candidates`);
+    assert.deepStrictEqual(cl.candidates.map((x) => x.title), ['First', 'Second']);
+    const [sc, sel] = await json(`/api/episodes/${T}/candidates/1/select`, { method: 'POST' });
+    assert.strictEqual(sc, 200); assert.strictEqual(sel.idea.title, 'Second'); assert.strictEqual(sel.episode.blocked, null);
+    const [s404] = await json(`/api/episodes/${T}/candidates/9/select`, { method: 'POST' });
+    assert.strictEqual(s404, 404);
+    fs.mkdirSync(path.join(td, 'voice'));
+    const [s409] = await json(`/api/episodes/${T}/candidates/0/select`, { method: 'POST' });
+    assert.strictEqual(s409, 409);
+  } finally { fs.rmSync(td, { recursive: true, force: true }); }
+  ok('autopilot API: stages FREE/PAID, plan + estimate, missing assets, candidates + select (409 after the voice)');
+
   const r = await get(`/ep/${ep.slug}/timeline.json`, { range: 'bytes=0-9' });
   assert.strictEqual(r.status, 206); assert.strictEqual((await r.arrayBuffer()).byteLength, 10);
   ok('episode files with byte ranges');

@@ -5,6 +5,11 @@ const path = require('path');
 const C = require('../catalog');
 const E = require('../lib/episode');
 const AI = require('../lib/claude');
+const G = require('../lib/gate');
+const M = require('../lib/missing');
+const { repairLoop } = require('../lib/repair');
+
+const MAX_RETRIES = 2; // targeted fixes after the first answer
 
 function catalogue() {
   const L = [];
@@ -34,31 +39,29 @@ function systemPrompt(root) {
   return tpl.replace('{{CATALOGUE}}', catalogue()).replace('{{EXAMPLE}}', example);
 }
 
+// write → check → (targeted fix) ×2 → episode.json, or blocked.json and a GateError: nothing broken goes on
 async function run(ctx) {
   const ideaFile = ctx.file('idea.json');
   if (!fs.existsSync(ideaFile)) throw new Error(`no idea.json in ${ctx.dir}`);
   const idea = JSON.parse(fs.readFileSync(ideaFile, 'utf8'));
   if (fs.existsSync(ctx.file('episode.json')) && !ctx.opts.rewrite) { ctx.log('episode.json exists: keeping it (pass --rewrite to write a new one)'); return; }
-  const system = systemPrompt(ctx.root);
-  let request = `Write the episode for this idea:\n${JSON.stringify(idea, null, 2)}${ctx.opts.notes ? `\n\nNotes from the producer: ${ctx.opts.notes}` : ''}`;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    ctx.log(`Claude is writing the script and storyboard (attempt ${attempt})…`);
-    const text = await AI.ask({ system, content: request });
-    let ep, errs;
-    try { ep = AI.parseJSON(text); errs = E.validate(ep); } catch (e) { errs = [`the reply is not valid JSON: ${e.message}`]; }
-    if (!errs.length) {
-      ep.slug = ctx.slug;
-      if (idea.format && !ep.format) ep.format = idea.format; // the frame chosen with the idea (9:16 or 16:9)
-      fs.writeFileSync(ctx.file('episode.json'), JSON.stringify(ep, null, 2));
-      if (ep.post) fs.writeFileSync(ctx.file('post.txt'), `${ep.post.caption || ''}\n\n${(ep.post.hashtags || []).join(' ')}\n`);
-      const words = E.narration(ep, { tags: false }).split(' ').length;
-      ctx.log(`"${ep.title}": ${ep.beats.length} beats, ${words} words (~${Math.round(words / 2.9)} s)`);
-      return ep;
-    }
-    ctx.warn(`${errs.length} problem(s): ${errs.slice(0, 5).join(' | ')}`);
-    request = `Write the episode for this idea:\n${JSON.stringify(idea, null, 2)}\n\nYour previous answer had these problems. Fix all of them and reply with the complete corrected JSON only:\n- ${errs.join('\n- ')}\n\nPrevious answer:\n${text.slice(0, 60000)}`;
-  }
-  throw new Error('could not get a valid episode.json from Claude after 3 attempts');
+  const request = `Write the episode for this idea:\n${JSON.stringify(idea, null, 2)}${ctx.opts.notes ? `\n\nNotes from the producer: ${ctx.opts.notes}` : ''}`;
+  const r = await repairLoop({
+    system: systemPrompt(ctx.root), request, check: G.script, maxRetries: MAX_RETRIES,
+    label: 'Claude is writing the script and storyboard', log: ctx.log, warn: ctx.warn,
+  });
+  const ep = r.json;
+  if (ep && Array.isArray(ep.missing_assets)) M.record(ctx.root, ctx.slug, ep.missing_assets);
+  if (r.errors.length) throw G.block(ctx, 'write', r.errors, r.attempts);
+  ep.slug = ctx.slug;
+  if (idea.format && !ep.format) ep.format = idea.format; // the frame chosen with the idea (9:16 or 16:9)
+  if (idea.language && !ep.language) ep.language = idea.language;
+  fs.writeFileSync(ctx.file('episode.json'), JSON.stringify(ep, null, 2));
+  G.clear(ctx);
+  if (ep.post) fs.writeFileSync(ctx.file('post.txt'), `${ep.post.caption || ''}\n\n${(ep.post.hashtags || []).join(' ')}\n`);
+  const words = G.wordCount(ep);
+  ctx.log(`"${ep.title}": ${ep.beats.length} beats, ${words} words (~${Math.round(words / 2.9)} s), ${r.attempts} attempt(s)`);
+  return ep;
 }
 
 async function ideas({ root, n = 10, theme }) {
@@ -87,4 +90,4 @@ async function review(ctx) {
   ctx.log('review → review.md');
 }
 
-module.exports = { run, ideas, review, catalogue, systemPrompt };
+module.exports = { run, ideas, review, catalogue, systemPrompt, MAX_RETRIES };

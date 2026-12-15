@@ -8,7 +8,11 @@ headless Chrome; every sound is synthesized in code unless a sample exists in `a
 
 ```
 pipeline/                 the production line: node pipeline/cli.js run <slug> [--from st] [--to st] [--draft]
-  cli.js                  stages: write → voice → plan → score → sound → render → qa; also check, stills, ideas
+  cli.js                  stages: write → voice → plan → score → sound → render → qa; also check, stills, ideas,
+                          autopilot (--draft | --auto | --dry-run, --topic, --count), pick <slug> <i>
+  autopilot.js            ideate → write → check [→ voice … render → shotsheet → qa → post.txt], series-aware
+  stages/ideate.js        5 scored candidates, local dedup vs every episode + catalogue-only sets, unique slug
+                          → idea.json + ideas-candidates.json (prompt: prompts/ideate.md)
   catalog.js              the vocabulary (scenes, moods, actions, props, objects, sfx, music) built from studio/library
   stages/write.js         Claude writes episode.json (prompt: prompts/write.md)
   stages/voice.js         ElevenLabs take → voice/vo.raw.mp3 + words.raw.json (SOURCE OF TRUTH);
@@ -19,6 +23,11 @@ pipeline/                 the production line: node pipeline/cli.js run <slug> [
   stages/render.js        frames + mux → <slug>.mp4 (engine: studio/engine/render.js)
   stages/qa.js            sheet, loudness, pacing, glitches, file size, rules → qa.txt (rule errors fail)
   lib/episode.js          schema validation + normalize
+  lib/repair.js           bounded auto-repair (maxRetries 2): only violations + current JSON go back to Claude
+  lib/gate.js             the hard gate before ElevenLabs: schema + rules + 115-145 words; blocked.json
+  lib/costs.js            FREE / PAID per step + usage estimate (CLI --dry-run and /api/stages)
+  lib/missing.js          episodes/missing-assets.json (count + slugs)
+  lib/post.js             post.txt publishing pack
   lib/rules.js            story logic: clock vs time, time continuity, catalogue-only props/objects, title+clock, min shot 0.65 s
   lib/tighten.js          pause trimming + atempo with the word-time map
   lib/align.js            script beats ↔ spoken words
@@ -39,6 +48,9 @@ assets/audio/             optional samples: music/<mood>, sfx/<name> (see its RE
 - **Never spend ElevenLabs or Claude API credits without the user's explicit OK.** No `--revoice`, `--retime`,
   `--replan`. `--from voice --to voice` is free (rebuilds vo.mp3/words.json from the raw take); then go on with
   `--from score`. The plan stage calls Claude when an episode has no plan.json, so skip it for finished episodes.
+- The gate is not optional: never bypass `lib/gate.js` or delete `blocked.json` to get a voice take; fix the
+  script. Tests mock Claude (`AI.ask`) and trap `fetch`: `npm test` must never spend a credit.
+- Autopilot `--auto`/`--draft` calls paid APIs: only with the user's OK. `--dry-run` is free.
 - Never edit `vo.mp3` / `words.json` by hand: change `voice.tempo` / `voice.gaps` / a beat's `pause` in episode.json.
 - `timeline.json` and `build/` are generated: edit episode.json and re-run `--from score`.
 - Determinism: frames are a pure function of t. Use `U.hash`, never `Math.random`.
@@ -49,7 +61,8 @@ assets/audio/             optional samples: music/<mood>, sfx/<name> (see its RE
 ## Checks
 
 ```
-npm test                                         server + tighten + rules tests
+npm test                                         tighten + rules + autopilot (mocked) + server tests
+node pipeline/cli.js autopilot --dry-run --auto  the plan and usage estimate (no API calls)
 node pipeline/cli.js check <slug>                schema + rules
 node pipeline/cli.js run <slug> --from voice --to voice   rebuild the tightened voice (no API calls)
 node pipeline/cli.js run <slug> --from score      timeline, sound, render, qa

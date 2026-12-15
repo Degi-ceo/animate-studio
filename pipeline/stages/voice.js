@@ -7,6 +7,7 @@ const { spawnSync } = require('child_process');
 const E = require('../lib/episode');
 const T = require('../lib/tighten');
 const { alignBeats } = require('../lib/align');
+const G = require('../lib/gate');
 
 const API = 'https://api.elevenlabs.io/v1';
 const DEFAULT_VOICE = process.env.ELEVEN_VOICE_ID || 'UtGFWdNXV0N2DR9uhOQX'; // "Elliot - Young British Narrator"
@@ -68,6 +69,7 @@ async function run(ctx) {
   } else if (fs.existsSync(vo) && !ctx.opts.revoice) {
     ctx.log('voice/vo.raw.mp3 exists: keeping it (pass --revoice for a new take)');
   } else {
+    G.assertReady(ctx, JSON.parse(fs.readFileSync(ctx.file('episode.json'), 'utf8'))); // the hard gate: no credit on a broken script
     const v = ep.voice || {};
     const parts = chunks(ep);
     ctx.log(`ElevenLabs is reading ${parts.length} part(s) with voice ${v.name || v.id || DEFAULT_VOICE} (${v.model || TTS_MODEL})…`);
@@ -82,6 +84,7 @@ async function run(ctx) {
     fs.rmSync(wf, { force: true });
   }
   if (!fs.existsSync(wf) || ctx.opts.retime) {
+    if (!own) G.assertReady(ctx, JSON.parse(fs.readFileSync(ctx.file('episode.json'), 'utf8')));
     ctx.log('transcribing the voiceover for word timings…');
     const words = await stt(vo, ep.language);
     fs.writeFileSync(wf, JSON.stringify(words));

@@ -8,11 +8,14 @@
 const fs = require('fs');
 const path = require('path');
 const E = require('../lib/episode');
-const AI = require('../lib/claude');
 const SL = require('../lib/shotlist');
 const { alignBeats } = require('../lib/align');
 const { catalogue } = require('./write');
 const score = require('./score');
+const G = require('../lib/gate');
+const M = require('../lib/missing');
+const { repairLoop } = require('../lib/repair');
+const { MAX_RETRIES } = require('./write');
 
 const MAX_SHOT = 2.6, MAX_STILL = 2.2;
 
@@ -62,18 +65,18 @@ async function run(ctx) {
   const t = timing(before, words);
   const system = fs.readFileSync(path.join(__dirname, '../prompts/plan.md'), 'utf8').replace('{{CATALOGUE}}', catalogue());
   const base = `The film is ${t.duration} s long.\n\nBEAT TIMES (seconds):\n${t.beats.map((b) => `${b.i}. ${b.start}-${b.end}  ${b.say}`).join('\n')}\n\nEVERY WORD (word@second):\n${t.words}\n\nSTORYBOARD (episode.json):\n${JSON.stringify(before, null, 1)}${ctx.opts.notes ? `\n\nNotes from the producer: ${ctx.opts.notes}` : ''}`;
-  let request = base, plan, errs = [];
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    ctx.log(`Claude is planning every second (attempt ${attempt})…`);
-    const text = await AI.ask({ system, content: request });
-    try { plan = AI.parseJSON(text); errs = problems(before, plan, words); } catch (e) { plan = null; errs = [`the reply is not valid JSON: ${e.message}`]; }
-    if (!errs.length) break;
-    ctx.warn(`${errs.length} problem(s): ${errs.slice(0, 4).join(' | ')}`);
-    request = `${base}\n\nYour previous plan had these problems. Fix all of them and reply with the complete corrected JSON only:\n- ${errs.join('\n- ')}\n\nPrevious plan:\n${text.slice(0, 80000)}`;
-  }
-  // only hard errors (catalogue / narration) block; leftover pacing warnings are accepted with a note
-  const hard = errs.filter((e) => !/^shot \d+ .* lasts|^nothing changes/.test(e));
-  if (!plan || hard.length) throw new Error(`no usable plan after 3 attempts: ${hard.slice(0, 5).join(' | ')}`);
+  const PACING = (e) => /^shot \d+ .* lasts|^nothing changes/.test(e);
+  const beatTimes = `BEAT TIMES (seconds):\n${t.beats.map((b) => `${b.i}. ${b.start}-${b.end}`).join('\n')}`;
+  const r = await repairLoop({
+    system, request: base, check: (p) => problems(before, p, words), maxRetries: MAX_RETRIES, extra: beatTimes,
+    label: 'Claude is planning every second', log: ctx.log, warn: ctx.warn,
+  });
+  const plan = r.json, errs = r.errors;
+  if (plan && Array.isArray(plan.missing_assets)) M.record(ctx.root, ctx.slug, plan.missing_assets);
+  // only hard errors (catalogue / narration / rules) block; leftover pacing warnings are accepted with a note
+  const hard = errs.filter((e) => !PACING(e));
+  if (!plan || hard.length) throw G.block(ctx, 'plan', hard.length ? hard : errs, r.attempts);
+  G.clear(ctx);
   if (errs.length) ctx.warn(`accepted with ${errs.length} pacing warning(s); see shotlist.md`);
   fs.copyFileSync(ctx.file('episode.json'), ctx.file('episode.before-plan.json'));
   // the voice is already cut with the writer's pauses: keep them; collect what the planner wished it could draw
