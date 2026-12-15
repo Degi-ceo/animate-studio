@@ -15,7 +15,7 @@
       const k = ease.outBack(clamp((t - sh.at - 0.1) / 0.3));
       const A = [1240, 2200], Hd = [lerp(1240, 700, k), lerp(2200, 1250, k)];
       G.limb(ctx, T.bez(A, [980, 1900], Hd, 10), { color: palFor(HERO).hoodie, lw: 120, outline: 8, seed: 1420 });
-      ctx.save(); ctx.translate(Hd[0], Hd[1]); ctx.scale(1.8, 1.8); ctx.translate(-Hd[0], -Hd[1]); PROPS.remote(ctx, Hd, -2.4); withPal(HERO, () => T.hand(ctx, Hd[0], Hd[1], -2.4, 'fist', 1421, T.PAL.skin)); ctx.restore();
+      ctx.save(); ctx.translate(Hd[0], Hd[1]); ctx.scale(1.8, 1.8); ctx.translate(-Hd[0], -Hd[1]); withPal(HERO, () => { T.hand(ctx, Hd[0], Hd[1], -2.4, 'hold', 1421, T.PAL.skin); PROPS.remote(ctx, Hd, -2.4); PROPS.remote.grip(ctx, Hd, -2.4, 1, T.PAL.skin); }); // palm behind, fingers over the edges ctx.restore();
       Wd.light(ctx, lightOf(MODE(sh)) || 'evening', { x: 540, y: 760, r: 1500, tv: Wd.tvLight(t) });
     };
   });

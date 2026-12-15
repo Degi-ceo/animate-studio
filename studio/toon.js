@@ -194,8 +194,13 @@
     const ang = Math.atan2(Hd[1] - p9[1], Hd[0] - p9[0]);
     // cuff
     ctx.save(); ctx.translate(lerp(p9[0], Hd[0], 0.4), lerp(p9[1], Hd[1], 0.4)); ctx.rotate(ang); G.rrect(ctx, -10, -25, 20, 50, 8, o7(P.hoodieD, 66 + sd, { lw: DETAIL })); ctx.restore();
-    if (a.prop) a.prop(ctx, Hd, ang);
-    T.hand(ctx, Hd[0], Hd[1], ang, a.hand || 'open', 80 + sd * 5, P.skin, a.fa, sd);
+    if (a.prop && a.prop.grip) { // a real grip: palm behind the prop, fingertips and thumb over its edges
+      T.hand(ctx, Hd[0], Hd[1], ang, 'hold', 80 + sd * 5, P.skin, a.fa, sd);
+      a.prop(ctx, Hd, ang); a.prop.grip(ctx, Hd, ang, sd, P.skin);
+    } else {
+      if (a.prop) a.prop(ctx, Hd, ang);
+      T.hand(ctx, Hd[0], Hd[1], ang, a.hand || 'open', 80 + sd * 5, P.skin, a.fa, sd);
+    }
     if (a.propFront) a.propFront(ctx, Hd, ang);
   }
 
