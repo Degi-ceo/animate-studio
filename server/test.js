@@ -114,8 +114,13 @@ const S = require('./state');
   for (let i = 0; i < 120 && (j.status === 'queued' || j.status === 'running'); i++) { await new Promise((res) => setTimeout(res, 1000)); [, j] = await json(`/api/jobs`).then(([c, l]) => [c, l.find((x) => x.id === job.id)]); }
   assert(j.status === 'paused' || j.status === 'done', `job ended ${j.status}: ${j.error || ''}`);
   const [, d] = await json(`/api/episodes/${ep.slug}`);
-  assert(d.paused && d.paused.stage === 'qa');
-  ok(`job through the queue: qa → ${d.paused.kind}${d.paused.reasons.length ? ` (${d.paused.reasons.join('; ')})` : ''}`);
+  assert(!d.paused || d.paused.stage === 'qa');
+  assert(!(d.paused && d.paused.reasons.some((r) => /length:/.test(r))), 'the length warning must not stop a run');
+  ok(`job through the queue: qa → ${d.paused ? d.paused.kind : 'done'}${d.paused && d.paused.reasons.length ? ` (${d.paused.reasons.join('; ')})` : ''}`);
+  fs.writeFileSync(path.join(S.dirOf(ep.slug), 'qa.txt'), '⚠ length: 49.5 s, under 61 s\nloudness: -14.0 LUFS\n⚠ 2 glitches\n');
+  const pr = S.problems(ep.slug, 'qa');
+  assert.deepStrictEqual(pr, ['⚠ 2 glitches']);
+  ok('length under 61 s is a WARN only (never a stop); other ⚠ still stop');
   fs.writeFileSync(path.join(S.dirOf(ep.slug), 'qa.txt'), keep);
   fs.writeFileSync(path.join(S.dirOf(ep.slug), 'studio.json'), JSON.stringify(before, null, 2));
 

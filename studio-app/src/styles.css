@@ -136,6 +136,13 @@ button.icon { background: none; color: var(--mute); padding: 4px 8px; }
 .switch { display: flex; gap: 8px; align-items: center; white-space: nowrap; font-weight: 600; }
 .seg { display: inline-flex; background: var(--bg2); border: 1px solid var(--line2); border-radius: 10px; padding: 3px; }
 .seg button { background: none; color: var(--mute); padding: 5px 16px; border-radius: 7px; } .seg button.on { background: var(--card2); color: var(--text); box-shadow: 0 0 0 1px var(--line2); }
+.btn.studio { background: var(--card2); color: var(--text); border-color: var(--line2); padding: 12px 16px; font-size: 14.5px; position: relative; }
+.btn.studio small { color: var(--mute); opacity: 1; }
+.btn.studio.claude { border-color: rgba(245,158,11,.45); } .btn.studio.full { border-color: rgba(239,68,68,.55); }
+.btn.studio:hover:not(:disabled) { filter: none; background: #1e2431; }
+.cost-tag { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; margin-bottom: 4px; }
+.cost-tag.claude { color: var(--paid); background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.35); }
+.cost-tag.full { color: #1d0a00; background: linear-gradient(135deg, var(--paid), var(--paid2)); }
 .cta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
 .draftlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .draftlist button { width: 100%; display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; font-weight: 500; }

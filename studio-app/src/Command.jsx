@@ -62,17 +62,19 @@ function Autopilot({ running }) {
         <div className="seg">{[1, 2, 3].map((n) => <button key={n} className={count === n ? 'on' : ''} onClick={() => setCount(n)}>{n}</button>)}</div>
       </div>
       <div className="cta">
-        <button className="btn free" disabled={running || (!auto && !topic.trim())} onClick={() => open('draft')}>
-          Generate draft (no ElevenLabs)<small>idea → script → gate · Claude only</small>
+        <button className="btn studio claude" disabled={running || (!auto && !topic.trim())} onClick={() => open('draft')}>
+          <span className="cost-tag claude">PAID · Claude only</span>
+          Generate draft (no ElevenLabs)<small>idea → script → gate</small>
         </button>
-        <button className="btn paid" disabled={running || (!auto && !topic.trim())} onClick={() => open('auto')}>
-          Full episode (PAID)<small>+ ElevenLabs voice, render, QA, post.txt</small>
+        <button className="btn studio full" disabled={running || (!auto && !topic.trim())} onClick={() => open('auto')}>
+          <span className="cost-tag full">PAID · Full</span>
+          Full episode<small>+ ElevenLabs voice, render, QA, post.txt</small>
         </button>
       </div>
       {err && <div className="err small">{err}</div>}
       {ask && (
-        <Modal title={ask.mode === 'auto' ? 'Full episode: confirm costs' : 'Draft: confirm Claude calls'} tone={ask.mode === 'auto' ? 'paid' : 'free'} onClose={() => setAsk(null)}
-          actions={<><button className="ghost" onClick={() => setAsk(null)}>Cancel</button><button className={`btn ${ask.mode === 'auto' ? 'paid' : 'free'}`} disabled={sending} onClick={start}>{ask.mode === 'auto' ? 'Yes, run (PAID)' : 'Yes, generate draft'}</button></>}>
+        <Modal title={ask.mode === 'auto' ? 'Full episode: confirm costs' : 'Draft: confirm Claude calls'} tone="paid" onClose={() => setAsk(null)}
+          actions={<><button className="ghost" onClick={() => setAsk(null)}>Cancel</button><button className="btn paid" disabled={sending} onClick={start}>{ask.mode === 'auto' ? 'Yes, run (PAID)' : 'Yes, generate draft (PAID · Claude)'}</button></>}>
           <p>{count} × {ask.mode === 'auto' ? 'full episode' : 'draft'} · topic: <b>{auto || !topic.trim() ? 'Auto-idea' : topic.trim()}</b></p>
           <div className="estimate">
             <div><span className="muted small">Claude</span><b>{ask.estimate.claude.calls.min}–{ask.estimate.claude.calls.max} calls</b></div>
@@ -147,7 +149,7 @@ function Tile({ e, busy }) {
         {err && <div className="err small">{err}</div>}
         <div className="actions">
           <a className="btn ghost small" href={`#/ep/${e.slug}`}>Open</a>
-          <button className="btn paid small" disabled={busy || e.status === 'blocked'} onClick={() => setAsk('voice')} title="voice → plan → render → QA → shotsheet → post">Finish from voice</button>
+          {e.status !== 'ready' && !mp4 && <button className="btn paid small" disabled={busy || e.status === 'blocked'} onClick={() => setAsk('voice')} title="voice → plan → render → QA → shotsheet → post">Finish from voice</button>}
           <button className="btn free small" disabled={busy || !e.voiced} onClick={() => run('score', 'post', false)} title="score → sound → render → QA → shotsheet → post: zero paid calls">Free rerender</button>
           {mp4 && <a className="btn ghost small" href={mp4} download>Download MP4</a>}
         </div>

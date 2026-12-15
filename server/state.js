@@ -87,7 +87,7 @@ function problems(slug, stage) {
   }
   if (stage === 'qa') {
     const qa = fs.existsSync(path.join(dir, 'qa.txt')) ? fs.readFileSync(path.join(dir, 'qa.txt'), 'utf8') : '';
-    for (const l of qa.split('\n')) if (l.includes('⚠') || /✗/.test(l)) out.push(l.trim());
+    for (const l of qa.split('\n')) if ((l.includes('⚠') && !/⚠ length:/.test(l)) || /✗/.test(l)) out.push(l.trim()); // the length warning is a WARN only: it never stops a run
     const m = /loudness: (-?[\d.]+) LUFS/.exec(qa);
     if (m && Math.abs(+m[1] + 14) > 1.5) out.push(`loudness ${m[1]} LUFS is far from -14`);
   }
