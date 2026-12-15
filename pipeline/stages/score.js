@@ -47,6 +47,12 @@ function build(ep, words, { fps = 30 } = {}) {
   });
   // close the shots, then derive overlays and their sounds
   shots.forEach((sh, i) => { sh.end = i + 1 < shots.length ? shots[i + 1].at : DURATION; });
+  // the flop's alarm clock tells the time last shown on screen (2:00 AM → "2:00"), never a fixed 6:05
+  let shown = null;
+  shots.forEach((sh) => {
+    if (sh.scene === 'flop' && !sh.bedClock && shown) sh.bedClock = shown;
+    const c = sh.bedClock || sh.clock; if (c) shown = String(c).replace(/\s*(AM|PM)$/i, '');
+  });
   shots.forEach((sh, i) => {
     // a VHS rewind plays in the gap BEFORE this shot (the flashback starts on the cut)
     if (sh.fx.includes('rewind') && i > 0) { const a = Math.max(shots[i - 1].at + 0.5, sh.at - 0.55); rewind.push([a, sh.at]); sfx.push({ t: a, name: 'rewind', dur: sh.at - a }); }

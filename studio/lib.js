@@ -326,7 +326,16 @@
   const UNDER = FXL.filter((e) => e.manifest.layer === 'under' && FX[e.name]).map((e) => e.name);
   const OVER = FXL.filter((e) => e.manifest.layer === 'over' && FX[e.name]).map((e) => e.name);
   function underFX(ctx, t, sh) { const f = FACE[sh.scene] || [540, 900]; for (const n of UNDER) if (sh.fx.includes(n)) FX[n](ctx, t, sh, f, t - sh.at); }
-  function overFX(ctx, t, sh) { const f = FACE[sh.scene] || [540, 900]; for (const n of OVER) if (sh.fx.includes(n)) FX[n](ctx, t, sh, f, t - sh.at); }
+  // effects over a head (! ? vein zzz…) go on the head of whoever feels it: a set with two characters
+  // lists one anchor per character (anchors.fx) and the shot picks one with fxOn (default: who speaks)
+  function fxFace(sh) {
+    const fx = ((SETM[sh.scene] || {}).anchors || {}).fx;
+    if (!fx) return FACE[sh.scene] || [540, 900];
+    const who = sh.fxOn || (sh.speaker === 'other' ? 'other' : 'hero');
+    const key = (sh.interaction === 'hug' && fx[who + 'Hug']) ? who + 'Hug' : who;
+    return fx[key] || fx.hero;
+  }
+  function overFX(ctx, t, sh) { const f = fxFace(sh); for (const n of OVER) if (sh.fx.includes(n)) FX[n](ctx, t, sh, f, t - sh.at); }
 
   // ---------- assemble the shot list ----------
   const drawShot = (sh) => (ctx, t) => {

@@ -51,7 +51,7 @@ Reply with ONE JSON object and nothing else, in exactly this shape (fields marke
 SHOT = { "scene", "time"?, "mood"?, "action"?, "motion"?, "cam"?, "camMove"?, "in"?, "fx"?: [...], "cat"?, "prop"?, "timeJump"?: true, "blanket"?: true, "snacks"?: 0-5,
   "stamp"?: { "text": "WORD", "at"?: "<word of this beat>", "hit"?: true, "y"?: 400-1300 },
   "screen"?: { "state": "<tv state>", "texts"?: { ...tv texts for this shot }, "episode"?: 1 },
-  "card"?: { "big": "TEXT", "sub"?: "text", "bg"?: "<bg>" }, "with"?: { "who": "<extra name or self>", "mood"?: "<mood>", "label"?: "TAG ABOVE HEAD" }, "interaction"?: "talk|argue|handshake|hug", "speaker"?: "hero|other",
+  "card"?: { "big": "TEXT", "sub"?: "text", "bg"?: "<bg>" }, "with"?: { "who": "<extra name or self>", "mood"?: "<mood>", "label"?: "TAG ABOVE HEAD" }, "interaction"?: "talk|argue|handshake|hug", "speaker"?: "hero|other", "fxOn"?: "hero|other" (whose head gets ! ? vein; default: who speaks),
   "bg"?: "<bg colour or room>", "object"?: "snack|clock|phone|mug|bottle", "objectLabel"?: "TEXT", "note"?: ["3", "short", "lines"], "bedClock"?: "6:00",
   "clock"?: "2:00 AM", "title"?: "TITLE", "hud"?: { "LABEL": "value" }, "phone"?: { "app": "Alarm", "big": "7:00", "title"?: "...", "sub"?: "...", "button"?: "...", "color"?: "#hex" },
   "lipsync"?: false }
