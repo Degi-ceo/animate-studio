@@ -48,7 +48,7 @@
       rant: (o, lt) => ({ armL: pt(-200 + Math.sin(lt * 18) * 30, -300 + Math.cos(lt * 18) * 40, 'open', { noSmear: true }), armR: pt(150, -260 + Math.sin(lt * 11) * 30, 'point', { fa: -PI / 2 - 0.4, noSmear: true }) }),
       arms_crossed: () => ({ crossed: true, brows: 'angry' }),
       thinking: () => ({ armL: pt(-60, -90, 'fist'), armR: pt(40, -215, 'fist', { bend: 0.5 }), look: [0.6, -0.6] }),
-      phone: () => ({ armR: pt(40, -150, 'hold', { prop: phoneProp(), noSmear: true }), armL: pt(-50, -130), look: [0, 0.8] }),
+      phone: () => ({ armR: pt(40, -84, 'hold', { prop: phoneProp(), noSmear: true }), armL: pt(-50, -130), look: [0, 0.8] }),
       eat: (o, lt) => { const c = (lt * 1.6) % 1, m = c < 0.5 ? ease.inOutQuad(c / 0.5) : 1 - ease.inOutQuad((c - 0.5) / 0.5); return { mouth: m > 0.8 ? 'o' : 'chew', lipsync: false, armR: pt(lerp(150, 40, m), lerp(-20, -250, m), 'fist', { propFront: m > 0.3 ? chip : null, bend: 0.4, noSmear: true }), armL: pt(-120, -40, 'hold', { prop: bag }) }; },
       drink: (o, lt) => { const m = clamp(Math.sin(lt * 2) * 1.2); return { armR: pt(lerp(120, 30, m), lerp(-60, -240, m), 'hold', { propFront: mug, noSmear: true }), armL: pt(-110, -10) }; },
       mash: (o, lt) => { const j = Math.sin(lt * 60) * 12; return { armsFront: true, lean: 0.06, look: [0, 0.4], armR: pt(40, -110 + j, 'fist', { noSmear: true, prop: remote }), armL: pt(-40, -100 - j, 'thumb', { noSmear: true }) }; },
