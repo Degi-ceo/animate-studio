@@ -30,11 +30,10 @@ Music is stored as MP3 192 kbps, sound effects as 16-bit WAV. The mix makes them
 | `crunch.wav` | [7 Eating Crunches](https://opengameart.org/content/7-eating-crunches) | StarNinjas | `crunch.1.ogg` (in `crunch_-_tito.zip`) | |
 | `ding.wav` | [Pleasing Bell Sound Effect](https://opengameart.org/content/pleasing-bell-sound-effect) | Spring Spring | `pleasing-bell.wav` | |
 | `chirps.wav` | [Bird chirping sounds](https://opengameart.org/content/bird-chirping-sounds) | syncopika | `birdchirping071414.wav` | 0.4 s fade-out |
-| `cricket.wav` | [Crickets ambient noise (loopable)](https://opengameart.org/content/crickets-ambient-noise-loopable) | Wolfgang_ | `crickets_1.mp3` | first 4 s, 0.4 s fade-out |
 
 ## Still synthesized (no good CC0 match yet)
 
 `alarm` (only sci-fi warning beeps and sirens were found, not a bedside alarm clock), `scratch` (no CC0 record
-scratch), and `boing`, `tick`, `stab`, `timpani`, `zap`, `hum`, `rewind`, `fanfare`, `sigh`, `heartbeat`, `glass`.
+scratch), `cricket` (the CC0 crickets recording sounded like loud hiss under the voice once normalized), and `boing`, `tick`, `stab`, `timpani`, `zap`, `hum`, `rewind`, `fanfare`, `sigh`, `heartbeat`, `glass`.
 
 FreePD.com, a common public-domain music source, has been taken offline, so it is not used.

@@ -54,5 +54,4 @@ d=$(unpack "$(get UI_SFX_Set.zip)");   prep "$d/click3.wav"                "$OUT
 d=$(unpack "$(get crunch_-_tito.zip)"); prep "$d/crunch.1.ogg"             "$OUT/sfx/crunch.wav" 2
 prep "$(get pleasing-bell.wav)"                                            "$OUT/sfx/ding.wav"   2
 prep "$(get birdchirping071414.wav)"   "$OUT/sfx/chirps.wav"  6 "afade=t=out:st=2.6:d=0.4"
-prep "$(get crickets_1.mp3)"           "$OUT/sfx/cricket.wav" 4 "afade=t=out:st=3.6:d=0.4"
 echo "done: sources and licences in assets/audio/SOURCES.md"
