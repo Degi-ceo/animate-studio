@@ -39,9 +39,11 @@
         G.line(ctx, [[X0, 1560], [X0 + XW, 1560]], { lw: 4, seed: 1731, stroke: 'rgba(40,20,10,0.35)' });
       }
       if (MODE(sh) !== 'day' && room === 'bedroom') Wd.light(ctx, 'late', { x: 560, y: 1300, r: 900 });
-      const t0 = sh.at, hit = t0 + 0.38;
-      const y = kf(t, [[t0, 900], [hit, 1530, ease.inQuad]]), sq = t > hit ? 1 - 0.3 * Math.exp(-(t - hit) * 8) : 1.12;
-      ctx.save(); ctx.translate(560, y); ctx.scale(2 - sq, sq);
+      // a short pop-in drop (90 px above the surface): the object is on screen from the first frame, never through the HUD
+      const t0 = sh.at, hit = t0 + 0.22;
+      const y = kf(t, [[t0, 1440], [hit, 1530, ease.inQuad]]), sq = t > hit ? 1 - 0.3 * Math.exp(-(t - hit) * 8) : 1.12;
+      const grow = 0.6 + 0.4 * ease.outBack(clamp((t - t0) / 0.22));
+      ctx.save(); ctx.translate(560, y); ctx.scale((2 - sq) * grow, sq * grow);
       const obj = sh.object || 'snack';
       if (obj === 'clock') { // a digital alarm clock showing the time of the story, ringing as it lands
         const ring = t > hit ? Math.sin(t * 60) * 0.06 : 0, on = Math.floor((t - t0) * 2.5) % 2 === 0;

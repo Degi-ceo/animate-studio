@@ -9,7 +9,8 @@
   }, (E) => {
     const { U, G, T, Wd, UI, S, EP, W, H, X0, XW, PI, INK, clamp, lerp, ease, kf, pop, spring, sstep, pt, guy, heroPose, withPal, palFor, HERO, MODE, skyOf, lightOf, HIP, sofaRoom, bedroomBase, burstBG, branchSky, BG, CAT, MOODS, PROPS, standBase, label, fitText, blink, talk, vis, talkEnv } = E;
     return (ctx, t, sh) => {
-      branchSky(ctx, t, skyOf(MODE(sh)));
+      // close-up: the skyline sits lower, so no building block shows under the bird and the captions
+      branchSky(ctx, t, skyOf(MODE(sh)), { low: sh.cam === 'close' });
       const B = [['#5AA0E0', 260, 0], ['#E05A6A', 540, 0.12], ['#F2C230', 820, 0.24]];
       if (sh.cam === 'close') { T.bird(ctx, { x: 520, y: 900, s: 5, color: '#E05A6A', sing: Math.max(0, Math.sin(t * 16)), seed: 9 }); T.notes(ctx, 820, 700, t, 1, 5); return; }
       B.forEach(([c, x, d], i) => {

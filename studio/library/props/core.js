@@ -11,8 +11,26 @@
     chip: { describe: 'one crisp', hidden: true },
   }, (E) => {
     const { G, PI, INK } = E;
+    // grip: a prop the hand really holds is drawn OVER the palm, then the fingertips and the thumb curl over its
+    // front edges (fingers on the outer edge, thumb on the inner one), so the hand never shows through it
+    const tip = (ctx, x, y, w, h, skin, seed) => G.rrect(ctx, x - w / 2, y - h / 2, w, h, Math.min(w, h) / 2, { fill: skin, lw: 5, seed, stroke: INK });
     const remote = (ctx, Hd, ang) => { ctx.save(); ctx.translate(Hd[0], Hd[1]); ctx.rotate((ang || 0) + PI / 2); G.rrect(ctx, -18, -70, 36, 110, 12, { fill: '#2C2C36', lw: 6, seed: 1200, stroke: INK }); G.ellipse(ctx, 0, -52, 8, 8, { fill: '#FF3A30', lw: 0, seed: 1201 }); ctx.restore(); };
-    const phoneProp = (glow) => (ctx, Hd) => { ctx.save(); ctx.translate(Hd[0], Hd[1] - 40); G.rrect(ctx, -42, -78, 84, 150, 14, { fill: '#1B1A1F', lw: 6, seed: 1210, stroke: INK }); G.rrect(ctx, -34, -68, 68, 128, 8, { fill: glow || '#9FD4FF', lw: 0, seed: 1211 }); ctx.restore(); };
+    remote.grip = (ctx, Hd, ang, sd, skin) => {
+      ctx.save(); ctx.translate(Hd[0], Hd[1]); ctx.rotate((ang || 0) + PI / 2);
+      for (let k = 0; k < 4; k++) tip(ctx, -sd * 11, -14 + k * 13, 26, 17, skin, 1205 + k); // fingers over the outer edge
+      tip(ctx, sd * 13, -16, 18, 30, skin, 1209); // thumb along the inner edge
+      ctx.restore();
+    };
+    const phoneProp = (glow) => {
+      const f = (ctx, Hd) => { ctx.save(); ctx.translate(Hd[0], Hd[1] - 40); G.rrect(ctx, -42, -78, 84, 150, 14, { fill: '#1B1A1F', lw: 6, seed: 1210, stroke: INK }); G.rrect(ctx, -34, -68, 68, 128, 8, { fill: glow || '#9FD4FF', lw: 0, seed: 1211 }); ctx.restore(); };
+      f.grip = (ctx, Hd, ang, sd, skin) => {
+        ctx.save(); ctx.translate(Hd[0], Hd[1] - 40);
+        for (let k = 0; k < 3; k++) tip(ctx, sd * 42, 22 + k * 17, 22, 15, skin, 1212 + k); // fingers round the outer edge
+        tip(ctx, -sd * 40, 34, 18, 32, skin, 1216); // thumb on the inner edge
+        ctx.restore();
+      };
+      return f;
+    };
     const chip = (ctx, Hd) => G.ellipse(ctx, Hd[0] + 4, Hd[1] - 30, 20, 15, { fill: '#F2C14E', lw: 5, seed: 1220, stroke: INK });
     const mug = (ctx, Hd) => { ctx.save(); ctx.translate(Hd[0], Hd[1] - 30); G.rrect(ctx, -34, -44, 68, 80, 12, { fill: '#F3EDE2', lw: 6, seed: 1230, stroke: INK }); G.ellipse(ctx, 40, -4, 16, 22, { fill: null, lw: 7, seed: 1231, stroke: INK }); ctx.restore(); };
     const bag = (ctx, Hd) => G.poly(ctx, [[Hd[0] - 50, Hd[1] + 40], [Hd[0] - 40, Hd[1] - 80], [Hd[0] + 40, Hd[1] - 84], [Hd[0] + 50, Hd[1] + 40]], { fill: '#E6402E', lw: 6, seed: 1360, stroke: INK, step: 14 });

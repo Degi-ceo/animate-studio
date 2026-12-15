@@ -13,7 +13,10 @@
       const mode = MODE(sh);
       Wd.livingBack(ctx, t, { tvY: 480, tvW: 860 });
       Wd.sofaBack(ctx, 1480);
-      if (sh.blanket) G.poly(ctx, [[260, 1920], [300, 1380], [420, 1180], [540, 1150], [660, 1180], [780, 1380], [820, 1920]], { fill: '#4C72B6', lw: 7, seed: 1350, stroke: INK, step: 20 });
+      if (sh.blanket) { // wrapped in the blanket like a hood: a round head on top of the shoulders
+        G.poly(ctx, [[250, 1920], [270, 1480], [330, 1360], [400, 1300], [420, 1230], [450, 1160], [495, 1122], [540, 1112], [585, 1122], [630, 1160], [660, 1230], [680, 1300], [750, 1360], [810, 1480], [830, 1920]], { fill: '#4C72B6', lw: 7, seed: 1350, stroke: INK, step: 20 });
+        G.line(ctx, [[440, 1305], [500, 1330], [580, 1330], [640, 1305]], { lw: 5, seed: 1351, stroke: 'rgba(20,30,70,0.5)' }); // the hood's fold at the neck
+      }
       else withPal(HERO, () => T.guyBack(ctx, { x: 540, y: 1480, s: 1.35, tilt: ['shocked', 'panic', 'sad'].includes(sh.mood) ? 0.1 * clamp((t - sh.at) / 0.4) : 0 }));
       Wd.light(ctx, mode === 'day' ? 'evening' : mode, { x: 540, y: 760, r: 1400, tv: Wd.tvLight(t) });
     };

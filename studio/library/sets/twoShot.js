@@ -24,7 +24,7 @@
         const p = Object.assign({ x: 540 + sd * SEP, y: Y, s: SC, pose: 'stand', lid: blink(u, 4 + sd), look: [-sd * 0.6, 0], tilt: sd * 0.05, turn: -sd }, m); // 3/4: they face each other
         const near = sd < 0 ? 'armR' : 'armL', far = sd < 0 ? 'armL' : 'armR';
         if (inter === 'handshake') { p[near] = pt(-sd * (SEP / SC - 14), (MEET + pump - Y) / SC + 175, 'fist', { bend: 0.25, noSmear: true }); p[far] = pt(sd * 110, -30); }
-        else if (inter === 'argue') { p[near] = pt(-sd * (150 + Math.sin(lt * 20 + sd) * 16), -250, 'point', { fa: sd < 0 ? -0.2 : PI + 0.2, noSmear: true }); p[far] = pt(sd * 150, -240 + Math.sin(lt * 16) * 30, 'fist', { noSmear: true }); }
+        else if (inter === 'argue') { p[near] = pt(-sd * (105 + Math.sin(lt * 20 + sd) * 14), -270, /* kept near his own body: the two hands never meet in the middle */ 'point', { fa: sd < 0 ? -0.2 : PI + 0.2, noSmear: true }); p[far] = pt(sd * 150, -240 + Math.sin(lt * 16) * 30, 'fist', { noSmear: true }); }
         else if (inter === 'hug') { p.x = 540 + sd * 130; p[near] = pt(-sd * 170, -170, 'open', { noSmear: true }); p[far] = pt(sd * 110, -30); }
         else { p[near] = pt(-sd * 110, -30); p[far] = pt(sd * 110, -30); }
         const speaking = isHero ? sh.speaker !== 'other' : sh.speaker === 'other';
