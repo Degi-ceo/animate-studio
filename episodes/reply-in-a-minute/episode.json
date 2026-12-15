@@ -1,0 +1,595 @@
+{
+  "title": "Reply In A Minute",
+  "premise": "He reads a friend's message, decides to reply 'in a minute', and the minute stretches into weeks of guilt.",
+  "cast": {
+    "extras": {
+      "Sam": {
+        "hoodie": "#3FA7D6",
+        "hair": "#1E1A18",
+        "skin": "#C68E65",
+        "pants": "#2E3440"
+      }
+    },
+    "hero": {
+      "hoodie": "#E9A92B",
+      "hair": "#5A3A24",
+      "skin": "#F2C4A0",
+      "pants": "#5D6470"
+    }
+  },
+  "hud": [
+    {
+      "label": "DAYS SINCE TEXT",
+      "value": "!19",
+      "color": "#FF3A30"
+    },
+    {
+      "label": "GUILT",
+      "value": "!95%",
+      "color": "#2FBF71"
+    }
+  ],
+  "punch": [
+    "minute",
+    "nineteen",
+    "still",
+    "instantly",
+    "knows",
+    "energy",
+    "rude",
+    "weird",
+    "apology",
+    "joke",
+    "excuse",
+    "thriving",
+    "moved",
+    "perfect",
+    "art",
+    "proud",
+    "never",
+    "beautiful",
+    "draft",
+    "unsent",
+    "right"
+  ],
+  "beats": [
+    {
+      "say": "Nineteen days ago, I said,",
+      "music": "bouncy",
+      "shot": {
+        "scene": "bed",
+        "time": "late",
+        "mood": "dead",
+        "action": "phone",
+        "cam": "face",
+        "camMove": "pull",
+        "hud": {
+          "DAYS SINCE TEXT": "!19",
+          "GUILT": "!95%"
+        }
+      }
+    },
+    {
+      "say": "\"I'll reply in a minute.\"",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "smug",
+        "action": "point_up",
+        "prop": "phone",
+        "cam": "face",
+        "in": "whip",
+        "cat": "watching",
+        "title": "I'll reply in a minute",
+        "fx": [
+          "stars"
+        ],
+        "stamp": {
+          "text": "",
+          "at": "minute",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "The minute is still going.",
+      "shot": {
+        "scene": "cat",
+        "time": "evening",
+        "cat": "judging",
+        "cam": "medium"
+      }
+    },
+    {
+      "say": "Seven p.m. Sam texts me.",
+      "sfx": [
+        "ding@Sam"
+      ],
+      "shots": [
+        {
+          "scene": "sofa",
+          "time": "evening",
+          "mood": "neutral",
+          "action": "lean_back",
+          "motion": "none",
+          "cam": "medium",
+          "in": "flash",
+          "cat": "asleep",
+          "clock": "7:00 PM",
+          "fx": [
+            "rewind"
+          ],
+          "hud": {
+            "DAYS SINCE TEXT": "0",
+            "GUILT": "0%"
+          }
+        },
+        {
+          "at": "Sam",
+          "scene": "insert",
+          "time": "evening",
+          "object": "phone",
+          "room": "living",
+          "stamp": {
+            "text": "BZZT",
+            "y": 1150
+          }
+        }
+      ]
+    },
+    {
+      "say": "\"Hey! How have you been?\"",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "happy",
+        "action": "phone",
+        "cam": "face",
+        "phone": {
+          "app": "Messages",
+          "big": "SAM",
+          "sub": "hey!! how have you been?",
+          "button": "REPLY",
+          "color": "#3FA7D6"
+        }
+      }
+    },
+    {
+      "say": "I read it instantly.",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "excited",
+        "action": "phone",
+        "cam": "close",
+        "camMove": "push"
+      }
+    },
+    {
+      "say": "Now Sam knows I read it.",
+      "music": "sneaky",
+      "shot": {
+        "scene": "void",
+        "bg": "red",
+        "mood": "shocked",
+        "action": "hands_head",
+        "cam": "medium",
+        "in": "zoom",
+        "fx": [
+          "exclaim"
+        ],
+        "stamp": {
+          "text": "SEEN",
+          "at": "knows",
+          "hit": true,
+          "y": 500
+        }
+      }
+    },
+    {
+      "say": "Easy question. Needs a good answer.",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "suspicious",
+        "action": "thinking",
+        "cam": "face",
+        "cat": "watching",
+        "fx": [
+          "question"
+        ]
+      }
+    },
+    {
+      "say": "[sighs] Not now. Later. With energy.",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "tired",
+        "action": "lean_back",
+        "cam": "medium",
+        "cat": "watching"
+      }
+    },
+    {
+      "say": "I'll reply in a minute.",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "smug",
+        "action": "point_up",
+        "prop": "phone",
+        "cam": "face",
+        "cat": "judging",
+        "fx": [
+          "blush"
+        ]
+      }
+    },
+    {
+      "say": "Midnight. Too late. Rude, even.",
+      "music": "sleepy",
+      "shot": {
+        "scene": "bed",
+        "time": "late",
+        "mood": "smug",
+        "action": "phone",
+        "cam": "face",
+        "in": "whip",
+        "clock": "Midnight",
+        "bedClock": "12:00",
+        "hud": {
+          "DAYS SINCE TEXT": "0",
+          "GUILT": "5%"
+        }
+      }
+    },
+    {
+      "say": "Day three. Now it's weird.",
+      "music": "tense",
+      "shots": [
+        {
+          "scene": "card",
+          "card": {
+            "big": "DAY 3",
+            "sub": "STILL ON READ",
+            "bg": "purple"
+          },
+          "in": "whip"
+        },
+        {
+          "at": "Now",
+          "scene": "sofa",
+          "time": "day",
+          "timeJump": true,
+          "mood": "nervous",
+          "action": "phone",
+          "cam": "face",
+          "camMove": "handheld",
+          "fx": [
+            "sweat"
+          ],
+          "hud": {
+            "DAYS SINCE TEXT": "3",
+            "GUILT": "30%"
+          }
+        }
+      ]
+    },
+    {
+      "say": "Week one. It needs an apology,",
+      "shot": {
+        "scene": "stand",
+        "time": "evening",
+        "timeJump": true,
+        "mood": "sad",
+        "action": "heart",
+        "cam": "medium",
+        "in": "whip",
+        "hud": {
+          "DAYS SINCE TEXT": "7",
+          "GUILT": "55%"
+        }
+      }
+    },
+    {
+      "say": "a joke, and an excuse.",
+      "shot": {
+        "scene": "void",
+        "bg": "pink",
+        "mood": "nervous",
+        "action": "thinking",
+        "cam": "medium",
+        "fx": [
+          "question"
+        ]
+      }
+    },
+    {
+      "say": "Day twelve. Sam goes online.",
+      "shot": {
+        "scene": "sofa",
+        "time": "day",
+        "timeJump": true,
+        "mood": "shocked",
+        "action": "phone",
+        "cam": "face",
+        "in": "whip",
+        "cat": "watching",
+        "phone": {
+          "app": "Messages",
+          "big": "SAM",
+          "title": "online",
+          "sub": "seen 12 days ago",
+          "color": "#2FBF71"
+        },
+        "hud": {
+          "DAYS SINCE TEXT": "!12",
+          "GUILT": "!80%"
+        }
+      }
+    },
+    {
+      "say": "Sam is fine. Sam is thriving.",
+      "shot": {
+        "scene": "sofa",
+        "time": "day",
+        "mood": "suspicious",
+        "action": "arms_crossed",
+        "cam": "close",
+        "camMove": "push"
+      }
+    },
+    {
+      "say": "[voice cracking] Sam has moved on.",
+      "music": "sad",
+      "shot": {
+        "scene": "void",
+        "bg": "blue",
+        "mood": "crying",
+        "action": "hug_self",
+        "motion": "slump",
+        "cam": "medium",
+        "fx": [
+          "tears"
+        ],
+        "stamp": {
+          "text": "",
+          "at": "moved",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "Day nineteen. Two a.m.",
+      "music": "heroic",
+      "shot": {
+        "scene": "bed",
+        "time": "late",
+        "mood": "tired",
+        "action": "phone",
+        "cam": "medium",
+        "in": "whip",
+        "clock": "2:00 AM",
+        "bedClock": "2:00",
+        "hud": {
+          "DAYS SINCE TEXT": "!19",
+          "GUILT": "!95%"
+        }
+      }
+    },
+    {
+      "say": "I write the perfect reply.",
+      "shot": {
+        "scene": "bed",
+        "time": "late",
+        "mood": "excited",
+        "action": "phone",
+        "cam": "close",
+        "camMove": "push",
+        "fx": [
+          "stars"
+        ]
+      }
+    },
+    {
+      "say": "Three paragraphs. One emoji. Art.",
+      "shot": {
+        "scene": "void",
+        "bg": "yellow",
+        "mood": "proud",
+        "action": "heart",
+        "cam": "medium",
+        "fx": [
+          "rays"
+        ],
+        "stamp": {
+          "text": "ART",
+          "at": "Art",
+          "hit": true,
+          "y": 480
+        }
+      }
+    },
+    {
+      "say": "I fall asleep proud.",
+      "shot": {
+        "scene": "bed",
+        "time": "late",
+        "pose": "lie",
+        "mood": "proud",
+        "cam": "face",
+        "fx": [
+          "zzz"
+        ],
+        "bedClock": "2:47",
+        "lipsync": false
+      }
+    },
+    {
+      "say": "Next day, I see Sam.",
+      "music": "bouncy",
+      "shot": {
+        "scene": "outside",
+        "time": "day",
+        "mood": "happy",
+        "action": "wave",
+        "cam": "medium",
+        "in": "whip"
+      }
+    },
+    {
+      "say": "Sam says, \"You never replied.\"",
+      "shot": {
+        "scene": "twoShot",
+        "with": {
+          "who": "Sam",
+          "mood": "annoyed",
+          "label": "SAM"
+        },
+        "interaction": "talk",
+        "speaker": "other",
+        "mood": "neutral",
+        "bg": "green"
+      }
+    },
+    {
+      "say": "[offended] I did! It was beautiful!",
+      "shot": {
+        "scene": "twoShot",
+        "with": {
+          "who": "Sam",
+          "mood": "suspicious"
+        },
+        "interaction": "argue",
+        "speaker": "hero",
+        "mood": "angry",
+        "bg": "red",
+        "fx": [
+          "exclaim"
+        ]
+      }
+    },
+    {
+      "say": "I scroll up.",
+      "shot": {
+        "scene": "outside",
+        "time": "day",
+        "mood": "smug",
+        "action": "phone",
+        "cam": "face"
+      }
+    },
+    {
+      "say": "It's still a draft.",
+      "pause": true,
+      "music": "silence",
+      "shot": {
+        "scene": "outside",
+        "time": "day",
+        "mood": "shocked",
+        "action": "phone",
+        "cam": "close",
+        "in": "zoom",
+        "fx": [
+          "sweat"
+        ],
+        "phone": {
+          "app": "Messages",
+          "big": "SAM",
+          "title": "DRAFT · NOT SENT",
+          "sub": "3 paragraphs. 1 emoji.",
+          "button": "SEND",
+          "color": "#FF3A30"
+        },
+        "stamp": {
+          "text": "",
+          "at": "draft",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "Nineteen days. Unsent.",
+      "shot": {
+        "scene": "cat",
+        "time": "day",
+        "cat": "facepalm",
+        "cam": "medium",
+        "hud": {
+          "DAYS SINCE TEXT": "!19",
+          "GUILT": "!100%"
+        }
+      }
+    },
+    {
+      "say": "Sam is right there.",
+      "shot": {
+        "scene": "twoShot",
+        "with": {
+          "who": "Sam",
+          "mood": "annoyed",
+          "label": "WAITING"
+        },
+        "interaction": "talk",
+        "speaker": "hero",
+        "mood": "nervous",
+        "bg": "green",
+        "fx": [
+          "tumbleweed"
+        ]
+      }
+    },
+    {
+      "say": "[deadpan] Okay, okay.",
+      "music": "bouncy",
+      "shot": {
+        "scene": "outside",
+        "time": "day",
+        "mood": "nervous",
+        "action": "shrug",
+        "cam": "face",
+        "fx": [
+          "sweat"
+        ]
+      }
+    },
+    {
+      "say": "I'll reply in a minute.",
+      "shot": {
+        "scene": "outside",
+        "time": "day",
+        "mood": "smug",
+        "action": "point_up",
+        "prop": "phone",
+        "cam": "face",
+        "in": "whip",
+        "title": "I'll reply in a minute",
+        "fx": [
+          "blush"
+        ],
+        "hud": {
+          "DAYS SINCE TEXT": "!19",
+          "GUILT": "!100%"
+        }
+      }
+    }
+  ],
+  "missing_assets": [
+    "a group chat full of unread bubbles",
+    "a coffee shop table for meeting a friend"
+  ],
+  "post": {
+    "caption": "the draft has been ready for 19 days, i just haven't 💀",
+    "hashtags": [
+      "#storytime",
+      "#relatable",
+      "#animation",
+      "#leftonread",
+      "#replyinaminute"
+    ]
+  },
+  "slug": "reply-in-a-minute",
+  "format": "9:16",
+  "language": "en"
+}
