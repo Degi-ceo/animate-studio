@@ -15,7 +15,7 @@
       const t0 = sh.at + 0.05, land = t0 + 0.42;
       const p = clamp((t - t0) / (land - t0)), air = t < land;
       const b = spring(t, land, 3, 7), give = t > land ? Math.max(0, b) : 0;
-      Wd.bedroom(ctx, t, skyOf(MODE(sh))); Wd.bedHead(ctx); Wd.pillow(ctx, 300, 1060 + give * 10); Wd.duvet(ctx, 1150 + give * 14); Wd.nightstand(ctx, t, sh.bedClock || '6:05');
+      Wd.bedroom(ctx, t, skyOf(MODE(sh))); Wd.bedHead(ctx); Wd.pillow(ctx, 300, 1060 + give * 10); Wd.duvet(ctx, 1150 + give * 14); Wd.nightstand(ctx, t, sh.bedClock || '2:47');
       const x = lerp(1240, 760, ease.outQuad(p)), y = lerp(960, 1110, p) - Math.sin(p * PI) * 200 - (t > land ? Math.abs(b) * 30 : 0);
       const rot = lerp(-0.45, -PI / 2, ease.inOutQuad(p)) + (t > land ? b * 0.06 : 0);
       const up = air ? 1 : 1 - ease.outCubic(clamp((t - land) / 0.3));

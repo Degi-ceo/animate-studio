@@ -4,7 +4,9 @@
   Lib.define('set', 'twoShot', {
     order: 13,
     describe: 'hero (left) with a second character (right): with.who = a cast extra name or "self"; interaction: talk | argue | handshake | hug. bg: "room" or a burst colour.',
-    anchors: { face: [540, 1290] }, // aimed below the faces: heads high in frame, the shot cut at the waist
+    anchors: { face: [540, 1290], // aimed below the faces: heads high in frame, the shot cut at the waist
+      // head centres for effects over a head: feet at y 1680, scale 1.1, the face 416 units above the feet
+      fx: { hero: [340, 1222], other: [740, 1222], heroHug: [410, 1222], otherHug: [670, 1222] } },
     cam: { zoom: { '*': 1.5, close: 1.75, wide: 1.15 } }, // waist up: the two fill the frame
     tags: ['hero'],
     wideSafe: true,

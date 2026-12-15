@@ -3,7 +3,8 @@ CAPTION: the draft has been ready for 19 days, i just haven't 💀
 HASHTAGS: #storytime #relatable #animation #leftonread #replyinaminute
 DURATION: 49.47 s
 LOUDNESS: -14.1 LUFS, true peak -1.8 dBTP
-QA: PASS
+QA: PASS with warnings
+  ⚠ length: 49.5 s, under 61 s (TikTok rewards count only videos over 1 minute): write 180-205 words
 VIDEO: episodes/reply-in-a-minute/reply-in-a-minute.mp4
 SHOTSHEET: episodes/reply-in-a-minute/shotsheet.jpg
 
