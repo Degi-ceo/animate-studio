@@ -10,7 +10,7 @@
       // 530-1290 · captions ~1340-1460 · below 1500 the platform's own buttons and description
       hud: { y: 225 },
       caption: { y: 1400, size: 88 },
-      title: { x: -50, y: 530, timeY: 400 },
+      title: { x: -50, y: 482, timeY: 368 }, // clear of the hair and of name pills below
       phone: { from: 2600, side: { x: 250, y: 960, h: 660, rot: 0.06 }, center: { x: -20, y: 780, h: 980, rot: -0.04 } },
       stampY: [600, 1220], // stamp centres, in 1080 x 1920 units
       stampScale: 1,

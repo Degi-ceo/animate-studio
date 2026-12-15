@@ -24,7 +24,7 @@
         return r;
       },
       jump: (lt) => { const k = Math.sin(clamp(lt / 0.5) * PI); return { y: -260 * k, sy: 1 + 0.12 * k, sx: 1 - 0.08 * k }; },
-      slump: (lt) => { const k = ease.outCubic(clamp(lt / 0.8)); return { y: 70 * k, sy: 1 - 0.14 * k, lean: 0.12 * k, tilt: 0.2 * k }; },
+      slump: (lt) => { const k = ease.outCubic(clamp(lt / 0.8)); return { y: 70 * k, sy: 1 - 0.14 * k, lean: 0.12 * k, tilt: 0.2 * k, slouch: k }; }, // the hips roll with the torso
       tremble: (lt) => ({ x: Math.sin(lt * 70) * 5 }),
       bounce: (lt) => ({ y: -Math.abs(Math.sin(lt * 7)) * 30, sy: 1 + 0.04 * Math.sin(lt * 14) }),
       stand_up: (lt) => { const st = spring(lt, 0, 2.4, 6); return { sy: 1 + 0.18 * st, sx: 1 - 0.12 * st }; },
