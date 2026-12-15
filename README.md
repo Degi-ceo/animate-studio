@@ -86,7 +86,7 @@ node pipeline/cli.js run <slug> --from voice --to post
 |---|---|---|
 | ideate | PAID (Claude) | 5 kandydatów, ocena: hook 0–2 s, zgodność z katalogiem, eskalacja, pętla/komentarze; lokalnie odrzuca powtórki (tytuł, premise, hook, twist, pętla, ≥ 50% wspólnych słów) i sety spoza katalogu |
 | write | PAID (Claude) | `episode.json`, auto-naprawa maks. 2 razy |
-| check | FREE | schemat + `rules.js` + 115–145 słów: **twarda bramka przed lektorem** |
+| check | FREE | schemat + `rules.js` + 180–205 słów (~1:05): **twarda bramka przed lektorem** |
 | voice | PAID (ElevenLabs) | tylko gdy check przeszedł |
 | plan | PAID (Claude) | auto-naprawa maks. 2 razy |
 | score, sound, render, shotsheet, qa, post | FREE | |

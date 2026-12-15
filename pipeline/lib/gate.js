@@ -5,7 +5,7 @@ const E = require('./episode');
 const R = require('./rules');
 const { GateError } = require('./repair');
 
-const WORDS = { min: 115, max: 145 };
+const WORDS = { min: 180, max: 205 }; // ≈ 63-72 s after tightening (2.86 words/s): just over a minute, aim ~1:05
 
 // every word the engine can draw: catalogue names and the words its scene/action/motion descriptions use
 let VOCAB = null;

@@ -41,13 +41,13 @@ for (const s of ['gym-at-six', 'just-one-episode']) {
 const ctxOf = (slug) => Object.assign(context(slug, {}, ROOT), quiet);
 const read = (...p) => JSON.parse(fs.readFileSync(path.join(ROOT, ...p), 'utf8'));
 
-// fixtures: a valid script (gym-at-six, first 31 beats: 142 words) and broken ones
+// fixtures: a valid script (gym-at-six, all 36 beats + 5 repeated: 192 words) and broken ones
 const GYM = JSON.parse(fs.readFileSync(path.join(REPO, 'episodes/gym-at-six/episode.json'), 'utf8'));
 // gym-at-six is in the history, so a fixture made from it must not repeat it: every word, title, stamp, card,
 // label and note gets a suffix (same length, same rules), a different one per fixture
 function fresh(ep, tag) {
   const e = JSON.parse(JSON.stringify(ep));
-  const w = (t) => String(t).replace(/[A-Za-z]{2,}/g, (x) => x + tag);
+  const w = (t) => (/[A-Za-z]{2,}/.test(String(t)) ? String(t).replace(/[A-Za-z]{2,}/g, (x) => x + tag) : `${t} ${tag}`); // "-$40" too
   for (const b of e.beats) {
     b.say = b.say.replace(/\[[^\]]*\]|[A-Za-z]{2,}/g, (x) => (x[0] === '[' ? x : x + tag));
     for (const s of b.shots || [b.shot]) {
@@ -64,10 +64,11 @@ function fresh(ep, tag) {
   delete e.slug;
   return e;
 }
-const GOOD = fresh(Object.assign({}, GYM, { beats: GYM.beats.slice(0, 31) }), 'q');
-const GOOD2 = fresh(Object.assign({}, GYM, { beats: GYM.beats.slice(0, 31) }), 'k');
-const GOOD4 = fresh(Object.assign({}, GYM, { beats: GYM.beats.slice(0, 31) }), 'j');
-const GOOD3 = fresh(Object.assign({}, GYM, { beats: GYM.beats.slice(0, 31) }), 'z');
+const LONG = GYM.beats.concat(GYM.beats.slice(1, 6));
+const GOOD = fresh(Object.assign({}, GYM, { beats: LONG }), 'q');
+const GOOD2 = fresh(Object.assign({}, GYM, { beats: LONG }), 'k');
+const GOOD4 = fresh(Object.assign({}, GYM, { beats: LONG }), 'j');
+const GOOD3 = fresh(Object.assign({}, GYM, { beats: LONG }), 'z');
 assert.deepStrictEqual(G.script(GOOD), [], 'fixture: the good script passes');
 const SHORT = fresh(Object.assign({}, GYM, { beats: GYM.beats.slice(0, 18) }), 'x');
 const BAD_PROP = JSON.parse(JSON.stringify(SHORT)); BAD_PROP.beats[2].shot.prop = 'dumbbell';
@@ -119,7 +120,7 @@ const cand = (title, premise, hook, twist, loop, sets, s) => ({ title, premise, 
     const ep = await write.run(w);
     assert.strictEqual(asks.length, 2, 'one fix');
     const fix = asks[1].content;
-    assert(/spoken words, must be 115-145/.test(fix), 'word limit in the fix');
+    assert(/spoken words, must be 180-205/.test(fix), 'word limit in the fix');
     assert(/dumbbell/.test(fix), 'unknown prop in the fix');
     assert(/Current JSON:/.test(fix) && !/Write the episode for this idea/.test(fix), 'fix = violations + current JSON only');
     assert.strictEqual(ep.slug, a.slug);
@@ -147,11 +148,11 @@ const cand = (title, premise, hook, twist, loop, sets, s) => ({ title, premise, 
     fs.writeFileSync(g.file('episode.json'), JSON.stringify(GOOD)); // even a good script hand-placed: still blocked
     await assert.rejects(voice.run(g), /GateError|blocked/);
     G.clear(g);
-    fs.writeFileSync(g.file('episode.json'), JSON.stringify(GYM)); // 170 words: over the limit
-    await assert.rejects(voice.run(g), /must be 115-145/);
+    fs.writeFileSync(g.file('episode.json'), JSON.stringify(GYM)); // 170 words: under the limit
+    await assert.rejects(voice.run(g), /must be 180-205/);
     assert(fs.existsSync(g.file('blocked.json')), 'the voice stage writes the report too');
     assert.strictEqual(fetches.length, 0, 'no network request was made');
-    ok('gate: 3 failed attempts → blocked.json; voice refuses (blocked / 170 words) with 0 requests to ElevenLabs');
+    ok('gate: 3 failed attempts → blocked.json; voice refuses (blocked / 170 words, under the minimum) with 0 requests to ElevenLabs');
 
     // ── plan: error → targeted fix → PASS ──
     const p = ctxOf('gym-at-six');
@@ -200,7 +201,7 @@ const cand = (title, premise, hook, twist, loop, sets, s) => ({ title, premise, 
     const r3 = await autopilot.run({ root: ROOT, mode: 'auto', count: 3, dryRun: true, context, runStages: fakeStages, log: (l) => lines.push(l) });
     assert.strictEqual(asks.length, 0);
     assert(r3.plan.steps.find((s) => s.id === 'voice').paid && !r3.plan.steps.find((s) => s.id === 'render').paid);
-    assert(lines.some((l) => /ElevenLabs ≤2850 characters/.test(l)), lines.join('\n'));
+    assert(lines.some((l) => /ElevenLabs ≤4050 characters/.test(l)), lines.join('\n'));
     ok('--dry-run: steps FREE/PAID + estimate, 0 calls');
 
     // ── select another candidate (before any voice) ──
@@ -243,14 +244,14 @@ const cand = (title, premise, hook, twist, loop, sets, s) => ({ title, premise, 
     const old1 = cand('Just Checking The Fridge', 'He keeps opening the fridge hoping for new food', "I'm not hungry.", 'a note from himself', 'Just checking.', ['kitchen'], 9);
     assert(/hook is a line from "Just one episode": "I'm not hungry\."/.test(D.ideaRepeat(old1, past)), 'an idea whose hook is an old punchline is rejected');
     assert(/title repeats the line "I'm just checking on the fridge\." from "Just one episode"/.test(D.ideaRepeat(Object.assign({}, old1, { hook: 'Visit number six.' }), past)), 'an idea whose title is an old punchline is rejected');
-    const fridge = fresh(Object.assign({}, GYM, { beats: GYM.beats.slice(0, 31) }), 'w');
+    const fridge = fresh(Object.assign({}, GYM, { beats: LONG }), 'w');
     fridge.beats[0].say = "I'm not hungry.";
     delete fridge.beats[3].shots; fridge.beats[3].shot = { scene: 'kitchen', time: 'evening', mood: 'neutral', cam: 'wide', note: ['BUY', 'FOOD'] };
     delete fridge.beats[4].shots; fridge.beats[4].shot = { scene: 'insert', time: 'evening', object: 'snack', objectLabel: 'EMPTY', stamp: { text: 'CRUNCH', y: 1250 } };
     const rep = D.scriptRepeats(fridge, past);
     assert(rep.some((e) => /beats\[0\]\.say "I'm not hungry\." repeats/.test(e)), 'an old line in the middle of the script');
     assert(rep.some((e) => /a note on the fridge/.test(e)) && rep.some((e) => /insert snack "EMPTY"/.test(e)) && rep.some((e) => /insert \+ stamp "CRUNCH"/.test(e)), rep.join('\n'));
-    const lemon = fresh(Object.assign({}, GYM, { beats: GYM.beats.slice(0, 31) }), 'v');
+    const lemon = fresh(Object.assign({}, GYM, { beats: LONG }), 'v');
     lemon.missing_assets = ['lemon (inside the fridge)', 'ketchup bottle'];
     lemon.beats[5].say = 'I ask the lemon for answers.'; lemon.beats[6].say = 'Some ketchup. And vibes.';
     const mt = G.missingTalk(lemon);
