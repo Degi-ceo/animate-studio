@@ -5,6 +5,8 @@ const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const S = require('./state');
+const COSTS = require('../pipeline/lib/costs');
+const { RUN_STAGES } = require('../pipeline/cli');
 
 const CLI = path.join(S.ROOT, 'pipeline', 'cli.js');
 const jobs = [];
@@ -12,7 +14,26 @@ const listeners = new Set();
 let seq = 0, running = null;
 
 const emit = (type, data) => { for (const fn of listeners) fn(type, data); };
-const pub = (j) => ({ id: j.id, kind: j.kind, slug: j.slug, from: j.from, to: j.to, stage: j.stage, status: j.status, progress: j.progress, error: j.error, created: j.created, log: j.log.slice(-400) });
+const pub = (j) => ({ id: j.id, kind: j.kind, slug: j.slug, slugs: j.slugs || [], from: j.from, to: j.to, steps: j.steps || [], done: j.doneSteps || [], episode: j.episode || null, stage: j.stage, status: j.status, progress: j.progress, error: j.error, created: j.created, log: j.log.slice(-400) });
+
+// the steps a job walks through, for the stepper in the UI
+function stepsOf(j) {
+  if (j.kind === 'autopilot') return COSTS.MODES[j.opts.mode === 'auto' ? 'auto' : 'draft'].slice();
+  if (j.kind === 'produce') return RUN_STAGES.slice(RUN_STAGES.indexOf(j.from), RUN_STAGES.indexOf(j.to) + 1);
+  if (j.kind === 'pipeline') return S.STAGES.slice(S.STAGES.indexOf(j.from), S.STAGES.indexOf(j.to) + 1);
+  return [];
+}
+// where a running job is, read from what the CLI prints: "── voice ──", the writer starting, the check passing
+function track(j, t) {
+  const go = (st) => { if (!j.steps || !j.steps.includes(st) || j.stage === st) return; if (j.stage && !j.doneSteps.includes(j.stage)) j.doneSteps.push(j.stage); j.stage = st; j.progress = null; return true; };
+  let m, seen = false;
+  if ((m = /^\[([a-z0-9-]+)\]/.exec(t)) && j.kind === 'autopilot') { j.slugs = j.slugs || []; if (!j.slugs.includes(m[1])) { j.slugs.push(m[1]); seen = true; } }
+  if ((m = /══ episode (\d+)\/(\d+) ══/.exec(t))) { j.episode = { n: +m[1], of: +m[2] }; j.doneSteps = []; j.stage = null; go('ideate'); return true; }
+  if ((m = /^── ([a-z]+) ──$/.exec(t))) return go(m[1]) || seen;
+  if (/Claude is writing the script/.test(t)) return go('write') || seen;
+  if (/✓ check:/.test(t)) { const r = go('check'); if (j.opts && j.opts.mode !== 'auto') j.doneSteps.push('check'); return r || seen; }
+  return seen;
+}
 
 function line(j, text) {
   const t = String(text).replace(/\r/g, '').trimEnd();
@@ -20,7 +41,9 @@ function line(j, text) {
   j.log.push(t); if (j.log.length > 2000) j.log.splice(0, j.log.length - 2000);
   const m = /(\d+)\/(\d+) frames/.exec(t);
   if (m) j.progress = { stage: j.stage, done: +m[1], total: +m[2] };
+  const moved = j.kind !== 'pipeline' && track(j, t);
   emit('log', { id: j.id, slug: j.slug, line: t, progress: j.progress });
+  if (moved) emit('job', pub(j)); // after the line: the snapshot already holds it, so the client never appends it twice
 }
 
 // one CLI invocation; resolves with the exit code
@@ -97,12 +120,24 @@ async function runAutopilot(j) {
   return 'done';
 }
 
+// a stage range in ONE CLI run (as `run <slug> --from a --to b` on the command line): a fresh voice take
+// gets its plan, the shot sheet and post.txt come at the end
+async function runProduce(j) {
+  S.saveSettings(j.slug, { paused: null });
+  const code = await exec(j, ['run', j.slug, '--from', j.from, '--to', j.to, ...(j.opts.draft ? ['--draft'] : [])]);
+  if (j.stage && !j.doneSteps.includes(j.stage) && code === 0) j.doneSteps.push(j.stage);
+  emit('episode', { slug: j.slug });
+  if (code !== 0) throw new Error(j.log.slice(-8).find((l) => l.startsWith('✗')) || `stopped at ${j.stage || j.from} (exit ${code})`);
+  return 'done';
+}
+
 async function pump() {
   if (running) return;
   const j = jobs.find((x) => x.status === 'queued');
   if (!j) return;
   running = j; j.status = 'running'; emit('job', pub(j));
-  try { j.status = await (j.kind === 'ideas' ? runIdeas(j) : j.kind === 'autopilot' ? runAutopilot(j) : runPipeline(j)); }
+  if (j.kind === 'autopilot') j.stage = 'ideate';
+  try { j.status = await (j.kind === 'ideas' ? runIdeas(j) : j.kind === 'autopilot' ? runAutopilot(j) : j.kind === 'produce' ? runProduce(j) : runPipeline(j)); }
   catch (e) { j.status = j.cancelled ? 'cancelled' : 'failed'; j.error = e.message; line(j, `✗ ${e.message}`); }
   j.stage = j.status === 'done' ? null : j.stage;
   running = null;
@@ -111,12 +146,18 @@ async function pump() {
 }
 
 function enqueue({ kind = 'pipeline', slug = null, from = 'write', to = 'qa', opts = {} }) {
+  if (kind === 'produce') {
+    if (!RUN_STAGES.includes(from) || !RUN_STAGES.includes(to) || RUN_STAGES.indexOf(from) > RUN_STAGES.indexOf(to)) throw Object.assign(new Error('bad stage range'), { status: 400 });
+    if (!fs.existsSync(S.dirOf(slug))) throw Object.assign(new Error('no such episode'), { status: 404 });
+    if (jobs.some((x) => x.slug === slug && (x.status === 'queued' || x.status === 'running'))) throw Object.assign(new Error('this episode already has a job in the queue'), { status: 409 });
+  }
   if (kind === 'pipeline') {
     if (!S.STAGES.includes(from) || !S.STAGES.includes(to) || S.STAGES.indexOf(from) > S.STAGES.indexOf(to)) throw Object.assign(new Error('bad stage range'), { status: 400 });
     if (!fs.existsSync(S.dirOf(slug))) throw Object.assign(new Error('no such episode'), { status: 404 });
     if (jobs.some((x) => x.slug === slug && (x.status === 'queued' || x.status === 'running'))) throw Object.assign(new Error('this episode already has a job in the queue'), { status: 409 });
   }
-  const j = { id: ++seq, kind, slug, from, to, opts, status: 'queued', stage: null, progress: null, log: [], created: Date.now() };
+  const j = { id: ++seq, kind, slug, from, to, opts, status: 'queued', stage: null, progress: null, log: [], created: Date.now(), doneSteps: [] };
+  j.steps = stepsOf(j);
   jobs.push(j); if (jobs.length > 200) jobs.splice(0, jobs.length - 200);
   emit('job', pub(j));
   setImmediate(pump);
@@ -131,4 +172,4 @@ function cancel(id) {
   return pub(j);
 }
 
-module.exports = { enqueue, cancel, list: () => jobs.map(pub), get: (id) => { const j = jobs.find((x) => x.id === +id); return j ? pub(j) : null; }, on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };
+module.exports = { track, stepsOf, enqueue, cancel, list: () => jobs.map(pub), get: (id) => { const j = jobs.find((x) => x.id === +id); return j ? pub(j) : null; }, on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };

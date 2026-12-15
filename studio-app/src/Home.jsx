@@ -44,7 +44,7 @@ export default function Home() {
   );
 }
 
-  function NewEpisode({ onMade }) {
+  export function NewEpisode({ onMade }) {
     const [premise, setPremise] = useState(''), [title, setTitle] = useState('');
     const [gates, setGates] = useState({ script: true, voice: false, storyboard: true, publish: true });
     const [format, setFormat] = useState('9:16'), [draft, setDraft] = useState(false), [err, setErr] = useState(null), [sending, setSending] = useState(false);
@@ -73,7 +73,7 @@ export default function Home() {
     );
   }
 
-  function Ideas({ ideas, busy }) {
+  export function Ideas({ ideas, busy }) {
     const [theme, setTheme] = useState('');
     const fresh = (ideas || []).filter((x) => !x.used).slice(-12).reverse();
     return (

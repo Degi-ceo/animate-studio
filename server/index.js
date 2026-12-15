@@ -8,6 +8,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const S = require('./state');
+const COSTS = require('../pipeline/lib/costs');
 const J = require('./jobs');
 
 // keys live in .env next to package.json (gitignored), never in the repo or the browser
@@ -112,15 +113,25 @@ route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/stage$/, (req, m) => {
   require('../pipeline/stages/render').stageStudio(ctx);
   return { ok: true, page: `/ep/${m[1]}/build/index.html` };
 });
+// run a stage range as ONE pipeline run (the cockpit's "finish from the voice", "free rerender"):
+// a range that can call Claude or ElevenLabs needs { paid: true }, which the UI sends only after a confirmation
+route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/produce$/, async (req, m) => {
+  const b = await body(req), from = String(b.from || 'score'), to = String(b.to || 'post');
+  const { RUN_STAGES } = require('../pipeline/cli');
+  const range = RUN_STAGES.slice(RUN_STAGES.indexOf(from), RUN_STAGES.indexOf(to) + 1);
+  const paid = range.filter((st) => COSTS.describe(st).paid);
+  if (RUN_STAGES.indexOf(from) >= 0 && paid.length && b.paid !== true) throw Object.assign(new Error(`${paid.join(' + ')} can call paid APIs: confirm first (paid: true)`), { status: 402, paid });
+  return J.enqueue({ kind: 'produce', slug: m[1], from, to, opts: { draft: !!b.draft } });
+});
 route('GET', /^\/api\/ideas$/, () => S.readJSON(path.join(S.ROOT, 'ideas.json'), []));
 route('POST', /^\/api\/ideas$/, async (req) => { const b = await body(req); return J.enqueue({ kind: 'ideas', opts: { n: Math.min(20, +b.n || 10), theme: b.theme ? String(b.theme).slice(0, 300) : '' } }); });
 // autopilot: start a series, see its plan and cost first, pick another candidate idea, missing assets
-const COSTS = require('../pipeline/lib/costs');
 route('POST', /^\/api\/autopilot$/, async (req) => {
   const b = await body(req);
   const mode = b.mode === 'auto' ? 'auto' : b.mode === 'draft' || b.mode == null ? 'draft' : null;
   if (!mode) throw Object.assign(new Error('mode: draft or auto'), { status: 400 });
   const count = Math.max(1, Math.min(10, +b.count || 1));
+  if (b.confirm !== true) throw Object.assign(new Error(`autopilot ${mode} calls paid APIs: confirm first (confirm: true)`), { status: 402, plan: COSTS.plan(mode, count) });
   return Object.assign(J.enqueue({ kind: 'autopilot', opts: { mode, count, topic: b.topic ? String(b.topic).slice(0, 300) : '' } }), { plan: COSTS.plan(mode, count) });
 });
 route('GET', /^\/api\/autopilot\/plan$/, (req) => { const q = new URL(req.url, 'http://x').searchParams; return COSTS.plan(q.get('mode') === 'auto' ? 'auto' : 'draft', Math.max(1, Math.min(10, +q.get('count') || 1))); });
@@ -168,6 +179,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (url === '/api/events') return events(req, res);
     if (url.startsWith('/lib-preview/')) return serveFile(req, res, PREVIEW, url.slice('/lib-preview/'.length));
+    { const m = /^\/api\/episodes\/([a-z0-9-]+)\/thumb\.jpg$/.exec(url); if (m) { const f = S.thumb(m[1]); if (!f) return send(res, 404, { error: 'no shot sheet or film yet' }); return serveFile(req, res, path.dirname(f), 'thumb.jpg'); } }
     if (url.startsWith('/ep/')) { const [, , slug, ...rest] = url.split('/'); return serveFile(req, res, S.dirOf(slug), rest.join('/')); }
     if (url.startsWith('/api/')) {
       for (const r of routes) { const m = r.method === req.method && r.re.exec(url); if (m) return send(res, 200, await r.fn(req, m)); }
