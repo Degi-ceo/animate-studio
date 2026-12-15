@@ -87,6 +87,11 @@
       finger(fa, shape === 'one' ? 50 : 54, 12, ox, oy); // index finger, at the thumb-side edge
       finger(fa + s * 1.25, 26, 11, tx * 0.6, ty * 0.6); // thumb tucked alongside
     }
+    if (shape === 'flat') { // fingers together and straight like a mitten, the thumb alongside
+      const [tx, ty] = off(fa, 16); finger(fa + s * 0.55, 30, 11, tx * 0.5, ty * 0.5);
+      ctx.save(); ctx.rotate(fa); G.rrect(ctx, -8, -18, 76, 36, 17, o7(skin, seed + 7, { lw: 6 }));
+      for (let k = 1; k < 3; k++) G.line(ctx, [[36, -18 + k * 12], [64, -18 + k * 12]], { lw: 3, color: INK, seed: seed + 11 + k, amp: 0.2 }); ctx.restore();
+    }
     if (shape === 'thumb') { const [tx, ty] = off(ang, 8); finger(-Math.PI / 2, 40, 14, tx, ty - 6); }
     if (shape === 'open' || shape === 'wave') for (let k = -1.5; k <= 1.5; k++) finger(ang + k * 0.38, 44, 11);
     if (shape === 'open' || shape === 'wave') finger(ang + 1.35, 34, 11);
@@ -116,7 +121,8 @@
     // standing weight shift: the hips drift over one foot and back, the free knee softens (a ~3 s cycle)
     const ws = pose === 'stand' && !o.still ? Math.sin((G.t + (o.phase || 0)) * 2.1) : 0;
     o = Object.assign({}, o, { ws });
-    if (!o.legsOff && !o.blanket) legs(ctx, o, pose);
+    const sl = o.slouch || 0; // 0..1: the hips roll with the torso instead of staying bolt upright
+    if (!o.legsOff && !o.blanket) { ctx.save(); if (sl) { ctx.rotate((o.lean || 0) * 0.5 * sl); ctx.translate(0, 10 * sl); } legs(ctx, sl ? Object.assign({}, o, { knees: [(o.knees || [0, 0])[0] + 0.25 * sl, (o.knees || [0, 0])[1] + 0.25 * sl] }) : o, pose); ctx.restore(); }
     if (ws) ctx.translate(ws * 4, 0);
     if (o.blanket && !o.legsOff) for (const sd of [-1, 1]) G.ellipse(ctx, sd * 52, 182, 40, 20, o7(P.sock, 47 + sd));
     ctx.save();
@@ -142,27 +148,36 @@
     ctx.restore();
   };
 
+  // a foot: a trainer over the sock, or (o.shoesOff) just the sock, toes rounded
+  function footAt(ctx, F, sd, o) {
+    if (o.shoesOff) { G.ellipse(ctx, F[0] + sd * 8, F[1] - 6, 38, 26, o7(P.sock, 44 + sd)); G.line(ctx, [[F[0] - 20 + sd * 8, F[1] - 22], [F[0] + 24 + sd * 8, F[1] - 22]], { lw: 3.5, color: 'rgba(0,0,0,0.25)', seed: 47 + sd, amp: 0.3 }); return; }
+    G.rrect(ctx, F[0] - 22, F[1] - 34, 44, 28, 10, o7(P.sock, 44 + sd, { lw: DETAIL }));
+    G.ellipse(ctx, F[0] + sd * 8, F[1] + 2, 40, 22, o7(P.shoe, 46 + sd));
+    G.line(ctx, [[F[0] - 26 + sd * 8, F[1] + 10], [F[0] + 34 + sd * 8, F[1] + 10]], { lw: 4, color: P.shoeD, seed: 47 + sd, amp: 0.3 });
+  }
+
   function legs(ctx, o, pose) {
     if (pose === 'sit') {
       const kn = o.knees || [0, 0];
       for (const sd of [-1, 1]) {
         const lift = sd < 0 ? kn[0] : kn[1];
-        const K = [sd * 54, 38 - lift * 30];
-        const F = (o.feet && o.feet[sd < 0 ? 'l' : 'r']) || [sd * 64, (o.footY || 150) - lift * 40];
-        tube(ctx, bez(K, [K[0] + sd * 8, (K[1] + F[1]) / 2], [F[0], F[1] - 18], 8), 54, 40, P.jog, 40 + sd);
-        G.rrect(ctx, F[0] - 22, F[1] - 34, 44, 28, 10, o7(P.sock, 44 + sd, { lw: DETAIL }));
-        G.ellipse(ctx, F[0] + sd * 8, F[1] + 2, 40, 22, o7(P.shoe, 46 + sd));
-        G.line(ctx, [[F[0] - 26 + sd * 8, F[1] + 10], [F[0] + 34 + sd * 8, F[1] + 10]], { lw: 4, color: P.shoeD, seed: 47 + sd, amp: 0.3 });
+        const K = [sd * 62, 42 - lift * 30];
+        // relaxed calves: the feet rest a little wider than the knees, the shin bows softly outward
+        const F = (o.feet && o.feet[sd < 0 ? 'l' : 'r']) || [sd * 76, (o.footY || 150) - lift * 40];
+        tube(ctx, bez(K, [K[0] + sd * 22, (K[1] + F[1]) / 2], [F[0], F[1] - 18], 8), 54, 40, P.jog, 40 + sd);
+        footAt(ctx, F, sd, o);
       }
-      for (const sd of [-1, 1]) { const lift = sd < 0 ? kn[0] : kn[1]; G.ellipse(ctx, sd * 52, 26 - lift * 30, 52, 38, o7(P.jog, 48 + sd)); }
-      G.rrect(ctx, -98, -22, 196, 52, 26, o7(P.jog, 50));
+      // the thighs come toward the camera: short, wide and round, with a contact shadow on the cushion
+      ctx.fillStyle = 'rgba(30,10,20,0.26)'; ctx.beginPath(); ctx.ellipse(0, 34, 168, 30, 0, 0, Math.PI * 2); ctx.fill();
+      for (const sd of [-1, 1]) { const lift = sd < 0 ? kn[0] : kn[1]; G.ellipse(ctx, sd * 60, 28 - lift * 30, 64, 44, o7(P.jog, 48 + sd)); }
+      G.rrect(ctx, -110, -22, 220, 52, 26, o7(P.jog, 50));
     } else {
       for (const sd of [-1, 1]) {
         const F = (o.feet && o.feet[sd < 0 ? 'l' : 'r']) || [sd * 52, 168];
         const ws = o.ws || 0, Hp = [sd * 40 + ws * 4, 10], soft = sd * ws < 0 ? -sd * ws * 0.14 : 0;
         tube(ctx, bez(Hp, hose(Hp, F, sd * ((o.legBend || 0.15) + soft), 40), [F[0], F[1] - 20], 10), 58, 40, P.jog, 52 + sd);
-        G.rrect(ctx, F[0] - 22, F[1] - 34, 44, 26, 10, o7(P.sock, 54 + sd, { lw: DETAIL }));
-        G.ellipse(ctx, F[0] + sd * 10, F[1] + 2, 44, 22, o7(P.shoe, 56 + sd));
+        if (o.shoesOff) footAt(ctx, F, sd, o);
+        else { G.rrect(ctx, F[0] - 22, F[1] - 34, 44, 26, 10, o7(P.sock, 54 + sd, { lw: DETAIL })); G.ellipse(ctx, F[0] + sd * 10, F[1] + 2, 44, 22, o7(P.shoe, 56 + sd)); }
       }
       G.rrect(ctx, -92 + (o.ws || 0) * 4, -26, 184, 52, 24, o7(P.jog, 58));
     }
@@ -196,8 +211,8 @@
     ctx.save(); ctx.translate(lerp(p9[0], Hd[0], 0.4), lerp(p9[1], Hd[1], 0.4)); ctx.rotate(ang); G.rrect(ctx, -10, -25, 20, 50, 8, o7(P.hoodieD, 66 + sd, { lw: DETAIL })); ctx.restore();
     if (a.prop && a.prop.grip) { // a real grip: palm behind the prop, fingertips and thumb over its edges
       T.hand(ctx, Hd[0], Hd[1], ang, 'hold', 80 + sd * 5, P.skin, a.fa, sd);
-      a.prop(ctx, Hd, ang); a.prop.grip(ctx, Hd, ang, sd, P.skin);
-    } else {
+      a.prop(ctx, Hd, ang, sd); a.prop.grip(ctx, Hd, ang, sd, P.skin);
+    } else if (a.hand !== 'none') {
       if (a.prop) a.prop(ctx, Hd, ang);
       T.hand(ctx, Hd[0], Hd[1], ang, a.hand || 'open', 80 + sd * 5, P.skin, a.fa, sd);
     }
@@ -219,9 +234,10 @@
     G.ellipse(ctx, 0, SH + 6, 92, 22, o7(P.hoodieD, 23, { lw: 4.5 })); // collar
     for (const sd of [-1, 1]) G.line(ctx, [[sd * 22, SH + 18], [sd * 26, SH + 80]], { lw: 5, color: '#FFF4DE', seed: 24 + sd, amp: 0.5 });
     if (o.crossed) crossedArms(ctx, SH);
-    else if (!o.armsFront) { arm(ctx, [-80, SH + 26], aL, -1, o); arm(ctx, [80, SH + 26], aR, 1, o); }
+    const arms = () => { if (o.armLLast) { arm(ctx, [80, SH + 26], aR, 1, o); arm(ctx, [-80, SH + 26], aL, -1, o); } else { arm(ctx, [-80, SH + 26], aL, -1, o); arm(ctx, [80, SH + 26], aR, 1, o); } };
+    if (!o.crossed && !o.armsFront) arms();
     head(ctx, o);
-    if (o.armsFront && !o.crossed) { arm(ctx, [-80, SH + 26], aL, -1, o); arm(ctx, [80, SH + 26], aR, 1, o); }
+    if (o.armsFront && !o.crossed) arms();
     if (o.blanket) blanket(ctx, o);
     if (o.prop) o.prop(ctx);
   }

@@ -334,8 +334,9 @@
     ctx.restore();
     G.rrect(ctx, 40, y, 800, 80, 40, o6('#F7F3EC', 1075));
   };
-  Wd.nightstand = (ctx, t, txt = '6:00') => {
+  Wd.nightstand = (ctx, t, txt = '6:00', o = {}) => {
     G.rrect(ctx, 850, 1050, 210, 300, 14, o6('#A86A3E', 1080)); G.rrect(ctx, 870, 1130, 170, 70, 8, o6('#BE8152', 1081));
+    G.rrect(ctx, 928, 936 + (o.press ? 12 : 0), 64, 30, 10, o6('#FFC83D', 1083)); // the snooze button on top of the clock (sinks when hit)
     G.rrect(ctx, 880, 960, 160, 90, 14, o6('#22222A', 1082));
     const blink = Math.floor(t * 2) % 2 === 0;
     G.text(ctx, txt, 960, 1024, { size: 50, fam: 'Bungee', color: blink ? '#FF3A30' : '#7A1A18', align: 'center', boil: 0 });

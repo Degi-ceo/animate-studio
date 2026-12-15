@@ -41,23 +41,23 @@
       facepalm: () => ({ armsFront: true, armL: pt(-110, -10), armR: pt(5, -305, 'open', { bend: 0.6, fa: -1.9, noSmear: true }), eyes: 'closed', tilt: 0.12 }), // the palm over the forehead and eyes, in front of the face
       hands_head: (o, lt) => ({ armL: pt(-120, -380 + Math.sin(lt * 18) * 8, 'open', { bend: -0.5 }), armR: pt(120, -380 + Math.cos(lt * 18) * 8, 'open', { bend: -0.5 }) }),
       cheer: (o, lt) => ({ armL: pt(-170, -440 + Math.sin(lt * 14) * 20, 'fist'), armR: pt(170, -440 + Math.cos(lt * 14) * 20, 'fist') }),
-      heart: () => ({ armL: pt(-10, -120, 'open', { bend: 0.5 }), armR: pt(110, -10) }),
+      heart: () => ({ armsFront: true, armL: pt(-110, -10), armR: pt(-28, -128, 'flat', { bend: 0.55, fa: PI - 0.25, noSmear: true }) }), // the flat palm laid on the left of the chest, fingers across it
       wave: (o, lt) => ({ armL: pt(-110, -10), armR: pt(200 + Math.sin(lt * 12) * 40, -380, 'open', { noSmear: true }) }),
       thumbs_up: (o) => ({ armL: pt(-110, -10), armR: pt(o.cam === 'close' || o.cam === 'face' ? 125 : 160, -200, 'thumb') }), // closer to the body in close-ups: it stays in frame
       fist_shake: (o, lt) => ({ armL: pt(-120, -30, 'fist'), armR: pt(170 + Math.sin(lt * 26) * 22, -300 + Math.cos(lt * 26) * 22, 'fist', { noSmear: true }) }),
       rant: (o, lt) => ({ armL: pt(-200 + Math.sin(lt * 18) * 30, -300 + Math.cos(lt * 18) * 40, 'open', { noSmear: true }), armR: pt(150, -260 + Math.sin(lt * 11) * 30, 'point', { fa: -PI / 2 - 0.4, noSmear: true }) }),
       arms_crossed: () => ({ crossed: true, brows: 'angry' }),
-      thinking: () => ({ armL: pt(-60, -90, 'fist'), armR: pt(40, -215, 'fist', { bend: 0.5 }), look: [0.6, -0.6] }),
-      phone: () => ({ armR: pt(40, -84, 'hold', { prop: phoneProp(), noSmear: true }), armL: pt(-50, -130), look: [0, 0.8] }),
-      eat: (o, lt) => { const c = (lt * 1.6) % 1, m = c < 0.5 ? ease.inOutQuad(c / 0.5) : 1 - ease.inOutQuad((c - 0.5) / 0.5); return { mouth: m > 0.8 ? 'o' : 'chew', lipsync: false, armR: pt(lerp(150, 40, m), lerp(-20, -250, m), 'fist', { propFront: m > 0.3 ? chip : null, bend: 0.4, noSmear: true }), armL: pt(-120, -40, 'hold', { prop: bag }) }; },
+      thinking: () => ({ armsFront: true, armL: pt(-20, -96, 'fist', { bend: 0.3 }), armR: pt(34, -205, 'fist', { bend: 0.5, fa: -PI / 2 }), look: [0.6, -0.6] }), // the fist props the chin, in front of the face; the other arm under the elbow
+      phone: () => ({ armLLast: true, armR: pt(40, -84, 'hold', { prop: phoneProp(), noSmear: true }), armL: pt(-10, -146, 'point', { fa: -0.35, bend: 0.3, noSmear: true }), look: [0, 0.8] }), // the left index finger taps the screen, over the phone
+      eat: (o, lt) => { const c = (lt * 1.6) % 1, m = c < 0.5 ? ease.inOutQuad(c / 0.5) : 1 - ease.inOutQuad((c - 0.5) / 0.5); return { mouth: m > 0.8 ? 'o' : 'chew', lipsync: false, armsFront: true, armR: pt(lerp(150, 26, m), lerp(-20, -232, m), 'fist', { propFront: m > 0.3 ? chip : null, bend: 0.4, noSmear: true }), armL: pt(-120, -40, 'hold', { prop: bag }) }; }, // the crisp goes to the mouth in front of the face
       drink: (o, lt) => { const m = clamp(Math.sin(lt * 2) * 1.2); return { armR: pt(lerp(120, 30, m), lerp(-60, -240, m), 'hold', { propFront: mug, noSmear: true }), armL: pt(-110, -10) }; },
       mash: (o, lt) => { const j = Math.sin(lt * 60) * 12; return { armsFront: true, lean: 0.06, look: [0, 0.4], armR: pt(40, -110 + j, 'fist', { noSmear: true, prop: remote }), armL: pt(-40, -100 - j, 'thumb', { noSmear: true }) }; },
       type: (o, lt) => ({ armsFront: true, look: [0, 0.5], armL: pt(-70, -60 + Math.max(0, Math.sin(lt * 30)) * -14, 'open', { noSmear: true }), armR: pt(70, -60 + Math.max(0, Math.sin(lt * 30 + 1.7)) * -14, 'open', { noSmear: true }) }),
       yawn_stretch: (o, lt) => { const y = clamp(lt / 0.35); return { mouth: 'yawn', eyes: 'closed', lipsync: false, sy: 1 + 0.08 * y, armL: pt(-120, lerp(-40, -520, y), 'fist', { bend: 0.1 }), armR: pt(120, lerp(-40, -520, y), 'fist', { bend: 0.1 }) }; },
-      lean_back: (o, lt) => { const k = ease.outCubic(clamp(lt / 0.5)); return { y: 30 * k, sy: 1 - 0.08 * k, tilt: 0.08 * k, armL: pt(-80, -360, 'fist', { bend: -0.6 }), armR: pt(80, -360, 'fist', { bend: -0.6 }) }; },
+      lean_back: (o, lt) => { const k = ease.outCubic(clamp(lt / 0.5)); return { y: 30 * k, sy: 1 - 0.08 * k, tilt: 0.08 * k, armL: pt(-112, -392, 'fist', { bend: -0.85, noSmear: true }), armR: pt(112, -392, 'fist', { bend: -0.85, noSmear: true }) }; }, // elbows out wide, the fists show at the back of the head
       reach: (o, lt) => { const k = ease.outBack(clamp(lt / 0.4)); return { armL: pt(-110, -10), armR: pt(lerp(110, 320, k), lerp(-10, -200, k), 'open'), lean: -0.05 * k }; },
       hug_self: () => ({ armsFront: true, armL: pt(80, -150, 'open', { noSmear: true }), armR: pt(-80, -140, 'open', { noSmear: true }), tremble: true }),
-      salute: () => ({ armsFront: true, armL: pt(-110, -10), armR: pt(100, -345, 'open', { bend: 0.75, fa: -2.5, noSmear: true }) }), // the hand in front of the temple
+      salute: () => ({ armsFront: true, armL: pt(-110, -10), armR: pt(118, -330, 'flat', { bend: 0.75, fa: -2.55, noSmear: true }) }), // a straight flat hand, fingertips at the temple
     };
   });
 })();
