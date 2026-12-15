@@ -1,6 +1,12 @@
 {
-  "updated": "2026-12-15T18:27:35.181Z",
+  "updated": "2026-12-15T20:50:59.764Z",
   "assets": {
+    "a 'seen' read-receipt animation under a chat bubble": {
+      "count": 1,
+      "episodes": [
+        "reply-in-a-minute"
+      ]
+    },
     "a coffee shop table for meeting a friend": {
       "count": 1,
       "episodes": [
@@ -8,6 +14,18 @@
       ]
     },
     "a group chat full of unread bubbles": {
+      "count": 1,
+      "episodes": [
+        "reply-in-a-minute"
+      ]
+    },
+    "sam's social media story/photo (beach, gym) shown as a real image instead of a phone card": {
+      "count": 1,
+      "episodes": [
+        "reply-in-a-minute"
+      ]
+    },
+    "the hero's thumb hovering over a send button (phone close-up with hand)": {
       "count": 1,
       "episodes": [
         "reply-in-a-minute"
