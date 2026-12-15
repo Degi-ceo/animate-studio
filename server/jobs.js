@@ -125,7 +125,8 @@ async function runAutopilot(j) {
 // gets its plan, the shot sheet and post.txt come at the end
 async function runProduce(j) {
   S.saveSettings(j.slug, { paused: null });
-  const code = await exec(j, ['run', j.slug, '--from', j.from, '--to', j.to, ...(j.opts.draft ? ['--draft'] : [])]);
+  const redo = j.opts.redo ? ({ write: ['--rewrite'], voice: ['--revoice'], plan: ['--replan'] })[j.from] || [] : []; // a paid fresh take, confirmed in the UI
+  const code = await exec(j, ['run', j.slug, '--from', j.from, '--to', j.to, ...(j.opts.draft ? ['--draft'] : []), ...redo]);
   if (j.stage && !j.doneSteps.includes(j.stage) && code === 0) j.doneSteps.push(j.stage);
   emit('episode', { slug: j.slug });
   if (code !== 0) throw new Error(j.log.slice(-8).find((l) => l.startsWith('✗')) || `stopped at ${j.stage || j.from} (exit ${code})`);

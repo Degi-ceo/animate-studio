@@ -96,6 +96,40 @@ route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/episode$/, async (req, m) => {
   fs.writeFileSync(path.join(S.dirOf(m[1]), 'episode.json'), JSON.stringify(ep, null, 2));
   return S.detail(m[1]);
 });
+// live validation of an unsaved script (Beats Editor): every gate check, mapped to its beat, nothing written
+const WPS = 2.86; // spoken words per second after tightening (pipeline/lib/gate.js)
+function check(ep) {
+  require('../pipeline/catalog').reload();
+  const G = require('../pipeline/lib/gate'), list = G.script(JSON.parse(JSON.stringify(ep)));
+  const errors = list.map((msg) => { const m = /beats\[(\d+)\]/.exec(msg) || /\bbeat (\d+)\b/i.exec(msg); return { beat: m ? +m[1] : null, msg }; });
+  let words = 0; try { words = G.wordCount(ep); } catch (e) { words = 0; }
+  const range = G.range();
+  return { ok: !errors.length, errors, words, range, estSeconds: +(words / WPS).toFixed(1), inWindow: words >= range.min && words <= range.max };
+}
+route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/validate$/, async (req, m) => { S.dirOf(m[1]); const b = await body(req); if (!b || !Array.isArray(b.beats)) throw Object.assign(new Error('send the episode (with beats)'), { status: 400 }); return check(b); });
+// live preview of an unsaved script: re-score it against the recorded words into build/live/ (free, nothing saved)
+route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/live$/, async (req, m) => {
+  const dir = S.dirOf(m[1]), ep = await body(req);
+  const wf = path.join(dir, 'voice', 'words.json');
+  if (!fs.existsSync(wf)) throw Object.assign(new Error('no voice yet: the live preview needs the recorded words'), { status: 409 });
+  require('../pipeline/catalog').reload();
+  const E = require('../pipeline/lib/episode');
+  let errs; try { errs = ep && Array.isArray(ep.beats) ? E.validate(ep) : ['send the episode (with beats)']; } catch (e) { errs = [e.message]; }
+  if (errs.length) throw Object.assign(new Error(errs.slice(0, 4).join('\n')), { status: 422 });
+  const SC = require('../pipeline/stages/score');
+  const words = JSON.parse(fs.readFileSync(wf, 'utf8')).filter((w) => !w.type || w.type === 'word');
+  const tl = SC.build(E.normalize(JSON.parse(JSON.stringify(ep))), words);
+  const live = path.join(dir, 'build', 'live');
+  const ctx = { root: S.ROOT, studio: path.join(S.ROOT, 'studio'), dir: live, slug: m[1], opts: {}, file: (...p) => path.join(live, ...p), log: () => {}, warn: () => {} };
+  if (!fs.existsSync(path.join(live, 'build', 'engine'))) require('../pipeline/stages/render').stageStudio(ctx);
+  fs.writeFileSync(path.join(live, 'build', 'score.js'), SC.scoreJs(tl));
+  return { page: `/ep/${m[1]}/build/live/build/index.html?v=${Date.now()}`, beats: beatTimes(tl), DURATION: tl.DURATION, MUSIC: tl.MUSIC || [], SFX: tl.SFX || [], SHOTS: (tl.SHOTS || []).map((s) => ({ beat: s.beat, at: s.at, end: s.end, scene: s.scene, mood: s.mood, action: s.action, cam: s.cam })) };
+});
+function beatTimes(tl) {
+  const out = [];
+  for (const s of tl.SHOTS || []) { const b = out[s.beat] || (out[s.beat] = { beat: s.beat, at: s.at, end: s.end }); b.at = Math.min(b.at, s.at); b.end = Math.max(b.end, s.end); }
+  return out.filter(Boolean);
+}
 route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/run$/, async (req, m) => {
   const b = await body(req), set = S.settings(m[1]);
   return J.enqueue({ slug: m[1], from: b.from || 'write', to: b.to || 'qa', opts: { notes: b.notes ? String(b.notes).slice(0, 2000) : '', redo: !!b.redo, draft: 'draft' in b ? !!b.draft : set.draft } });
@@ -123,7 +157,7 @@ route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/produce$/, async (req, m) => {
   const range = RUN_STAGES.slice(RUN_STAGES.indexOf(from), RUN_STAGES.indexOf(to) + 1);
   const paid = range.filter((st) => COSTS.describe(st).paid);
   if (RUN_STAGES.indexOf(from) >= 0 && paid.length && b.paid !== true) throw Object.assign(new Error(`${paid.join(' + ')} can call paid APIs: confirm first (paid: true)`), { status: 402, paid });
-  return J.enqueue({ kind: 'produce', slug: m[1], from, to, opts: { draft: !!b.draft } });
+  return J.enqueue({ kind: 'produce', slug: m[1], from, to, opts: { draft: !!b.draft, redo: !!b.redo && b.paid === true } });
 });
 route('GET', /^\/api\/ideas$/, () => S.readJSON(path.join(S.ROOT, 'ideas.json'), []));
 route('POST', /^\/api\/ideas$/, async (req) => { const b = await body(req); return J.enqueue({ kind: 'ideas', opts: { n: Math.min(20, +b.n || 10), theme: b.theme ? String(b.theme).slice(0, 300) : '' } }); });
@@ -205,7 +239,7 @@ route('POST', /^\/api\/library\/preview$/, () => { stagePreview(); return { ok: 
 route('GET', /^\/api\/config$/, () => ({
   stages: S.STAGES, gates: S.GATES, costs: COSTS.stages(),
   keys: { anthropic: !!process.env.ANTHROPIC_API_KEY, elevenlabs: !!process.env.ELEVENLABS_API_KEY },
-  catalog: (() => { const C = require('../pipeline/catalog'); C.reload(); const k = (x) => (Array.isArray(x) ? x : Object.keys(x || {})); return { scenes: k(C.SCENES), moods: k(C.MOODS), actions: k(C.ACTIONS), motions: k(C.MOTIONS), cams: k(C.CAMS), camMoves: k(C.CAM_MOVES), fx: k(C.FX), transitions: k(C.TRANSITIONS), times: k(C.TIMES), music: k(C.MUSIC) }; })(),
+  catalog: (() => { const C = require('../pipeline/catalog'); C.reload(); const k = (x) => (Array.isArray(x) ? x : Object.keys(x || {})); return { scenes: k(C.SCENES), moods: k(C.MOODS), actions: k(C.ACTIONS), motions: k(C.MOTIONS), cams: k(C.CAMS), camMoves: k(C.CAM_MOVES), fx: k(C.FX), transitions: k(C.TRANSITIONS), times: k(C.TIMES), music: k(C.MUSIC), props: k(C.PROPS), sfx: k(C.SFX) }; })(),
 }));
 
 function events(req, res) {

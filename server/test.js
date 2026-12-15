@@ -189,6 +189,30 @@ const S = require('./state');
     [cs] = await put('/api/episodes/zz-test-cands/candidates/1', { hook: 'late' }); assert.strictEqual(cs, 409);
   } finally { fs.rmSync(CD, { recursive: true, force: true }); }
   ok('candidates: hook/twist edits (chosen → idea.json), empty → 400, “5 more” needs confirm (402), a voice locks the idea');
+
+  {
+  // Episode Studio: live validation of an unsaved script and the live canvas from it (both free, nothing saved)
+  assert(cfg.catalog.props.length && cfg.catalog.sfx.includes('whoosh'), 'props + sfx in the catalogue for the dropdowns');
+  const vs = S.list().find((e) => fs.existsSync(path.join(S.dirOf(e.slug), 'voice', 'words.json')) && fs.existsSync(path.join(S.dirOf(e.slug), 'episode.json')));
+  assert(vs, 'a voiced episode exists');
+  const EPF = path.join(S.dirOf(vs.slug), 'episode.json'), orig = fs.readFileSync(EPF, 'utf8');
+  const draftEp = JSON.parse(orig);
+  let [vst, v] = await post(`/api/episodes/${vs.slug}/validate`, draftEp);
+  assert.strictEqual(vst, 200); assert(v.words > 0 && v.range.min && v.estSeconds > 0 && typeof v.inWindow === 'boolean');
+  const broken = JSON.parse(orig), sh0 = broken.beats[1].shot || broken.beats[1].shots[0]; sh0.mood = 'zzz-mood';
+  [vst, v] = await post(`/api/episodes/${vs.slug}/validate`, broken);
+  const hit = v.errors.find((e) => /zzz-mood/.test(e.msg));
+  assert(!v.ok && hit && hit.beat === 1, 'the error is mapped to its beat');
+  [vst] = await post(`/api/episodes/${vs.slug}/validate`, { title: 'x' }); assert.strictEqual(vst, 400);
+  const [ls, lv] = await post(`/api/episodes/${vs.slug}/live`, draftEp);
+  assert.strictEqual(ls, 200); assert(lv.page.includes('/build/live/build/index.html') && lv.beats.length && lv.DURATION > 0 && Array.isArray(lv.MUSIC));
+  assert.strictEqual((await get(lv.page)).status, 200); assert.strictEqual((await get(lv.page.replace(/index\.html.*$/, 'score.js'))).status, 200);
+  const [ls2] = await post(`/api/episodes/${vs.slug}/live`, { beats: 'nope' }); assert.strictEqual(ls2, 422);
+  assert.strictEqual(fs.readFileSync(EPF, 'utf8'), orig, 'validate and live never write episode.json');
+  fs.rmSync(path.join(S.dirOf(vs.slug), 'build', 'live'), { recursive: true, force: true });
+  const [pp] = await post(`/api/episodes/${vs.slug}/produce`, { from: 'voice', to: 'voice', redo: true }); assert.strictEqual(pp, 402, 'a fresh take needs paid: true');
+  ok(`episode studio: validate (${v.errors.length} beat-mapped issues on a broken draft, 400 without beats), live canvas page (422 on a bad draft), nothing saved`);
+  }
   assert.strictEqual(calls, 2, 'only the two mocked quota reads');
 
   server.close(); console.log('all good'); process.exit(0);
