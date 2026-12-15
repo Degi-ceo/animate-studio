@@ -355,12 +355,14 @@
   const REST = {
     smile: { o: 0, c: 0.7 }, flat: { o: 0, c: 0 }, talk: { o: 0, c: 0.3 }, frown: { o: 0, c: -0.8 }, wavy: { o: 0, c: -0.35 },
     smirk: { o: 0, c: 0.5, skew: 1 }, o: { o: 0.3, w: 0.55, c: 0 }, grin: { o: 0.22, w: 1.25, c: 1, teeth: 1 },
-    big: { o: 0.45, w: 1.15, c: 0.8 }, shout: { o: 0.55, w: 1.2, c: -0.5, teeth: 1 }, gasp: { o: 0.45, w: 0.65, c: -0.1 }, cry: { o: 0.35, w: 1.2, c: -1 },
+    big: { o: 0.45, w: 1.15, c: 0.8 }, shout: { o: 0.55, w: 1.2, c: -0.5, teeth: 1 }, gasp: { o: 0.45, w: 0.6, c: -0.45 }, cry: { o: 0.35, w: 1.2, c: -1 },
   };
   function speakMouth(ctx, o, r) {
     const Y = 66, v = o.talk || 0, vw = o.mw || 1;
     const op = clamp(Math.max(r.o || 0, v * (r.o > 0.4 ? 1.15 : 1)), 0, 1.2);
-    const w = lerp(r.w || 1, vw, clamp(v * 1.5)) * (1 + 0.12 * op), c = r.c || 0, sk = r.skew || 0;
+    // a narrow mouth (gasp, o) stays narrow while it speaks: widening it read as a smile
+    const narrow = (r.w || 1) < 0.8;
+    const w = lerp(r.w || 1, vw, clamp(v * 1.5) * (narrow ? 0.3 : 1)) * (1 + (narrow ? 0.04 : 0.12) * op), c = r.c || 0, sk = r.skew || 0;
     const rx = 32 * w, cy = Y - c * 10, L = [-rx, cy + sk * 6], R = [rx, cy - sk * 12];
     const topM = [sk * 6, Y + c * 8 * (1 - op) - 5 * op], botM = [sk * 6, topM[1] + 3 + 48 * op];
     if (op < 0.05) { taper(ctx, [L, [topM[0], topM[1] + 2], R], { lw: 8, color: INK, seed: 172 }); return; }
@@ -368,7 +370,7 @@
     const poly = top.concat(bot.slice(1));
     G.shape(ctx, poly, { fill: P.mouth, lw: 0, seed: 170, amp: 0.3 });
     ctx.save(); ctx.beginPath(); G.path(ctx, poly, true); ctx.clip();
-    if (r.teeth || (w > 1.12 && op > 0.15)) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-rx, topM[1] - 30, 2 * rx, 30 + Math.min(14, 30 * op)); }
+    if (r.teeth || (!narrow && w > 1.12 && op > 0.15)) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-rx, topM[1] - 30, 2 * rx, 30 + Math.min(14, 30 * op)); }
     if (op > 0.3) G.ellipse(ctx, sk * 6, botM[1] - 2, rx * 0.5, 8 + 10 * op, { fill: P.tongue, lw: 0, seed: 171 });
     ctx.restore();
     G.shape(ctx, poly, { fill: null, lw: 6, seed: 170, stroke: INK, amp: 0.3 });

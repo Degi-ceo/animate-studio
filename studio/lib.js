@@ -153,7 +153,7 @@
     withPal(cast || HERO, () => T.guy(ctx, p));
     return p;
   }
-  const label = (txt, col = '#7E5A8A') => (c) => { c.save(); c.translate(0, -186 - 104 - 130); const w = Math.max(160, txt.length * 26 + 50); G.rrect(c, -w / 2, -22, w, 46, 20, { fill: col, lw: 6, seed: 1340, stroke: INK }); G.text(c, txt, 0, 14, { size: 30, fam: 'Bungee', color: '#FFF', align: 'center', boil: 0 }); c.restore(); };
+  const label = (txt, col = '#7E5A8A') => (c) => { c.save(); c.translate(0, -186 - 104 - 155); const w = Math.max(160, txt.length * 26 + 50); G.rrect(c, -w / 2, -22, w, 46, 20, { fill: col, lw: 6, seed: 1340, stroke: INK }); G.text(c, txt, 0, 14, { size: 30, fam: 'Bungee', color: '#FFF', align: 'center', boil: 0 }); c.restore(); };
 
   // ================= ROOM KITS (shared by the sets) =================
   const MODE = (sh) => sh.time || 'evening';
@@ -191,13 +191,17 @@
   function setTV(sh) {
     const sc = sh.screen || {};
     Wd.TV = Object.assign({}, BASE_TV, EP.tv || {}, sc.texts || {});
-    const st = sc.state || 'show', ep = sc.episode || 1;
+    // the episode number on the TV follows the EPISODES pill of the HUD at this shot, unless the shot sets one
+    const hudEp = (() => { const h = S.HUD.filter((x) => x.t <= sh.at + 0.01).pop(); const it = h && h.items.find((i) => /EPISODE/i.test(i.label)); const n = it && parseInt(String(it.value).replace(/\D/g, ''), 10); return n > 0 ? n : null; })();
+    const st = sc.state || 'show', ep = sc.episode || hudEp || 1;
     Wd.tvAt = (t) => [st, Math.max(0, t - sh.at), ep, sc.pressAt != null ? sc.pressAt : 1.2];
   }
   const BASE_TV = Object.assign({}, Wd.TV);
 
   // consecutive standing shots alternate left and right of centre with a slight lean, so a cut reads as a cut
-  const STAND_SIDE = new Map(); { let n = 0, last = null; for (const q of S.SHOTS) { if (q.scene === 'stand' || q.scene === 'void') { n = last === q.scene ? n + 1 : 0; STAND_SIDE.set(q, n % 2 ? 1 : n ? -1 : 0); } last = q.scene; } }
+  // a shot whose right hand or prop reaches out (or a close-up) never takes the right side: it would leave the frame
+  const REACH_R = new Set(['thumbs_up', 'hold', 'point', 'wave', 'fist_shake', 'reach', 'cheer']);
+  const STAND_SIDE = new Map(); { let n = 0, last = null; for (const q of S.SHOTS) { if (q.scene === 'stand' || q.scene === 'void') { n = last === q.scene ? n + 1 : 0; let sd = n % 2 ? 1 : n ? -1 : 0; if (sd > 0 && (REACH_R.has(q.action) || q.cam === 'close' || q.cam === 'face')) sd = -1; STAND_SIDE.set(q, sd); } last = q.scene; } }
   const standBase = (sh, y, s) => { const sd = STAND_SIDE.get(sh) || 0; return { x: 540 + sd * 80, y, s, pose: 'stand', lean: -sd * 0.03 }; };
   function bedroomBase(ctx, t, sh) {
     const mode = MODE(sh);
@@ -208,8 +212,9 @@
     }
     Wd.bedHead(ctx); Wd.pillow(ctx);
   }
-  function branchSky(ctx, t, mode) {
-    Wd.sky(ctx, X0, 0, XW, H, mode, t);
+  function branchSky(ctx, t, mode, o = {}) {
+    // o.low: a taller sky, so its skyline sits below the frame (the close-up on one bird shows no building blocks)
+    if (o.low) Wd.sky(ctx, X0, -300, XW, H + 1700, mode, t); else Wd.sky(ctx, X0, 0, XW, H, mode, t);
     if (X0) G.limb(ctx, [[X0 - 40, 1150], [-200, 1200], [-30, 1180]], { color: '#6B4A32', lw: 54, outline: 7, seed: 1404 }), G.limb(ctx, [[1100, 1100], [1300, 1060], [X0 + XW + 40, 1120]], { color: '#6B4A32', lw: 54, outline: 7, seed: 1405 });
     G.limb(ctx, [[-40, 1180], [400, 1130], [760, 1170], [1120, 1100]], { color: '#6B4A32', lw: 54, outline: 7, seed: 1400 });
     G.limb(ctx, [[560, 1150], [700, 1020], [780, 960]], { color: '#6B4A32', lw: 26, outline: 6, seed: 1401 });
@@ -231,7 +236,10 @@
     if (t < t0 || t > t0 + dur || t >= (o.until ?? Infinity)) return;
     const k = pop(t, t0, 0.14), out = clamp((t - t0 - dur + 0.15) / 0.15);
     ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? -0.12); ctx.scale(k * (1 + out * 0.3), k * (1 + out * 0.3)); ctx.globalAlpha *= 1 - out;
-    fitText(ctx, txt, 0, 0, o.size || 120, FW - 160, { fam: 'Bungee', color: o.color || '#FFD23A', stroke: INK, strokeW: 16, boil: 0.5 });
+    // pale stamps (white SIGH on a dark room) get a heavier outline and a drop shadow so they read
+    const pale = /^#(f|e)/i.test(o.color || '');
+    if (pale) { ctx.save(); ctx.translate(6, 8); fitText(ctx, txt, 0, 0, o.size || 120, FW - 160, { fam: 'Bungee', color: 'rgba(0,0,0,0.55)', stroke: 'rgba(0,0,0,0.55)', strokeW: 24, boil: 0.5 }); ctx.restore(); }
+    fitText(ctx, txt, 0, 0, o.size || 120, FW - 160, { fam: 'Bungee', color: o.color || '#FFD23A', stroke: INK, strokeW: pale ? 24 : 16, boil: 0.5 });
     ctx.restore();
   }
   function fitText(ctx, txt, x, y, size, maxW, o) {
@@ -282,7 +290,7 @@
     let cx, cy;
     if (!WIDE) { // portrait: the stage as designed (wide = the whole stage), close shots centre on the face
       // a phone card on screen: the hero moves left so the card has the right side (split focus)
-      const split = sh.phone && E.HERO_SCENES.has(sh.scene) ? 120 / z : 0;
+      const split = sh.phone && E.HERO_SCENES.has(sh.scene) ? (sh.scene === 'bed' ? 165 : 120) / z : 0; // bed: the card must clear his eye
       if (z <= 1.0 && !split) return [0, lock ? clamp(m.lockY, wh / 2, H - wh / 2) - FH / 2 : 0, z]; // never above the stage
       cx = (z <= 1.0 ? 540 : f[0]) + split;
       if (z <= 1.0) cy = lock ? m.lockY : H / 2; else cy = lock ? m.lockY : f[1] + (z > 1.3 ? 40 : 0);

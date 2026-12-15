@@ -59,7 +59,13 @@
     }
     // sound-word stamps live in screen space (not zoomed by the camera), so they always fit the frame;
     // their x/y are written for a 1080 x 1920 frame and scaled to this one
-    const STAMPS = S.SHOTS.flatMap((sh) => (sh.stamps || []).map((st) => Object.assign({ until: sh.end }, st))).filter((st) => st.text);
+    // effects over the head (! ? #!?@! vein) sit up and to the right of the face: a stamp in the same shot moves left
+    const TOP_FX = new Set(['exclaim', 'question', 'symbols', 'vein']);
+    const STAMPS = S.SHOTS.flatMap((sh) => (sh.stamps || []).map((st) => {
+      const o = Object.assign({ until: sh.end }, st);
+      if ((sh.fx || []).some((f) => TOP_FX.has(f))) o.x = st.x == null ? 330 : st.x > 540 ? 1080 - st.x : st.x;
+      return o;
+    })).filter((st) => st.text);
     const sx = W / 1080, sy = H / 1920, ss = FMT.stampScale;
     const SY = FMT.stampY || [0, 1920];
     function stamps(ctx, t) { for (const st of STAMPS) stamp(ctx, st.text, clamp(st.x ?? 540, 320, 760) * sx, clamp(st.y ?? 700, SY[0], SY[1]) * sy, t, st.t, { size: (st.size || 120) * ss, color: st.color, dur: st.dur, until: st.until }); }
@@ -72,29 +78,36 @@
         if (next && (!prev || /[.,?!…]["”]?$/.test(prev.w[prev.w.length - 1][0]) || prev.w.length >= 3)) { next.w.unshift(c.w[0]); next.a = c.a; CH.splice(i--, 1); }
         else if (prev) { prev.w.push(c.w[0]); CH.splice(i--, 1); }
       }
-      CH.forEach((c, i) => { c.b = CH[i + 1] ? Math.min(CH[i + 1].a, c.w[c.w.length - 1][2] + 0.6) : c.w[c.w.length - 1][2] + 0.5; }); }
+      CH.forEach((c, i) => { c.b = CH[i + 1] ? Math.min(CH[i + 1].a, c.w[c.w.length - 1][2] + 0.6) : c.w[c.w.length - 1][2] + 0.5; });
+      // a line said before a cut ends at the cut: no old words hanging over the first frames of the next shot
+      const CUTS = S.SHOTS.map((q) => q.at).filter((x) => x > 0).sort((p, q) => p - q);
+      CH.forEach((c) => { const said = c.w[c.w.length - 1][2], cut = CUTS.find((x) => x > said - 0.05 && x > c.a); if (cut != null) c.b = Math.min(c.b, cut); }); }
     const CAP_Y = FMT.caption.y, CAP = FMT.caption.size;
     function captions(ctx, t) {
       const c = CH.find((q) => t >= q.a && t < q.b); if (!c) return;
       const words = c.w.map((w) => ({ txt: w[0].replace(/["“”]/g, '').toUpperCase(), raw: norm(w[0]), t: w[1] }));
       // a one-letter word ("I", "a") opening a chunk appears with the next word, never alone on screen
       if (words.length > 1 && words[0].txt.replace(/[^A-Z0-9]/g, '').length <= 1) words[0].t = words[1].t;
-      const sp = CAP * 0.28;
+      // the gap holds the outline of both words (strokeW 18) and the pop of the active word (up to +22 %),
+      // so the active word never runs into its neighbours
+      const SW = 18, POP = 0.22, sp = CAP * 0.3 + SW;
       const ws = words.map((w) => G.measure(ctx, w.txt, CAP, 'Inter', 800));
-      const total = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);
+      const total = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1) + POP * Math.max(...ws);
       const maxW = G.SAFE.w - 40, k = Math.min(1, maxW / total);
-      let x = G.SAFE.x + G.SAFE.w / 2 - (total * k) / 2;
+      let x = G.SAFE.x + G.SAFE.w / 2 - (total * k) / 2 + (POP * Math.max(...ws) * k) / 2;
       ctx.save(); ctx.translate(0, CAP_Y);
       words.forEach((w, i) => {
         const on = t >= w.t, cur = on && (i === words.length - 1 || t < words[i + 1].t);
+        const grow = cur ? POP * Math.max(0, 1 - (t - w.t) / 0.1) : 0; // the active word pushes its neighbours aside
+        if (i > 0 && grow) x += (ws[i] * grow * k) / 2;
         if (on) {
-          const sc = cur ? 1 + 0.22 * Math.max(0, 1 - (t - w.t) / 0.1) : 1;
+          const sc = 1 + grow;
           const col = PUNCH.has(w.raw) ? '#FF3B30' : cur ? '#FFD23F' : '#FFFFFF';
           ctx.save(); ctx.translate(x + (ws[i] * k) / 2, 0); ctx.scale(k * sc, k * sc); ctx.rotate(cur ? -0.03 : 0);
           G.text(ctx, w.txt, 0, 0, { size: CAP, fam: 'Inter', weight: 800, color: col, stroke: INK, strokeW: 18, align: 'center', boil: 0 });
           ctx.restore();
         }
-        x += (ws[i] + sp) * k;
+        x += (ws[i] * (1 + (i < words.length - 1 ? grow / 2 : 0)) + sp) * k;
       });
       ctx.restore();
     }

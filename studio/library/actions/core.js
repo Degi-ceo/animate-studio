@@ -38,12 +38,12 @@
       point: (o, lt) => ({ armL: pt(-110, -10), armR: pt(260, -270, 'point', { fa: -0.3 + Math.sin(lt * 9) * 0.04, bend: -0.2 }) }),
       point_viewer: (o, lt) => ({ armsFront: true, armL: pt(-110, -10), armR: pt(70, -220 + Math.sin(lt * 10) * 8, 'point', { fa: -PI / 2 - 0.2 }) }),
       shrug: () => ({ armL: pt(-220, -230, 'open'), armR: pt(220, -230, 'open'), brows: 'up', tilt: 0.1 }),
-      facepalm: () => ({ armL: pt(-110, -10), armR: pt(30, -280, 'open', { bend: 0.6, noSmear: true }), eyes: 'closed', tilt: 0.12 }),
+      facepalm: () => ({ armsFront: true, armL: pt(-110, -10), armR: pt(5, -305, 'open', { bend: 0.6, fa: -1.9, noSmear: true }), eyes: 'closed', tilt: 0.12 }), // the palm over the forehead and eyes, in front of the face
       hands_head: (o, lt) => ({ armL: pt(-120, -380 + Math.sin(lt * 18) * 8, 'open', { bend: -0.5 }), armR: pt(120, -380 + Math.cos(lt * 18) * 8, 'open', { bend: -0.5 }) }),
       cheer: (o, lt) => ({ armL: pt(-170, -440 + Math.sin(lt * 14) * 20, 'fist'), armR: pt(170, -440 + Math.cos(lt * 14) * 20, 'fist') }),
       heart: () => ({ armL: pt(-10, -120, 'open', { bend: 0.5 }), armR: pt(110, -10) }),
       wave: (o, lt) => ({ armL: pt(-110, -10), armR: pt(200 + Math.sin(lt * 12) * 40, -380, 'open', { noSmear: true }) }),
-      thumbs_up: () => ({ armL: pt(-110, -10), armR: pt(160, -200, 'thumb') }),
+      thumbs_up: (o) => ({ armL: pt(-110, -10), armR: pt(o.cam === 'close' || o.cam === 'face' ? 125 : 160, -200, 'thumb') }), // closer to the body in close-ups: it stays in frame
       fist_shake: (o, lt) => ({ armL: pt(-120, -30, 'fist'), armR: pt(170 + Math.sin(lt * 26) * 22, -300 + Math.cos(lt * 26) * 22, 'fist', { noSmear: true }) }),
       rant: (o, lt) => ({ armL: pt(-200 + Math.sin(lt * 18) * 30, -300 + Math.cos(lt * 18) * 40, 'open', { noSmear: true }), armR: pt(150, -260 + Math.sin(lt * 11) * 30, 'point', { fa: -PI / 2 - 0.4, noSmear: true }) }),
       arms_crossed: () => ({ crossed: true, brows: 'angry' }),

@@ -36,13 +36,13 @@
       speedLines: (ctx, t, sh, f, lt) => { speedLines(ctx, f[0], f[1], t); },
       zzz: (ctx, t, sh, f, lt) => { T.zzz(ctx, f[0] + 180, f[1] - 200, clamp(lt / 0.3)); },
       notes: (ctx, t, sh, f, lt) => { T.notes(ctx, f[0] - 300, f[1] - 260, t, 0.8, 3); },
-      stars: (ctx, t, sh, f, lt) => { for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI + t * 2; G.star(ctx, f[0] + Math.cos(a) * 170, f[1] - 160 + Math.sin(a) * 50, 22, { fill: '#FFE38A', rot: t * 3 }); } },
+      stars: (ctx, t, sh, f, lt) => { for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI + t * 2; G.star(ctx, f[0] + Math.cos(a) * 230, f[1] - 270 + Math.sin(a) * 40, 22, { fill: '#FFE38A', rot: t * 3 }); } }, // above the hair, clear of the eyes
       vein: (ctx, t, sh, f, lt) => { vein(ctx, f[0] + 140, f[1] - 140, t); },
       hearts: (ctx, t, sh, f, lt) => { for (let i = 0; i < 5; i++) { const ph = (lt * 0.6 + i / 5) % 1; ctx.save(); ctx.globalAlpha = 1 - ph; G.text(ctx, '♥', f[0] - 200 + i * 100, f[1] - 150 - ph * 300, { size: 60, color: '#FF5A7A', align: 'center', boil: 0 }); ctx.restore(); } },
       question: (ctx, t, sh, f, lt) => { G.text(ctx, '?', f[0] + 170, f[1] - 170 + Math.sin(t * 6) * 10, { size: 140, fam: 'Bungee', color: '#FFD23F', stroke: INK, strokeW: 14, align: 'center', boil: 0.4 }); },
       exclaim: (ctx, t, sh, f, lt) => { const k = pop(t, sh.at + 0.05, 0.2); ctx.save(); ctx.translate(f[0] + 170, f[1] - 190); ctx.scale(k, k); G.text(ctx, '!', 0, 0, { size: 170, fam: 'Bungee', color: '#FF3A30', stroke: INK, strokeW: 14, align: 'center', boil: 0.4 }); ctx.restore(); },
       symbols: (ctx, t, sh, f, lt) => { G.text(ctx, '#!?@!', f[0] + 150, f[1] - 180, { size: 74, fam: 'Bungee', color: '#FF3A30', stroke: INK, strokeW: 12, align: 'center', alpha: clamp(lt / 0.15) }); },
-      tumbleweed: (ctx, t, sh, f, lt) => { const tw = lt * 260; ctx.save(); ctx.translate(-100 + tw, 1640); ctx.rotate(tw / 60); ctx.strokeStyle = '#8A6A3A'; ctx.lineWidth = 6; for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(0, 0, 30 + i * 3, i, i + 3); ctx.stroke(); } ctx.restore(); },
+      tumbleweed: (ctx, t, sh, f, lt) => { const tw = lt * 900; ctx.save(); ctx.translate(f[0] - 560 + tw, f[1] + 640 - Math.abs(Math.sin(lt * 7)) * 40); ctx.scale(1.6, 1.6); ctx.rotate(tw / 60); /* rolls (and bounces) across the lower middle of the shot */ ctx.strokeStyle = '#8A6A3A'; ctx.lineWidth = 6; for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(0, 0, 30 + i * 3, i, i + 3); ctx.stroke(); } ctx.restore(); },
     };
   });
 })();
