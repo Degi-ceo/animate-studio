@@ -1,0 +1,13 @@
+{
+  "slug": "all-week",
+  "title": "All week",
+  "premise": "The deadline is Friday and you have all week, so you spend the week on everything except the work.",
+  "hook": "The deadline is Friday.",
+  "twist": "after an all-nighter he sends it at 5 AM, then reads the email again: the deadline moved to next Friday",
+  "loop": "I have all week.",
+  "hud_idea": "DAYS LEFT / WORDS",
+  "sets_used": ["desk", "card", "stand", "sofa", "outside", "insert", "cat", "void"],
+  "language": "en",
+  "format": "9:16",
+  "scores": { "hook": 8, "fit": 9, "escalation": 8, "loop": 9, "total": 34 }
+}
