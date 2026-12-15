@@ -18,7 +18,7 @@ const write = require('./stages/write');
 const plan = require('./stages/plan');
 const voice = require('./stages/voice');
 const autopilot = require('./autopilot');
-const { context, runStages } = require('./cli');
+const { context, runStages, planAsked, RUN_STAGES } = require('./cli');
 const ok = (m) => console.log('✓', m);
 
 // ---- mocks: Claude answers from a queue; any fetch (ElevenLabs) is recorded and refused ----
@@ -199,6 +199,18 @@ const cand = (title, premise, hook, twist, loop, sets, s) => ({ title, premise, 
     assert(/^DURATION: 1\.5\d s/m.test(txt) && /^LOUDNESS: -13\.9 LUFS, true peak -1\.8 dBTP/m.test(txt) && /^QA: PASS$/m.test(txt));
     assert(txt.includes(`VIDEO: episodes/${a.slug}/${a.slug}.mp4`) && txt.includes(`SHOTSHEET: episodes/${a.slug}/shotsheet.jpg`));
     ok('post.txt: title, caption, hashtags, duration, LUFS, QA, MP4 + shot sheet paths');
+
+    // ── run … --to post: the publishing steps are stages of `run` too ──
+    assert.deepStrictEqual(RUN_STAGES.slice(-3), ['qa', 'shotsheet', 'post']);
+    fs.rmSync(q.file('post.txt'));
+    await runStages(q, 'post', 'post');
+    assert(/^QA: PASS$/m.test(fs.readFileSync(q.file('post.txt'), 'utf8')), 'run --from post --to post builds post.txt');
+    await assert.rejects(runStages(q, 'voice', 'publish'), /stages are: .*shotsheet, post/);
+    // the plan runs by itself only for a new episode: from write, or after a fresh voice take
+    const pc = (o, from, fresh) => planAsked(Object.assign({ opts: o }, fresh ? { freshTake: true } : {}), from);
+    assert(pc({}, 'write') && pc({}, 'voice', true) && pc({ plan: true }, 'voice'), 'plan asked');
+    assert(!pc({}, 'voice') && !pc({}, 'score'), 'a finished episode (kept take) is never planned by itself');
+    ok('run --to post: shotsheet + post stages; plan runs by itself after a fresh take only');
 
     assert.strictEqual(fetches.length, 0, 'no network request in the whole run');
     console.log('\nautopilot: all good (0 Claude credits, 0 ElevenLabs requests)');

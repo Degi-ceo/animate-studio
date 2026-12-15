@@ -1,6 +1,6 @@
 // AUTOPILOT: episodes from nothing. For each of --count episodes (each one sees the ones before it):
 //   draft: ideate → write (+auto-repair) → check                                       (0 ElevenLabs)
-//   auto:  ideate → write → check → voice → plan → score → sound → render → shotsheet → qa → post.txt
+//   auto:  ideate → write → check → voice → plan → score → sound → render → qa → shotsheet → post.txt
 // The check is the hard gate: a script that still breaks a rule after its repairs never reaches the voice.
 const fs = require('fs');
 const path = require('path');
@@ -37,11 +37,8 @@ async function one({ root, mode, topic, reserved, context, runStages, opts, log 
     if (errs.length) throw G.block(ctx, 'check', errs, 0);
     ctx.log(`✓ check: ${ep.beats.length} beats, ${G.wordCount(ep)} words, rules OK`);
     if (mode === 'auto') {
-      row.stage = 'voice→render';
-      await runStages(ctx, 'voice', 'render', { plan: true });
-      row.stage = 'shotsheet'; shotsheet(ctx);
-      row.stage = 'qa'; await runStages(ctx, 'qa', 'qa');
-      row.stage = 'post';
+      row.stage = 'voice→post';
+      await runStages(ctx, 'voice', 'post', { plan: true });
       const p = require('./lib/post').build(ctx);
       Object.assign(row, { video: p.video, post: p.file, qa: p.qa.status });
     }
@@ -69,4 +66,4 @@ async function run({ root, mode = 'draft', topic = '', count = 1, dryRun = false
   return { plan: p, results };
 }
 
-module.exports = { run, printPlan };
+module.exports = { run, printPlan, shotsheet };

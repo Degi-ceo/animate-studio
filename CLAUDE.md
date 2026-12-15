@@ -10,7 +10,7 @@ headless Chrome; every sound is synthesized in code unless a sample exists in `a
 pipeline/                 the production line: node pipeline/cli.js run <slug> [--from st] [--to st] [--draft]
   cli.js                  stages: write → voice → plan → score → sound → render → qa; also check, stills, ideas,
                           autopilot (--draft | --auto | --dry-run, --topic, --count), pick <slug> <i>
-  autopilot.js            ideate → write → check [→ voice … render → shotsheet → qa → post.txt], series-aware
+  autopilot.js            ideate → write → check [→ voice … render → qa → shotsheet → post.txt], series-aware
   stages/ideate.js        5 scored candidates, local dedup vs every episode + catalogue-only sets, unique slug
                           → idea.json + ideas-candidates.json (prompt: prompts/ideate.md)
   catalog.js              the vocabulary (scenes, moods, actions, props, objects, sfx, music) built from studio/library
@@ -47,7 +47,8 @@ assets/audio/             optional samples: music/<mood>, sfx/<name> (see its RE
 
 - **Never spend ElevenLabs or Claude API credits without the user's explicit OK.** No `--revoice`, `--retime`,
   `--replan`. `--from voice --to voice` is free (rebuilds vo.mp3/words.json from the raw take); then go on with
-  `--from score`. The plan stage calls Claude when an episode has no plan.json, so skip it for finished episodes.
+  `--from score`. The plan stage calls Claude by itself only for a new episode (a run from write, or right after a fresh voice take);
+  a finished episode is only planned with --plan/--replan.
 - The gate is not optional: never bypass `lib/gate.js` or delete `blocked.json` to get a voice take; fix the
   script. Tests mock Claude (`AI.ask`) and trap `fetch`: `npm test` must never spend a credit.
 - Autopilot `--auto`/`--draft` calls paid APIs: only with the user's OK. `--dry-run` is free.
@@ -66,6 +67,7 @@ node pipeline/cli.js autopilot --dry-run --auto  the plan and usage estimate (no
 node pipeline/cli.js check <slug>                schema + rules
 node pipeline/cli.js run <slug> --from voice --to voice   rebuild the tightened voice (no API calls)
 node pipeline/cli.js run <slug> --from score      timeline, sound, render, qa
+node pipeline/cli.js run <slug> --from voice --to post   new episode after its script: + shotsheet.jpg + post.txt
 node pipeline/cli.js stills <slug> 3.2 10.5      frames at given times → build/out/stills
 ```
 Targets: −14 LUFS, true peak ≤ −1.5 dBTP, 0 glitches, no shot under 0.65 s, ≤ 0.2 s after the last word.

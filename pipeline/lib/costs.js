@@ -15,7 +15,7 @@ const STEP = {
 };
 const MODES = {
   draft: ['ideate', 'write', 'check'],
-  auto: ['ideate', 'write', 'check', 'voice', 'plan', 'score', 'sound', 'render', 'shotsheet', 'qa', 'post'],
+  auto: ['ideate', 'write', 'check', 'voice', 'plan', 'score', 'sound', 'render', 'qa', 'shotsheet', 'post'],
 };
 const PIPELINE = ['write', 'voice', 'plan', 'score', 'sound', 'render', 'qa'];
 

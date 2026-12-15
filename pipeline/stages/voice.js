@@ -64,12 +64,14 @@ async function run(ctx) {
   }
   const own = ctx.opts.audio;
   if (own) { // a recording you made
+    ctx.freshTake = true;
     spawnSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-y', '-i', own, '-ar', '44100', '-b:a', '128k', vo]);
     if (ctx.opts.words) fs.copyFileSync(ctx.opts.words, wf);
   } else if (fs.existsSync(vo) && !ctx.opts.revoice) {
     ctx.log('voice/vo.raw.mp3 exists: keeping it (pass --revoice for a new take)');
   } else {
     G.assertReady(ctx, JSON.parse(fs.readFileSync(ctx.file('episode.json'), 'utf8'))); // the hard gate: no credit on a broken script
+    ctx.freshTake = true; // a new episode's first take (or --revoice): the plan stage may run by itself
     const v = ep.voice || {};
     const parts = chunks(ep);
     ctx.log(`ElevenLabs is reading ${parts.length} part(s) with voice ${v.name || v.id || DEFAULT_VOICE} (${v.model || TTS_MODEL})…`);
