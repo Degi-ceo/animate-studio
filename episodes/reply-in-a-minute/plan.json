@@ -1,0 +1,331 @@
+{
+ "arc": [
+  {
+   "from": 0,
+   "to": 3.08,
+   "part": "hook",
+   "energy": 4,
+   "intent": "Slam in on his dead 2 AM face under a 19-day counter, then rewind to the fatal promise 'I'll reply in a minute' landing as a hit."
+  },
+  {
+   "from": 3.08,
+   "to": 11.32,
+   "part": "setup",
+   "energy": 3,
+   "intent": "Rewind to 7 PM: Sam's friendly text buzzes in, he reads it instantly, and the SEEN receipt traps him."
+  },
+  {
+   "from": 11.32,
+   "to": 18.66,
+   "part": "escalation",
+   "energy": 3,
+   "intent": "He overthinks an easy question, postpones it for 'energy', repeats the promise, and by midnight replying already feels rude."
+  },
+  {
+   "from": 18.66,
+   "to": 29.65,
+   "part": "escalation",
+   "energy": 4,
+   "intent": "Day cards and the climbing HUD stack the guilt (weird, then apology, joke and excuse) until Sam goes online thriving and he breaks down."
+  },
+  {
+   "from": 29.65,
+   "to": 36.54,
+   "part": "escalation",
+   "energy": 4,
+   "intent": "Heroic 2 AM comeback: he writes the perfect three-paragraph reply, crowns it ART and flops asleep proud."
+  },
+  {
+   "from": 36.54,
+   "to": 42.06,
+   "part": "escalation",
+   "energy": 5,
+   "intent": "He meets Sam, gets 'You never replied' and argues back, dreamy about how beautiful his message was."
+  },
+  {
+   "from": 42.06,
+   "to": 43.16,
+   "part": "twist",
+   "energy": 1,
+   "intent": "Music drops to silence on a calm, smug scroll up: the breath before the reveal."
+  },
+  {
+   "from": 43.16,
+   "to": 44.3,
+   "part": "twist",
+   "energy": 5,
+   "intent": "Flash and crash onto the phone: the message is still a DRAFT."
+  },
+  {
+   "from": 44.3,
+   "to": 47.41,
+   "part": "payoff",
+   "energy": 3,
+   "intent": "The cat facepalms, he freezes grey at 100% guilt, and a tumbleweed rolls between him and the waiting Sam."
+  },
+  {
+   "from": 47.41,
+   "to": 50.28,
+   "part": "loop",
+   "energy": 3,
+   "intent": "Deadpan 'okay, okay' and the same smug promise with the same title, flowing straight back to 'Nineteen days ago'."
+  }
+ ],
+ "seconds": [
+  {
+   "t": 0,
+   "see": "Crash-in on him in bed at night, dead-eyed, face lit by his phone. The HUD slams in: DAYS SINCE TEXT 19, GUILT 95%. At 0.83 a whip cuts to a purple sunburst void where he points backwards over his shoulder as rewind lines stream past.",
+   "hear": "Bouncy music kicks in, crash whoosh, rewind zip"
+  },
+  {
+   "t": 1,
+   "see": "A REWIND stamp hits on 'said'. At 1.9 a whip lands on him on the sofa in the evening, grinning smugly with one finger up and the phone in his hand; the title 'I'll reply in a minute' pops on.",
+   "hear": "Whoosh, title pop"
+  },
+  {
+   "t": 2,
+   "see": "Stars twinkle around the raised finger. On 'minute' a white flash, screen shake and stamp HIT. The cat beside him watches.",
+   "hear": "Big thud on 'minute'"
+  },
+  {
+   "t": 3,
+   "see": "Cut to a close-up of the grey tabby giving a slow judging stare while the camera creeps in.",
+   "hear": "Music thins and a clock tick-tocks"
+  },
+  {
+   "t": 4,
+   "see": "On 'still' a red title card slams in: MINUTE 27,360 / AND COUNTING. At 4.78 a whip rewinds back to the sofa with a 7:00 PM clock.",
+   "hear": "Card pop, rewind whoosh"
+  },
+  {
+   "t": 5,
+   "see": "Wide on the sofa: he leans back relaxed, the cat asleep, and the HUD resets to 0 days and 0% guilt. On 'Sam' it cuts to the phone dropping onto the coffee table and buzzing, with a BZZT stamp.",
+   "hear": "Phone ding plus buzz"
+  },
+  {
+   "t": 6,
+   "see": "The phone shivers on the table. At 6.51 cut to his face lighting up as the message card slides in: SAM, 'hey!! how have you been?'.",
+   "hear": "Soft notification chime under the bouncy music"
+  },
+  {
+   "t": 7,
+   "see": "Slow push on his happy reading face while the message card floats. At 7.82 cut to the cat, eyes open, watching him.",
+   "hear": "Music bounces on"
+  },
+  {
+   "t": 8,
+   "see": "Cat close-up holds. At 8.6 a punch-in to his excited face, thumb jabbing the screen, with speed lines and a TAP stamp.",
+   "hear": "Click on 'read'"
+  },
+  {
+   "t": 9,
+   "see": "The push keeps going: thumb on the screen, eyes wide. At 9.8 a zoom into the red void where he grabs his head in shock.",
+   "hear": "Music flips to sneaky"
+  },
+  {
+   "t": 10,
+   "see": "On 'knows' the SEEN stamp HITS with a flash and shake; a red exclamation mark pops over his head.",
+   "hear": "Stab sting plus thud"
+  },
+  {
+   "t": 11,
+   "see": "The shake settles. At 11.32 cut to the sofa: hand on chin, question marks bobbing, the cat watching.",
+   "hear": "Sneaky pizzicato"
+  },
+  {
+   "t": 12,
+   "see": "The slow push continues; on 'good' a HMM stamp wobbles beside his head.",
+   "hear": "Sneaky music"
+  },
+  {
+   "t": 13,
+   "see": "At 13.29 cut wide: he melts back into the sofa, hands behind his head, and a SIGH stamp floats up.",
+   "hear": "Big sigh sfx"
+  },
+  {
+   "t": 14,
+   "see": "On 'With' cut to a yellow sunburst where his imagined energetic future self cheers, fists up, with rays.",
+   "hear": "Mini fanfare sting"
+  },
+  {
+   "t": 15,
+   "see": "At 15.19 back to the sofa face: smug finger up, blushing, the cat beside him now judging hard.",
+   "hear": "Tick on 'minute'"
+  },
+  {
+   "t": 16,
+   "see": "At 16.39 a whip to bed: a 12:00 AM clock, bedside clock 12:00, and him in bed at night still smugly holding the phone. The HUD guilt ticks to 5%.",
+   "hear": "Whoosh, music turns sleepy"
+  },
+  {
+   "t": 17,
+   "see": "He nods to himself, 'too late'. On 'Rude' cut to the phone plopping face-down on the nightstand with a PLOP! stamp.",
+   "hear": "Pop sfx"
+  },
+  {
+   "t": 18,
+   "see": "The phone lies dark. At 18.66 a whip to a purple card, DAY 3 / STILL ON READ, while the HUD jumps to 3 days and 30%.",
+   "hear": "Music turns tense, card pop"
+  },
+  {
+   "t": 19,
+   "see": "On 'it's' cut to the sofa in daylight: shaky handheld, sweating, staring at the phone.",
+   "hear": "Tense pulse"
+  },
+  {
+   "t": 20,
+   "see": "At 20.29 a whip to him standing in the evening living room, hand on heart, sad. The HUD climbs to 7 days and 55%.",
+   "hear": "Whoosh"
+  },
+  {
+   "t": 21,
+   "see": "On 'apology' cut to him at the desk, typing nervously, as a SORRY stamp lands.",
+   "hear": "Keyboard clatter"
+  },
+  {
+   "t": 22,
+   "see": "At 22.14 cut to his smug face typing; a LOL stamp hits on 'joke'. On 'excuse' cut to the purple void where he panics, hands on head, sweat and question marks flying under handheld shake.",
+   "hear": "Typing, tense music rising"
+  },
+  {
+   "t": 23,
+   "see": "The panic shake continues. At 23.75 a whip to the sofa in the day with a 4:12 PM clock; the HUD hits 12 days and 80%.",
+   "hear": "Whoosh"
+  },
+  {
+   "t": 24,
+   "see": "On 'Sam' a crash onto his shocked face as the phone card shows SAM, a green 'online' and 'seen 12 days ago'.",
+   "hear": "Ding on 'online'"
+  },
+  {
+   "t": 25,
+   "see": "At 25.65 cut to the phone landing on the coffee table, a story card on its screen: SAM, 'beach day!!'.",
+   "hear": "Tense pulse"
+  },
+  {
+   "t": 26,
+   "see": "Slow push on the phone; the card glows.",
+   "hear": "Tense pulse"
+  },
+  {
+   "t": 27,
+   "see": "On 'thriving' a crash to his annoyed close-up with a throbbing anger vein. At 27.99 cut to the blue void: crying, hugging himself, sliding down.",
+   "hear": "Music turns sad"
+  },
+  {
+   "t": 28,
+   "see": "Tears stream. On 'moved' the HIT lands: flash and shake.",
+   "hear": "Thud"
+  },
+  {
+   "t": 29,
+   "see": "He finishes slumping. At 29.65 a whip to bed at night with a 2:00 AM clock and bedside clock 2:00; the HUD reads 19 days and 95%.",
+   "hear": "Music swells heroic"
+  },
+  {
+   "t": 30,
+   "see": "The push-in continues and a CLICK stamp lands on 'Two' as he unlocks the phone with grim resolve.",
+   "hear": "Click"
+  },
+  {
+   "t": 31,
+   "see": "At 31.19 cut to his excited face typing in bed, stars sparkling; a TAP TAP stamp hits on 'perfect'.",
+   "hear": "Heroic music"
+  },
+  {
+   "t": 32,
+   "see": "At 32.75 cut to his proud face as the phone card shows the long message with a SEND button.",
+   "hear": "Heroic music"
+  },
+  {
+   "t": 33,
+   "see": "On 'One' cut to the yellow void: hand on heart, rays blazing.",
+   "hear": "Music builds"
+  },
+  {
+   "t": 34,
+   "see": "On 'Art' the ART stamp HITS with a flash and shake.",
+   "hear": "Thud plus fanfare"
+  },
+  {
+   "t": 35,
+   "see": "At 35.17 he flies through the air in an arc and lands flat in bed; a FLOMP stamp hits and Zs drift up.",
+   "hear": "Thud, music winds down"
+  },
+  {
+   "t": 36,
+   "see": "Zs float off. At 36.54 a whip outside into daylight with a 12:30 PM clock; he waves happily.",
+   "hear": "Whoosh, bouncy music returns"
+  },
+  {
+   "t": 37,
+   "see": "Still waving, pushing in, big grin.",
+   "hear": "Bouncy music"
+  },
+  {
+   "t": 38,
+   "see": "At 38.02 cut to a two-shot: Sam, annoyed, talks to him against a green burst.",
+   "hear": "Bouncy music"
+  },
+  {
+   "t": 39,
+   "see": "The push lands on 'never' with a record scratch. At 39.73 cut to a red two-shot where he argues back, furious, exclaim mark popping.",
+   "hear": "Scratch"
+  },
+  {
+   "t": 40,
+   "see": "He rants with an anger vein; Sam squints, suspicious.",
+   "hear": "Bouncy music"
+  },
+  {
+   "t": 41,
+   "see": "On 'It' cut to the pink void: dreamy, hand on heart, hearts floating.",
+   "hear": "Bouncy music"
+  },
+  {
+   "t": 42,
+   "see": "At 42.06 cut outside: a calm, smug face scrolling his phone.",
+   "hear": "Music cuts to dead silence"
+  },
+  {
+   "t": 43,
+   "see": "At 43.16 a white flash and punch-in on his shocked face; the phone card reads DRAFT · NOT SENT with a red SEND button. On 'draft' the HIT lands.",
+   "hear": "Timpani plus thud"
+  },
+  {
+   "t": 44,
+   "see": "Sweat drips. At 44.3 cut to the cat facepalming.",
+   "hear": "Tense drone"
+  },
+  {
+   "t": 45,
+   "see": "On 'Unsent' cut to the dark void: he freezes and drains to grey as the HUD guilt hits 100%.",
+   "hear": "Sigh"
+  },
+  {
+   "t": 46,
+   "see": "At 46.31 cut to the two-shot: Sam, labelled WAITING, stares while a tumbleweed rolls between them.",
+   "hear": "Crickets"
+  },
+  {
+   "t": 47,
+   "see": "At 47.41 cut outside: sweating, a nervous shrug.",
+   "hear": "Bouncy music restarts"
+  },
+  {
+   "t": 48,
+   "see": "At 48.42 a whip to the smug finger-up pose with the phone, blushing; the title 'I'll reply in a minute' pops on.",
+   "hear": "Whoosh, title pop"
+  },
+  {
+   "t": 49,
+   "see": "A TICK stamp lands on 'minute' and the camera starts pulling back.",
+   "hear": "Tick"
+  },
+  {
+   "t": 50,
+   "see": "The pull-back finishes on the smug pose under the HUD at 19 days, ready to loop to 'Nineteen days ago'.",
+   "hear": "Bouncy music button"
+  }
+ ]
+}

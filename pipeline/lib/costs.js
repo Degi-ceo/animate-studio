@@ -3,7 +3,7 @@
 const STEP = {
   ideate: { cost: 'claude', what: '5 scored candidates, the best one becomes idea.json' },
   write: { cost: 'claude', what: 'episode.json, auto-repaired up to 2 times' },
-  check: { cost: 'free', what: 'schema + rules + 115-145 words (the gate before the voice)' },
+  check: { cost: 'free', what: 'schema + rules + 180-205 words (the gate before the voice)' },
   voice: { cost: 'elevenlabs', what: 'text-to-speech + speech-to-text' },
   plan: { cost: 'claude', what: 'second-by-second plan, auto-repaired up to 2 times' },
   score: { cost: 'free', what: 'timeline.json' },
@@ -32,7 +32,7 @@ function estimate(mode = 'draft', count = 1) {
   return {
     episodes: n,
     claude: { calls: { min: lo * n, max: hi * n } },
-    elevenlabs: voiced ? { ttsChars: 950 * n, sttSeconds: 60 * n, note: '≤145 words ≈ 950 characters and ≤60 s of audio per episode' } : { ttsChars: 0, sttSeconds: 0, note: 'no ElevenLabs in this mode' },
+    elevenlabs: voiced ? { ttsChars: 1350 * n, sttSeconds: 110 * n, note: '≤205 words ≈ 1350 characters and ≤110 s of raw audio per episode' } : { ttsChars: 0, sttSeconds: 0, note: 'no ElevenLabs in this mode' },
   };
 }
 

@@ -1,6 +1,7 @@
 // QA: contact sheet, loudness, pacing, animation glitches, file size and the story-logic rules
 // (lib/rules.js) -> qa.txt. Rule errors fail the stage.
 const fs = require('fs');
+const MIN_LENGTH = 61; // seconds: just over a minute (TikTok rewards), aim ~65
 const path = require('path');
 const { spawnSync } = require('child_process');
 const E = require('../lib/episode');
@@ -39,6 +40,8 @@ function run(ctx) {
   if (film) {
     const p = JSON.parse(spawnSync(process.env.FFPROBE || 'ffprobe', ['-v', 'error', '-show_entries', 'format=duration,size', '-of', 'json', film], { encoding: 'utf8' }).stdout || '{}').format || {};
     report.push(`file: ${path.basename(film)} ${(+p.duration || 0).toFixed(2)} s, ${((+p.size || 0) / 1e6).toFixed(1)} MB`);
+    const d = +p.duration || 0;
+    report.push(d >= MIN_LENGTH ? `length: ${d.toFixed(1)} s, over one minute` : `⚠ length: ${d.toFixed(1)} s, under ${MIN_LENGTH} s (TikTok rewards count only videos over 1 minute): write 180-205 words`);
   }
   const last = tl.WORDS.length ? tl.WORDS[tl.WORDS.length - 1][2] : 0;
   report.push(`loop: ${(tl.DURATION - last).toFixed(2)} s from the last word to the end`);

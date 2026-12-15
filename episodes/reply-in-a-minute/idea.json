@@ -1,0 +1,30 @@
+{
+  "slug": "reply-in-a-minute",
+  "title": "Reply In A Minute",
+  "premise": "He reads a friend's message, decides to reply 'in a minute', and the minute stretches into weeks of guilt.",
+  "hook": "I'll reply in a minute.",
+  "twist": "He finally crafts the perfect reply, then the friend, met outside, says they never got it: it's been sitting typed but unsent the whole time.",
+  "loop": "Okay, okay. I'll reply in a minute.",
+  "hud_idea": "DAYS SINCE TEXT / GUILT",
+  "sets_used": [
+    "sofa",
+    "insert",
+    "bed",
+    "card",
+    "void",
+    "outside",
+    "twoShot",
+    "cat"
+  ],
+  "language": "en",
+  "format": "9:16",
+  "scores": {
+    "hook": 9,
+    "fit": 8,
+    "escalation": 8,
+    "loop": 9,
+    "total": 34
+  },
+  "picked": true,
+  "from": "just-checking-the-fridge/ideas-candidates.json"
+}

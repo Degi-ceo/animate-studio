@@ -24,11 +24,14 @@ pipeline/                 the production line: node pipeline/cli.js run <slug> [
   stages/qa.js            sheet, loudness, pacing, glitches, file size, rules → qa.txt (rule errors fail)
   lib/episode.js          schema validation + normalize
   lib/repair.js           bounded auto-repair (maxRetries 2): only violations + current JSON go back to Claude
-  lib/gate.js             the hard gate before ElevenLabs: schema + rules + 115-145 words; blocked.json
+  lib/gate.js             the hard gate before ElevenLabs: schema + rules + 180-205 words (~1:05) + no narration about
+                          missing_assets; blocked.json
+  lib/dedup.js            series memory: past titles/ideas, every spoken line and on-screen gag (ideate + write)
   lib/costs.js            FREE / PAID per step + usage estimate (CLI --dry-run and /api/stages)
   lib/missing.js          episodes/missing-assets.json (count + slugs)
   lib/post.js             post.txt publishing pack
-  lib/rules.js            story logic: clock vs time, time continuity, catalogue-only props/objects, title+clock, min shot 0.65 s
+  lib/rules.js            story logic: clock vs time, time continuity, catalogue-only props/objects, title+clock, min shot 0.65 s,
+                          hero palette is a series constant (episode.HERO: mustard hoodie)
   lib/tighten.js          pause trimming + atempo with the word-time map
   lib/align.js            script beats ↔ spoken words
   tools/shotsheet.js      one frame per shot (+ --pair before/after): the review sheet for every visual change
@@ -70,4 +73,4 @@ node pipeline/cli.js run <slug> --from score      timeline, sound, render, qa
 node pipeline/cli.js run <slug> --from voice --to post   new episode after its script: + shotsheet.jpg + post.txt
 node pipeline/cli.js stills <slug> 3.2 10.5      frames at given times → build/out/stills
 ```
-Targets: −14 LUFS, true peak ≤ −1.5 dBTP, 0 glitches, no shot under 0.65 s, ≤ 0.2 s after the last word.
+Targets: length 61+ s (aim ~65 s), −14 LUFS, true peak ≤ −1.5 dBTP, 0 glitches, no shot under 0.65 s, ≤ 0.2 s after the last word.

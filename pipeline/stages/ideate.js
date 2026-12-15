@@ -14,60 +14,7 @@ const { repairLoop } = require('../lib/repair');
 const { catalogue } = require('./write');
 
 const CRITERIA = ['hook', 'fit', 'escalation', 'loop'];
-const SIMILAR = 0.5; // Jaccard overlap of content words that counts as "the same idea"
-const STOP = new Set('the a an and or but of to in on at for with my your his her its is are was were be been i im me you he she it we they this that just one so very not no yes then than when what who how all from into out up down off over again too can will do does did dont have has had get got'.split(' '));
-
-const words = (s) => new Set(String(s || '').toLowerCase().replace(/[^a-z0-9ąćęłńóśźż' ]+/g, ' ').split(/\s+/).map((w) => w.replace(/'/g, '')).filter((w) => w.length > 2 && !STOP.has(w)));
-function jaccard(a, b) {
-  const A = words(a), B = words(b);
-  if (!A.size || !B.size) return 0;
-  let n = 0; for (const w of A) if (B.has(w)) n++;
-  return n / (A.size + B.size - n);
-}
-
-// what the channel has already made: one record per episode folder
-function history(root) {
-  const dir = path.join(root, 'episodes');
-  if (!fs.existsSync(dir)) return [];
-  const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } };
-  return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => {
-    const ep0 = read(path.join(dir, d.name, 'episode.json')), idea0 = read(path.join(dir, d.name, 'idea.json'));
-    if (!ep0 && !idea0) return null; // not an episode (yet)
-    const ep = ep0 || {}, idea = idea0 || {};
-    const beats = Array.isArray(ep.beats) ? ep.beats : [];
-    const shots = beats.flatMap((b) => b.shots || (b.shot ? [b.shot] : []));
-    const say = (b) => (b ? E.stripTags(b.say) : '');
-    return {
-      slug: d.name,
-      title: ep.title || idea.title || d.name,
-      premise: ep.premise || idea.premise || '',
-      hook: idea.hook || say(beats[0]),
-      twist: idea.twist || '',
-      loop: idea.loop || say(beats[beats.length - 1]),
-      huds: [...new Set([...(ep.hud || []).map((h) => h.label), ...shots.flatMap((s) => Object.keys(s.hud || {}))])],
-      titles: [...new Set(shots.map((s) => s.title).filter(Boolean))],
-      scenes: [...new Set(shots.map((s) => s.scene).filter(Boolean))],
-    };
-  }).filter((h) => h && h.title);
-}
-
-function historyText(h) {
-  if (!h.length) return 'none yet';
-  return h.map((x) => `- "${x.title}": ${x.premise}${x.hook ? ` | hook: "${x.hook}"` : ''}${x.twist ? ` | twist: ${x.twist}` : ''}${x.loop ? ` | loop: "${x.loop}"` : ''}${x.huds.length ? ` | HUD: ${x.huds.join(' / ')}` : ''}${x.titles.length ? ` | on-screen titles: ${x.titles.join(', ')}` : ''}${x.scenes.length ? ` | sets: ${x.scenes.join(', ')}` : ''}`).join('\n');
-}
-
-// the same idea as something already made, or as a better-scored candidate?
-function duplicateOf(c, past) {
-  for (const p of past) {
-    if (E.slugify(c.title) === E.slugify(p.title)) return `same title as "${p.title}"`;
-    const pairs = [['title', 'title'], ['premise', 'premise'], ['hook', 'hook'], ['twist', 'twist'], ['loop', 'loop'], ['hook', 'loop'], ['loop', 'hook']];
-    for (const [a, b] of pairs) {
-      const s = jaccard(c[a], p[b]);
-      if (s >= SIMILAR) return `${a} repeats the ${b} of "${p.title}" (${Math.round(s * 100)}% the same words)`;
-    }
-  }
-  return null;
-}
+const { history, historyText, jaccard, ideaRepeat: duplicateOf } = require('../lib/dedup');
 
 const clamp = (v) => Math.max(0, Math.min(10, Number(v) || 0));
 

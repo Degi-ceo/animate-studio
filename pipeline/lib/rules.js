@@ -29,8 +29,15 @@ function partOfDay(text, assumeAM = true) {
   return 'evening';
 }
 
+// the hero's palette is a series constant: check the RAW episode (normalize() overwrites it with HERO)
+function hero(ep) {
+  const HERO = require('./episode').HERO, h = (ep && ep.cast && ep.cast.hero) || {};
+  return Object.keys(HERO).filter((k) => h[k] && String(h[k]).toUpperCase() !== HERO[k])
+    .map((k) => `cast.hero.${k}: the hero always wears his series look (${k} ${HERO[k]}), not ${h[k]}`);
+}
+
 function episode(ep) {
-  const errors = [], warnings = [];
+  const errors = hero(ep), warnings = [];
   let time = 'day', shown = null; // shown: the last clock on screen, in force until a new clock or a time jump
   ep.beats.forEach((b, bi) => (b.shots || [b.shot]).forEach((s, si) => {
     const P = `beats[${bi}]${b.shots && b.shots.length > 1 ? `.shots[${si}]` : ''}`;
@@ -65,4 +72,4 @@ function timeline(tl) {
   return { errors, warnings };
 }
 
-module.exports = { episode, timeline, partOfDay, MIN_SHOT };
+module.exports = { episode, hero, timeline, partOfDay, MIN_SHOT };

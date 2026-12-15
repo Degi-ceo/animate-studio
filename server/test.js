@@ -44,7 +44,7 @@ const S = require('./state');
   assert(stg.pipeline.find((s) => s.id === 'voice').cost === 'elevenlabs' && stg.pipeline.find((s) => s.id === 'render').paid === false);
   assert(ep.stages.every((s) => typeof s.paid === 'boolean' && s.cost), 'episode stages say free or paid');
   const [, apl] = await json('/api/autopilot/plan?mode=auto&count=2');
-  assert(apl.mode === 'auto' && apl.steps.some((s) => s.id === 'shotsheet') && apl.estimate.elevenlabs.ttsChars === 1900);
+  assert(apl.mode === 'auto' && apl.steps.some((s) => s.id === 'shotsheet') && apl.estimate.elevenlabs.ttsChars === 2700);
   const [, dpl] = await json('/api/autopilot/plan?mode=draft');
   assert(dpl.steps.every((s) => s.cost !== 'elevenlabs'), 'draft never voices');
   const [s400b] = await json('/api/autopilot', { method: 'POST', headers: H, body: JSON.stringify({ mode: 'everything' }) });
