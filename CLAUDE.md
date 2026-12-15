@@ -43,6 +43,9 @@ studio/                   the renderer (runs in the browser)
   engine/                 vendored toolkit: render.js (stills, sheet, video, mux), audio/, video/
   engine/video/chars.js   LEGACY: only used by `render.js cast`. Do not edit it for episode work.
 server/, studio-app/      the local web app (API + UI); `npm test` runs server/test.js
+                          UI (English): Command Center (Autopilot, candidates, episode grid), Audio & Assets,
+                          Queue / Logs (stepper + live SSE log + blocked.json). Paid ranges need confirm/paid: true
+                          (POST /api/autopilot, POST /api/episodes/:slug/produce), else 402
 assets/audio/             optional samples: music/<mood>, sfx/<name> (see its README)
 ```
 

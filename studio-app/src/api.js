@@ -18,7 +18,7 @@ let es = null;
 function connect() {
   if (es) return;
   es = new EventSource('/api/events');
-  for (const type of ['job', 'log', 'episode', 'ideas']) es.addEventListener(type, (e) => { const d = JSON.parse(e.data); for (const fn of subs) fn(type, d); });
+  for (const type of ['job', 'log', 'episode', 'episodes', 'ideas']) es.addEventListener(type, (e) => { const d = JSON.parse(e.data); for (const fn of subs) fn(type, d); });
   es.onerror = () => { es.close(); es = null; setTimeout(connect, 2000); };
 }
 export function useEvents(fn) {
@@ -38,3 +38,9 @@ export const FORMATS = [['9:16', 'Vertical 9:16 (TikTok, Reels, Shorts)'], ['16:
 export const STAGE_LABEL = { write: 'Script', voice: 'Voiceover', plan: 'Direction', score: 'Edit', sound: 'Sound', render: 'Render', qa: 'QA' };
 export const STATUS_LABEL = { done: 'done', stale: 'out of date', todo: 'to do', skipped: 'skipped' };
 export const ago = (ms) => { if (!ms) return ''; const s = (Date.now() - ms) / 1000; return s < 90 ? 'just now' : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`; };
+
+// every step a job can walk through (pipeline + autopilot), with its cost from /api/stages
+export const STEP_LABEL = { ideate: 'Idea', write: 'Script', check: 'Gate', voice: 'Voice', plan: 'Plan', score: 'Score', sound: 'Sound', render: 'Render', qa: 'QA', shotsheet: 'Shotsheet', post: 'Post' };
+export const PAID_STEPS = new Set(['ideate', 'write', 'voice', 'plan']);
+export const mmss = (s) => (s == null ? '–' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`);
+export const ACTIVE = (j) => j && (j.status === 'running' || j.status === 'queued');

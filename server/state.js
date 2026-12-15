@@ -94,6 +94,44 @@ function problems(slug, stage) {
   return out;
 }
 
+// the grid's poster: one cell of shotsheet.jpg (the first shot with a title: the hook), else a frame of the film.
+// Cached as build/thumb.jpg (build/ is not in git), remade when its source changes.
+function thumb(slug) {
+  const dir = dirOf(slug), out = path.join(dir, 'build', 'thumb.jpg'), sheet = path.join(dir, 'shotsheet.jpg');
+  const film = [path.join(dir, `${slug}.mp4`), path.join(dir, `${slug}-draft.mp4`)].find((f) => fs.existsSync(f));
+  const src = fs.existsSync(sheet) ? sheet : film;
+  if (!src) return null;
+  if (mtime(out) > mtime(src)) return out;
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  const { spawnSync } = require('child_process'), FF = process.env.FFMPEG || 'ffmpeg';
+  let vf, input = ['-i', src];
+  if (src === sheet) { // shotsheet.js: 8 columns, each cell = the frame + 6 px wide, + 40 px tall (label strip on top)
+    const p = spawnSync(process.env.FFPROBE || 'ffprobe', ['-v', 'error', '-show_entries', 'stream=width', '-of', 'csv=p=0', sheet], { encoding: 'utf8' });
+    const W = +p.stdout.trim(), cellW = Math.floor(W / 8), cw = cellW - 6, land = (readJSON(path.join(dir, 'episode.json'), {}) || {}).format === '16:9';
+    const chh = Math.round(land ? (cw * 9) / 16 : (cw * 16) / 9), cellH = chh + 40;
+    const shots = (readJSON(path.join(dir, 'timeline.json'), {}) || {}).SHOTS || [];
+    const k = Math.max(0, shots.findIndex((s) => s.title)) || Math.min(1, shots.length - 1);
+    vf = `crop=${cw}:${chh}:${(k % 8) * cellW + 3}:${Math.floor(k / 8) * cellH + 37},scale=360:-2`;
+  } else { input = ['-ss', '2', '-i', src]; vf = 'scale=360:-2'; }
+  const r = spawnSync(FF, ['-v', 'error', '-y', ...input, '-frames:v', '1', '-vf', vf, '-q:v', '4', out]);
+  return r.status === 0 && fs.existsSync(out) ? out : null;
+}
+
+// what qa.txt says: length, loudness and a verdict (pass | warn | fail)
+function facts(dir) {
+  const qa = fs.existsSync(path.join(dir, 'qa.txt')) ? fs.readFileSync(path.join(dir, 'qa.txt'), 'utf8') : '';
+  if (!qa) return { duration: null, lufs: null, qa: null };
+  const d = /\.mp4 ([\d.]+) s/.exec(qa), l = /loudness: (-?[\d.]+) LUFS/.exec(qa);
+  return { duration: d ? +d[1] : null, lufs: l ? +l[1] : null, qa: /✗/.test(qa) ? 'fail' : /⚠/.test(qa) ? 'warn' : 'pass' };
+}
+// one word for the grid: blocked (the gate refused it) | draft (a script, no voice yet) | working | ready (a film)
+function phase(s) {
+  if (s.blocked) return 'blocked';
+  if (s.video && s.qa && s.qa !== 'fail') return 'ready';
+  if (!s.voiced) return 'draft';
+  return 'working';
+}
+
 function summary(slug) {
   const dir = dirOf(slug);
   if (!fs.existsSync(dir)) return null;
@@ -101,14 +139,21 @@ function summary(slug) {
   const ep = readJSON(path.join(dir, 'episode.json'));
   const st = stages(slug), s = settings(slug);
   const video = st.find((x) => x.id === 'render');
-  return {
+  const out = {
     slug, title: (ep && ep.title) || idea.title || slug, premise: idea.premise || (ep && ep.logline) || '',
     stages: st, settings: s, paused: s.paused || null, blocked: readJSON(path.join(dir, 'blocked.json')),
     candidates: fs.existsSync(path.join(dir, 'ideas-candidates.json')),
     beats: ep && ep.beats ? ep.beats.length : 0,
+    words: ep && ep.beats ? require('../pipeline/lib/gate').wordCount(ep) : 0,
     video: video.status !== 'todo' ? `/ep/${slug}/${video.file}` : null,
+    shotsheet: fs.existsSync(path.join(dir, 'shotsheet.jpg')) ? `/ep/${slug}/shotsheet.jpg?v=${Math.round(mtime(path.join(dir, 'shotsheet.jpg')))}` : null,
+    thumb: fs.existsSync(path.join(dir, 'shotsheet.jpg')) || video.status !== 'todo' ? `/api/episodes/${slug}/thumb.jpg?v=${Math.round(Math.max(mtime(path.join(dir, 'shotsheet.jpg')), video.at || 0))}` : null,
+    voiced: fs.existsSync(path.join(dir, 'voice', 'vo.raw.mp3')) || fs.existsSync(path.join(dir, 'voice', 'vo.mp3')),
+    ...facts(dir),
     updated: Math.max(...st.map((x) => x.at || 0), mtime(path.join(dir, 'idea.json'))),
   };
+  out.status = phase(out);
+  return out;
 }
 
 function list() {
@@ -130,4 +175,4 @@ function detail(slug) {
   });
 }
 
-module.exports = { ROOT, EPISODES, STAGES, GATES, OUTPUT, dirOf, settings, saveSettings, stages, problems, summary, list, detail, readJSON };
+module.exports = { thumb, ROOT, EPISODES, STAGES, GATES, OUTPUT, dirOf, settings, saveSettings, stages, problems, summary, list, detail, readJSON };

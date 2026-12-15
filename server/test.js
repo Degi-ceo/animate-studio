@@ -49,6 +49,8 @@ const S = require('./state');
   assert(dpl.steps.every((s) => s.cost !== 'elevenlabs'), 'draft never voices');
   const [s400b] = await json('/api/autopilot', { method: 'POST', headers: H, body: JSON.stringify({ mode: 'everything' }) });
   assert.strictEqual(s400b, 400);
+  const [s402a] = await json('/api/autopilot', { method: 'POST', headers: H, body: JSON.stringify({ mode: 'draft' }) });
+  assert.strictEqual(s402a, 402, 'the autopilot never starts without a confirmation');
   const [, mis] = await json('/api/missing-assets');
   assert(mis && typeof mis.assets === 'object');
   const T = 'zz-autopilot-api-test', td = path.join(S.EPISODES, T);
@@ -71,6 +73,22 @@ const S = require('./state');
     assert.strictEqual(s409, 409);
   } finally { fs.rmSync(td, { recursive: true, force: true }); }
   ok('autopilot API: stages FREE/PAID, plan + estimate, missing assets, candidates + select (409 after the voice)');
+
+  // cockpit: what the grid shows, paid ranges need a confirmation, the stepper follows the CLI output
+  const ready = eps.find((e) => e.slug === 'reply-in-a-minute');
+  assert(ready && ready.status === 'ready' && ready.duration > 40 && ready.lufs < -13 && ['pass', 'warn'].includes(ready.qa) && /shotsheet\.jpg/.test(ready.shotsheet), JSON.stringify(ready));
+  const [s402, e402] = await json(`/api/episodes/${ep.slug}/produce`, { method: 'POST', headers: H, body: JSON.stringify({ from: 'voice', to: 'post' }) });
+  assert(s402 === 402 && /voice \+ plan/.test(e402.error), `paid range refused without a confirmation: ${s402} ${e402.error}`);
+  const [s400p] = await json(`/api/episodes/${ep.slug}/produce`, { method: 'POST', headers: H, body: JSON.stringify({ from: 'post', to: 'score' }) });
+  assert.strictEqual(s400p, 400);
+  const J = require('./jobs');
+  const fj = { kind: 'autopilot', opts: { mode: 'draft' }, doneSteps: [], stage: 'ideate' }; fj.steps = J.stepsOf(fj);
+  for (const l of ['[my-ep] Claude is writing the script and storyboard…', '[my-ep] ✓ check: 41 beats, 190 words, rules OK']) J.track(fj, l);
+  assert.deepStrictEqual([fj.steps, fj.doneSteps, fj.slugs], [['ideate', 'write', 'check'], ['ideate', 'write', 'check'], ['my-ep']]);
+  const pj = { kind: 'produce', from: 'score', to: 'post', opts: {}, doneSteps: [] }; pj.steps = J.stepsOf(pj);
+  J.track(pj, '── score ──'); J.track(pj, '── sound ──');
+  assert.deepStrictEqual([pj.steps.length, pj.stage, pj.doneSteps], [6, 'sound', ['score']]);
+  ok('cockpit: status / length / LUFS / QA / shot sheet per episode; paid ranges need a confirmation (402); stepper');
 
   const r = await get(`/ep/${ep.slug}/timeline.json`, { range: 'bytes=0-9' });
   assert.strictEqual(r.status, 206); assert.strictEqual((await r.arrayBuffer()).byteLength, 10);

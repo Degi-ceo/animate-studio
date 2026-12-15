@@ -1,19 +1,32 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
-import Home from './Home.jsx';
+import Command from './Command.jsx';
 import Episode from './Episode.jsx';
-import Library from './Library.jsx';
+import Assets from './Assets.jsx';
+import { useJobs, JobDock, QueuePage } from './Jobs.jsx';
+import { ACTIVE } from './api.js';
 import './styles.css';
 
-// hash routes: #/, #/ep/<slug> and #/library
+// hash routes: #/ (Command Center), #/ep/<slug>, #/assets, #/queue (#/library still opens the assets page)
 function App() {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => { const f = () => setHash(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
-  const m = /^#\/ep\/([a-z0-9-]+)/.exec(hash), lib = /^#\/library/.test(hash);
+  const [jobs] = useJobs();
+  const ep = /^#\/ep\/([a-z0-9-]+)/.exec(hash), assets = /^#\/(assets|library)/.test(hash), queue = /^#\/queue/.test(hash);
+  const running = jobs.filter(ACTIVE).length;
+  const NAV = [['#/', 'Studio / Episodes', '▦', !ep && !assets && !queue || !!ep], ['#/assets', 'Audio & Assets', '♫', assets], ['#/queue', 'Queue / Logs', '≡', queue, running]];
   return (
-    <div className="app">
-      <header className="top"><a href="#/" className="brand">● Animate Studio</a><span className="muted">from idea to finished film</span><span className="grow" /><nav><a href="#/" className={!m && !lib ? 'on' : ''}>Episodes</a><a href="#/library" className={lib ? 'on' : ''}>Library</a></nav></header>
-      {m ? <Episode slug={m[1]} key={m[1]} /> : lib ? <Library /> : <Home />}
+    <div className="shell">
+      <nav className="side">
+        <a href="#/" className="brand"><span className="logo">●</span><span>Animate<b>Studio</b></span></a>
+        {NAV.map(([href, label, icon, on, n]) => <a key={href} href={href} className={`nav ${on ? 'on' : ''}`}><span className="ico">{icon}</span>{label}{n ? <span className="count">{n}</span> : null}</a>)}
+        <div className="grow" />
+        <div className="legend small"><span><i className="dot free" />FREE</span><span><i className="dot paid" />PAID</span></div>
+      </nav>
+      <div className="content">
+        {ep ? <div className="page"><Episode slug={ep[1]} key={ep[1]} /></div> : assets ? <Assets /> : queue ? <QueuePage jobs={jobs} /> : <Command jobs={jobs} />}
+      </div>
+      {!queue && <JobDock jobs={jobs} />}
     </div>
   );
 }
