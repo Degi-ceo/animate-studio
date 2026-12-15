@@ -213,6 +213,43 @@ const S = require('./state');
   const [pp] = await post(`/api/episodes/${vs.slug}/produce`, { from: 'voice', to: 'voice', redo: true }); assert.strictEqual(pp, 402, 'a fresh take needs paid: true');
   ok(`episode studio: validate (${v.errors.length} beat-mapped issues on a broken draft, 400 without beats), live canvas page (422 on a bad draft), nothing saved`);
   }
+  // Audio Manager on a temp copy of assets/audio: upload → normalized (44.1 kHz, silence trimmed, -1 dBFS peak) +
+  // SOURCES.md row, list sources, serve the file, revert to synth; bad names / types / bytes refused
+  {
+    const { execFileSync } = require('child_process'), os = require('os');
+    const T = fs.mkdtempSync(path.join(os.tmpdir(), 'audio-test-')), AD = path.join(T, 'audio');
+    fs.mkdirSync(path.join(AD, 'sfx'), { recursive: true }); fs.mkdirSync(path.join(AD, 'music'));
+    fs.copyFileSync(path.join(S.ROOT, 'assets/audio/SOURCES.md'), path.join(AD, 'SOURCES.md'));
+    fs.copyFileSync(path.join(S.ROOT, 'assets/audio/sfx/pop.wav'), path.join(AD, 'sfx/pop.wav'));
+    const keepDir = process.env.ANIMATE_AUDIO_DIR; process.env.ANIMATE_AUDIO_DIR = AD;
+    const AU = require('./audio');
+    try {
+      const tone = path.join(T, 'tone.wav'); // 0.5 s of silence, then a 1 s sine at -10 dB, 48 kHz
+      execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=mono:d=0.5', '-f', 'lavfi', '-i', 'sine=f=440:d=1:sample_rate=48000', '-filter_complex', '[1]volume=-10dB[s];[0][s]concat=n=2:v=0:a=1', tone]);
+      const up = (kind, name, buf, fn) => json(`/api/audio/${kind}/${name}`, { method: 'PUT', headers: { 'x-filename': encodeURIComponent(fn) }, body: buf });
+      let [as, ab] = await json('/api/audio');
+      assert.strictEqual(as, 200); assert.strictEqual(ab.music.length, 6); assert.strictEqual(ab.sfx.length, 21);
+      assert.strictEqual(ab.sfx.find((x) => x.name === 'pop').source, 'cc0'); assert.strictEqual(ab.sfx.find((x) => x.name === 'boing').source, 'synth');
+      let [us, ub] = await up('sfx', 'boing', fs.readFileSync(tone), 'my boing.wav');
+      assert.strictEqual(us, 200, JSON.stringify(ub));
+      const pr = AU.probe(path.join(AD, 'sfx/boing.wav'));
+      assert.strictEqual(pr.rate, 44100); assert(Math.abs(pr.duration - 1) < 0.05, `leading silence trimmed (${pr.duration} s)`);
+      assert(Math.abs(AU.peak(path.join(AD, 'sfx/boing.wav')) + 1) <= 0.3, 'peak at -1 dBFS');
+      assert(/\| `sfx\/boing\.wav` \| my boing\.wav \|/.test(fs.readFileSync(path.join(AD, 'SOURCES.md'), 'utf8')), 'SOURCES.md row');
+      [us] = await up('music', 'tense', fs.readFileSync(tone), 't.wav'); assert.strictEqual(us, 200);
+      assert(fs.existsSync(path.join(AD, 'music/tense.mp3')) && AU.probe(path.join(AD, 'music/tense.mp3')).codec === 'mp3', 'music → mp3');
+      [, ab] = await json('/api/audio'); assert.strictEqual(ab.sfx.find((x) => x.name === 'boing').source, 'custom');
+      assert.strictEqual((await get('/api/audio/sfx/boing/file')).status, 200); assert.strictEqual((await get('/api/audio/sfx/zap/file')).status, 404);
+      [us] = await up('sfx', 'nope', fs.readFileSync(tone), 'a.wav'); assert.strictEqual(us, 400);
+      [us] = await up('sfx', 'zap', fs.readFileSync(tone), 'a.ogg'); assert.strictEqual(us, 415);
+      [us] = await up('sfx', 'zap', Buffer.from('not audio at all'), 'a.wav'); assert.strictEqual(us, 422);
+      assert(!fs.existsSync(path.join(AD, 'sfx/zap.wav')), 'a refused upload leaves nothing');
+      let [rs] = await json('/api/audio/sfx/boing', { method: 'DELETE' }); assert.strictEqual(rs, 200);
+      assert(!fs.existsSync(path.join(AD, 'sfx/boing.wav')) && !/sfx\/boing/.test(fs.readFileSync(path.join(AD, 'SOURCES.md'), 'utf8')), 'file and row gone');
+      [rs] = await json('/api/audio/sfx/boing', { method: 'DELETE' }); assert.strictEqual(rs, 404);
+    } finally { if (keepDir) process.env.ANIMATE_AUDIO_DIR = keepDir; else delete process.env.ANIMATE_AUDIO_DIR; fs.rmSync(T, { recursive: true, force: true }); }
+    ok('audio manager: upload normalized (44.1 kHz, silence trimmed, −1 dBFS, music → mp3) + SOURCES.md, revert to synth, 400/415/422 refused');
+  }
   assert.strictEqual(calls, 2, 'only the two mocked quota reads');
 
   server.close(); console.log('all good'); process.exit(0);

@@ -12,6 +12,7 @@ const COSTS = require('../pipeline/lib/costs');
 const J = require('./jobs');
 const SV = require('./services');
 const CFG = require('../pipeline/lib/config');
+const AU = require('./audio');
 
 // keys live in .env next to package.json (gitignored), never in the repo or the browser
 (function loadEnv() {
@@ -52,6 +53,13 @@ function serveFile(req, res, base, rel) {
   if (req.method === 'HEAD') return res.end();
   fs.createReadStream(f).pipe(res);
 }
+
+// raw bytes (audio uploads), capped
+const raw = (req, max) => new Promise((resolve, reject) => {
+  const parts = []; let n = 0;
+  req.on('data', (d) => { n += d.length; if (n > max) { reject(Object.assign(new Error('file too large (25 MB max)'), { status: 413 })); req.destroy(); } else parts.push(d); });
+  req.on('end', () => resolve(Buffer.concat(parts))); req.on('error', reject);
+});
 
 const routes = [];
 const route = (method, re, fn) => routes.push({ method, re, fn });
@@ -172,6 +180,10 @@ route('POST', /^\/api\/autopilot$/, async (req) => {
 });
 route('GET', /^\/api\/autopilot\/plan$/, (req) => { const q = new URL(req.url, 'http://x').searchParams; return COSTS.plan(q.get('mode') === 'auto' ? 'auto' : 'draft', Math.max(1, Math.min(10, +q.get('count') || 1))); });
 route('GET', /^\/api\/stages$/, () => ({ pipeline: COSTS.stages(), autopilot: { draft: COSTS.plan('draft').steps, auto: COSTS.plan('auto').steps } }));
+// Audio Manager (assets/audio): list, upload (raw body + x-filename, normalized by ffmpeg), revert to synth
+route('GET', /^\/api\/audio$/, () => AU.list());
+route('PUT', /^\/api\/audio\/(music|sfx)\/([a-z0-9_-]+)$/, async (req, m) => AU.upload(m[1], m[2], await raw(req, AU.MAX_BYTES), decodeURIComponent(String(req.headers['x-filename'] || ''))));
+route('DELETE', /^\/api\/audio\/(music|sfx)\/([a-z0-9_-]+)$/, (req, m) => AU.revert(m[1], m[2]));
 route('GET', /^\/api\/missing-assets$/, () => require('../pipeline/lib/missing').read(S.ROOT));
 route('GET', /^\/api\/episodes\/([a-z0-9-]+)\/candidates$/, (req, m) => S.readJSON(path.join(S.dirOf(m[1]), 'ideas-candidates.json')) || Promise.reject(Object.assign(new Error('no candidates for this episode'), { status: 404 })));
 route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/candidates\/(\d+)\/select$/, async (req, m) => {
@@ -239,7 +251,7 @@ route('POST', /^\/api\/library\/preview$/, () => { stagePreview(); return { ok: 
 route('GET', /^\/api\/config$/, () => ({
   stages: S.STAGES, gates: S.GATES, costs: COSTS.stages(),
   keys: { anthropic: !!process.env.ANTHROPIC_API_KEY, elevenlabs: !!process.env.ELEVENLABS_API_KEY },
-  catalog: (() => { const C = require('../pipeline/catalog'); C.reload(); const k = (x) => (Array.isArray(x) ? x : Object.keys(x || {})); return { scenes: k(C.SCENES), moods: k(C.MOODS), actions: k(C.ACTIONS), motions: k(C.MOTIONS), cams: k(C.CAMS), camMoves: k(C.CAM_MOVES), fx: k(C.FX), transitions: k(C.TRANSITIONS), times: k(C.TIMES), music: k(C.MUSIC), props: k(C.PROPS), sfx: k(C.SFX) }; })(),
+  catalog: (() => { const C = require('../pipeline/catalog'); C.reload(); const k = (x) => (Array.isArray(x) ? x : Object.keys(x || {})); return { scenes: k(C.SCENES), moods: k(C.MOODS), actions: k(C.ACTIONS), motions: k(C.MOTIONS), cams: k(C.CAMS), camMoves: k(C.CAM_MOVES), fx: k(C.FX), transitions: k(C.TRANSITIONS), times: k(C.TIMES), music: k(C.MUSIC), props: k(C.PROPS), objects: k(C.OBJECTS), sfx: k(C.SFX) }; })(),
 }));
 
 function events(req, res) {
@@ -256,6 +268,7 @@ const server = http.createServer(async (req, res) => {
     if (url === '/api/events') return events(req, res);
     if (url.startsWith('/lib-preview/')) return serveFile(req, res, PREVIEW, url.slice('/lib-preview/'.length));
     { const m = /^\/api\/episodes\/([a-z0-9-]+)\/thumb\.jpg$/.exec(url); if (m) { const f = S.thumb(m[1]); if (!f) return send(res, 404, { error: 'no shot sheet or film yet' }); return serveFile(req, res, path.dirname(f), 'thumb.jpg'); } }
+    { const m = /^\/api\/audio\/(music|sfx)\/([a-z0-9_-]+)\/file$/.exec(url); if (m) { const f = AU.fileFor(m[1], m[2]); if (!f) return send(res, 404, { error: 'synthesized: no file' }); return serveFile(req, res, path.dirname(f), path.basename(f)); } }
     if (url.startsWith('/ep/')) { const [, , slug, ...rest] = url.split('/'); return serveFile(req, res, S.dirOf(slug), rest.join('/')); }
     if (url.startsWith('/api/')) {
       for (const r of routes) { const m = r.method === req.method && r.re.exec(url); if (m) return send(res, 200, await r.fn(req, m)); }

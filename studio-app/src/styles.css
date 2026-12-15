@@ -337,6 +337,7 @@ input.search { width: 220px; padding: 7px 10px; }
 .beat-card textarea.bad { border-color: var(--bad); }
 .bc-errs { margin: 4px 0 2px; padding-left: 18px; color: #fca5a5; font-size: 12px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--bg2); color: var(--mute); border: 1px solid var(--line); }
+.beats-editor .chip::before, .catalogue .chip::before { content: none; display: none; }
 button.chip { cursor: pointer; } .chip.music { color: #c4b5fd; } .chip.sfx { color: #fcd34d; } .chip.fx { color: #93c5fd; }
 .tag-chip { font-size: 11px; padding: 1px 7px; border-radius: 6px; background: rgba(139,123,255,.15); color: #c4b5fd; border: 1px solid rgba(139,123,255,.35); font-weight: 700; }
 .chips { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
@@ -404,3 +405,28 @@ button.chip { cursor: pointer; } .chip.music { color: #c4b5fd; } .chip.sfx { col
 .keys-hint { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11px; }
 kbd { font: 600 10.5px ui-monospace, Menlo, monospace; background: var(--bg2); border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; color: var(--text); }
 .keys-hint kbd + kbd { margin-left: -2px; } .keys-hint kbd:not(:first-child) { margin-left: 6px; } .keys-hint kbd + kbd { margin-left: 2px; }
+
+/* ── Sprint B block 3: Audio & Assets Hub ─────────────────────────── */
+.src-counts { display: flex; gap: 6px; }
+.badge.muted { color: var(--mute); background: var(--bg2); border-color: var(--line2); }
+.dropzone { display: grid; grid-template-columns: 1fr auto auto; grid-template-rows: auto auto auto; column-gap: 14px; row-gap: 2px; align-items: center; border: 2px dashed var(--line2); border-radius: 14px; padding: 14px 18px; background: var(--bg2); transition: border-color .15s, background .15s; }
+.dropzone > b, .dropzone > span.muted, .dropzone > span.small:not(.cost-tag) { grid-column: 1; }
+.dropzone .btn-file { grid-column: 2; grid-row: 1 / 4; } .dropzone .cost-tag { grid-column: 3; grid-row: 1 / 4; margin: 0; }
+.dropzone.over { border-color: var(--free); background: rgba(52,211,153,.06); }
+.btn-file { position: relative; overflow: hidden; display: inline-block; cursor: pointer; border: 1px solid var(--line2); border-radius: 8px; padding: 4px 10px; font-weight: 600; font-size: 12px; white-space: nowrap; }
+.btn-file:hover { background: var(--card2); } .btn-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.hub-msg { margin: 10px 0 0; font-size: 13px; padding: 8px 12px; border-radius: 10px; }
+.hub-msg.ok { color: var(--ok); background: rgba(52,211,153,.08); border: 1px solid rgba(52,211,153,.3); } .hub-msg.err { color: var(--bad); background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.3); }
+.audio-tables { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 16px; }
+.st-head { display: flex; gap: 10px; align-items: baseline; } .st-head h3 { margin: 0 0 6px; }
+.sound-table .table td { padding: 5px 10px; vertical-align: middle; } .sound-table .table tr.over td { background: rgba(52,211,153,.08); }
+.sound-table tr.busy { opacity: .6; } .sound-table .acts { text-align: right; white-space: nowrap; } .sound-table .acts > * { margin-left: 6px; }
+.playbtn { width: 30px; height: 26px; padding: 0; border-radius: 8px; font-size: 11px; background: var(--card2); color: var(--text); border: 1px solid var(--line2); }
+.playbtn.on { background: var(--acc); color: #1a1600; } .playbtn:disabled { opacity: .3; }
+.assets-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; align-items: start; }
+@media (max-width: 1100px) { .assets-grid { grid-template-columns: 1fr; } }
+.cat-row { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.cat-row:first-of-type { border-top: 0; } .cat-row .hlabel i { font-style: normal; color: var(--faint); margin-left: 4px; }
+.catalogue .chip { font-weight: 600; color: var(--text); }
+details.lib-wrap > summary { display: flex; gap: 12px; align-items: baseline; cursor: pointer; list-style: none; padding: 10px 0; } details.lib-wrap > summary h2 { margin: 0; font-size: 16px; }
+details.lib-wrap > summary::before { content: '▸'; color: var(--mute); } details.lib-wrap[open] > summary::before { content: '▾'; }
