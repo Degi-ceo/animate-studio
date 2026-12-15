@@ -5,7 +5,10 @@ const E = require('./episode');
 const R = require('./rules');
 const { GateError } = require('./repair');
 
-const WORDS = { min: 180, max: 205 }; // ≈ 63-72 s after tightening (2.86 words/s): just over a minute, aim ~1:05
+// the word window comes from the length target (Settings): 61 s+ → 180-205 words (≈ 63-72 s after tightening,
+// 2.86 words/s, aim ~1:05); ~50 s → 140-160. WORDS is read on use, so a changed target applies at once.
+const C = require('./config');
+const range = () => C.target().words;
 
 // every word the engine can draw: catalogue names and the words its scene/action/motion descriptions use
 let VOCAB = null;
@@ -42,6 +45,7 @@ function script(ep) {
   errs.push(...R.episode(E.normalize(JSON.parse(JSON.stringify(ep)))).errors);
   errs.push(...missingTalk(ep));
   const n = wordCount(ep);
+  const WORDS = range();
   if (n < WORDS.min || n > WORDS.max) errs.push(`narration: ${n} spoken words, must be ${WORDS.min}-${WORDS.max} (${n < WORDS.min ? 'add' : 'cut'} ${n < WORDS.min ? WORDS.min - n : n - WORDS.max})`);
   return errs;
 }
@@ -62,4 +66,4 @@ function assertReady(ctx, ep) {
   if (errs.length) throw block(ctx, 'check', errs, 0);
 }
 
-module.exports = { WORDS, wordCount, script, missingTalk, block, clear, blocked, assertReady, GateError };
+module.exports = { get WORDS() { return range(); }, range, wordCount, script, missingTalk, block, clear, blocked, assertReady, GateError };

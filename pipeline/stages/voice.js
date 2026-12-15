@@ -10,7 +10,9 @@ const { alignBeats } = require('../lib/align');
 const G = require('../lib/gate');
 
 const API = 'https://api.elevenlabs.io/v1';
-const DEFAULT_VOICE = process.env.ELEVEN_VOICE_ID || 'UtGFWdNXV0N2DR9uhOQX'; // "Elliot - Young British Narrator"
+const ELLIOT = 'UtGFWdNXV0N2DR9uhOQX'; // "Elliot - Young British Narrator"
+// the episode's own voice wins; then ELEVEN_VOICE_ID, then the voice picked in Settings (studio.config.json), then Elliot
+const defaultVoice = () => process.env.ELEVEN_VOICE_ID || require('../lib/config').read().voiceId || ELLIOT;
 const TTS_MODEL = process.env.ELEVEN_MODEL || 'eleven_v3';
 const STT_MODEL = process.env.ELEVEN_STT_MODEL || 'scribe_v1';
 
@@ -74,9 +76,9 @@ async function run(ctx) {
     ctx.freshTake = true; // a new episode's first take (or --revoice): the plan stage may run by itself
     const v = ep.voice || {};
     const parts = chunks(ep);
-    ctx.log(`ElevenLabs is reading ${parts.length} part(s) with voice ${v.name || v.id || DEFAULT_VOICE} (${v.model || TTS_MODEL})…`);
+    ctx.log(`ElevenLabs is reading ${parts.length} part(s) with voice ${v.name || v.id || defaultVoice()} (${v.model || TTS_MODEL})…`);
     const files = [];
-    for (let i = 0; i < parts.length; i++) { const f = path.join(dir, `part${i}.mp3`); fs.writeFileSync(f, await tts(parts[i], v.id || DEFAULT_VOICE, v.model || TTS_MODEL, v.settings)); files.push(f); }
+    for (let i = 0; i < parts.length; i++) { const f = path.join(dir, `part${i}.mp3`); fs.writeFileSync(f, await tts(parts[i], v.id || defaultVoice(), v.model || TTS_MODEL, v.settings)); files.push(f); }
     if (files.length === 1) fs.renameSync(files[0], vo);
     else {
       const list = path.join(dir, 'parts.txt'); fs.writeFileSync(list, files.map((f) => `file '${f}'`).join('\n'));

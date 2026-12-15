@@ -14,7 +14,7 @@ const FADE = 0.008; // tiny fade on both sides of each joint (no clicks)
 
 function options(voice) {
   const v = voice || {};
-  return { tempo: v.tempo ?? DEFAULTS.tempo, gaps: Object.assign({}, DEFAULTS.gaps, v.gaps || {}) };
+  return { tempo: v.tempo ?? require('./config').read().tempo ?? DEFAULTS.tempo, gaps: Object.assign({}, DEFAULTS.gaps, v.gaps || {}) };
 }
 
 // quiet[k]: window k (WIN seconds) is below the threshold, relative to the loudest window of the take

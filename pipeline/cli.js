@@ -10,6 +10,7 @@
 //   node pipeline/cli.js autopilot [--draft|--auto] [--topic "..."] [--count N] [--dry-run]
 //                                                               episodes from nothing (see pipeline/autopilot.js)
 //   node pipeline/cli.js pick <slug> <i>                        use candidate i of ideas-candidates.json instead
+//   node pipeline/cli.js more <slug>                            5 more candidates for a draft (calls Claude: PAID)
 //
 // stages, in order: write -> voice -> plan -> score -> sound -> render -> qa [-> shotsheet -> post]
 //   write  Claude writes episode.json (script + shot list) from the idea          needs ANTHROPIC_API_KEY
@@ -96,6 +97,7 @@ async function main() {
     if (r.results.some((x) => !x.ok)) process.exitCode = 1;
     return;
   }
+  if (cmd === 'more') { const r = await require('./stages/ideate').more({ root: ROOT, slug: pos[1] }); console.log(`✓ ${pos[1]}: ${r.candidates.length} candidates`); return; }
   if (cmd === 'pick') { const idea = require('./stages/ideate').select(ROOT, pos[1], pos[2]); console.log(`✓ ${pos[1]}: now "${idea.title}" (run: node pipeline/cli.js run ${pos[1]} --to write)`); return; }
 
   if (cmd === 'ideas') { await require('./stages/write').ideas({ root: ROOT, n: +(o.n || 10), theme: o.theme }); return; }

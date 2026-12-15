@@ -35,7 +35,8 @@ function catalogue() {
 }
 
 function systemPrompt(root) {
-  const tpl = fs.readFileSync(path.join(__dirname, '../prompts/write.md'), 'utf8');
+  const W = require('../lib/config').target().words;
+  const tpl = fs.readFileSync(path.join(__dirname, '../prompts/write.md'), 'utf8').replace(/180-205/g, `${W.min}-${W.max}`);
   const example = fs.readFileSync(path.join(root, 'examples/just-one-episode/episode.json'), 'utf8');
   return tpl.replace('{{CATALOGUE}}', catalogue()).replace('{{EXAMPLE}}', example);
 }

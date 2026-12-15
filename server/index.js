@@ -10,6 +10,8 @@ const path = require('path');
 const S = require('./state');
 const COSTS = require('../pipeline/lib/costs');
 const J = require('./jobs');
+const SV = require('./services');
+const CFG = require('../pipeline/lib/config');
 
 // keys live in .env next to package.json (gitignored), never in the repo or the browser
 (function loadEnv() {
@@ -144,6 +146,46 @@ route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/candidates\/(\d+)\/select$/, asyn
   const idea = require('../pipeline/stages/ideate').select(S.ROOT, m[1], +m[2]);
   return { idea, episode: S.detail(m[1]) };
 });
+// hand edits to a candidate's hook / twist before the script is written (the chosen one updates idea.json)
+route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/candidates\/(\d+)$/, async (req, m) => {
+  const b = await body(req); S.dirOf(m[1]);
+  if (J.list().some((x) => x.slug === m[1] && (x.status === 'queued' || x.status === 'running'))) throw Object.assign(new Error('this episode has a job in the queue'), { status: 409 });
+  return { candidate: require('../pipeline/stages/ideate').edit(S.ROOT, m[1], +m[2], b), episode: S.detail(m[1]) };
+});
+// 5 more candidates: calls Claude, so { confirm: true } is required (402 otherwise)
+route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/candidates\/more$/, async (req, m) => {
+  const b = await body(req), dir = S.dirOf(m[1]);
+  if (!fs.existsSync(path.join(dir, 'ideas-candidates.json'))) throw Object.assign(new Error('no candidates for this episode'), { status: 404 });
+  if (fs.existsSync(path.join(dir, 'voice'))) throw Object.assign(new Error('this episode already has a voice'), { status: 409 });
+  if (b.confirm !== true) throw Object.assign(new Error('5 more candidates call Claude (PAID): confirm first (confirm: true)'), { status: 402, plan: { claude: { calls: { min: 1, max: 2 } }, elevenlabs: null } });
+  return J.enqueue({ kind: 'more', slug: m[1], opts: {} });
+});
+// publishing tracker: TikTok ✓ / Shorts ✓ per episode, kept in episodes/publish-state.json
+route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/publish$/, async (req, m) => {
+  const b = await body(req);
+  const out = S.setPublished(m[1], String(b.platform || ''), !!b.on);
+  J.emit('episode', { slug: m[1] });
+  return { slug: m[1], publish: out };
+});
+// studio health: keys (yes/no only), the ElevenLabs character quota (cached 5 min, safe fallback), missing assets,
+// drafts waiting for a candidate pick
+route('GET', /^\/api\/health$/, async (req) => {
+  const fresh = new URL(req.url, 'http://x').searchParams.get('fresh') === '1';
+  const miss = require('../pipeline/lib/missing').read(S.ROOT) || {};
+  const assets = Object.entries(miss.assets || {}).map(([name, a]) => ({ name, count: a.count || 0, episodes: a.episodes || [] })).sort((a, b) => b.count - a.count);
+  const eps = S.list();
+  return {
+    keys: SV.keys(), quota: await SV.quota({ fresh }), config: CFG.read(), target: CFG.target(),
+    missing: { count: assets.length, uses: assets.reduce((n, a) => n + a.count, 0), top: assets.slice(0, 3) },
+    pending: eps.filter((e) => e.candidates && !e.voiced).map((e) => ({ slug: e.slug, title: e.title, blocked: !!e.blocked })),
+    episodes: { total: eps.length, ready: eps.filter((e) => e.status === 'ready').length, posted: eps.filter((e) => e.posted).length },
+  };
+});
+// local Settings (studio.config.json: default voice, tempo, length target). Never holds or shows a key.
+route('GET', /^\/api\/settings$/, () => ({ config: CFG.read(), targets: Object.values(CFG.TARGETS), keys: SV.keys() }));
+route('PUT', /^\/api\/settings$/, async (req) => { const b = await body(req); return { config: CFG.save(b), targets: Object.values(CFG.TARGETS) }; });
+route('GET', /^\/api\/settings\/voices$/, () => SV.voices());
+route('POST', /^\/api\/settings\/test$/, async (req) => { const b = await body(req); return SV.test(String(b.service || '')); });
 route('GET', /^\/api\/jobs$/, () => J.list());
 route('POST', /^\/api\/jobs\/(\d+)\/cancel$/, (req, m) => J.cancel(m[1]) || Promise.reject(Object.assign(new Error('no such job'), { status: 404 })));
 // the plugin library: manifests for the Library screen, and a preview page that draws any one plugin

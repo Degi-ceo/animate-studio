@@ -1,7 +1,9 @@
 // Smoke test of the studio server: API shape, stage states, file serving with ranges, path safety,
 // validation of hand edits, and a real (fast) job through the queue: the qa stage of an example episode.
 //   node server/test.js
+process.env.ANIMATE_CONFIG = require('path').join(require('os').tmpdir(), `animate-test-config-${process.pid}.json`); // a local Settings choice never changes what the tests check
 const assert = require('assert');
+delete process.env.ANTHROPIC_API_KEY; delete process.env.ELEVENLABS_API_KEY; // no key → no request can leave this test
 const fs = require('fs');
 const path = require('path');
 const { server } = require('./index');
@@ -123,6 +125,71 @@ const S = require('./state');
   ok('length under 61 s is a WARN only (never a stop); other ⚠ still stop');
   fs.writeFileSync(path.join(S.dirOf(ep.slug), 'qa.txt'), keep);
   fs.writeFileSync(path.join(S.dirOf(ep.slug), 'studio.json'), JSON.stringify(before, null, 2));
+
+  // ── Sprint B: health, quota, settings, publish tracking, candidate edits (all mocked: no network) ──
+  const SV = require('./services');
+  let calls = 0; SV.setFetch(async () => { calls++; throw new Error('network is off in tests'); });
+  const put = (u, b) => json(u, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  const post = (u, b) => json(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}) });
+  let [hs, h] = await json('/api/health');
+  assert.strictEqual(hs, 200); assert.strictEqual(h.quota.available, false); assert(/no ElevenLabs key/.test(h.quota.reason));
+  assert(h.missing.count >= 0 && Array.isArray(h.pending) && h.target.id === '61'); assert.strictEqual(calls, 0, 'no key: no request');
+  const [, vo] = await json('/api/settings/voices'); assert(!vo.available && vo.voices.length === 1);
+  const [, t1] = await post('/api/settings/test', { service: 'claude' }); assert(!t1.ok && /no Anthropic key/.test(t1.detail));
+  // with a (fake) key the quota is read through the swapped fetch, and a failure falls back safely
+  process.env.ELEVENLABS_API_KEY = 'test-not-a-key';
+  SV.setFetch(async (url, o) => { calls++; assert(/\/v1\/user\/subscription$/.test(url) && o.headers['xi-api-key']); return { ok: true, json: async () => ({ character_count: 2500, character_limit: 10000, next_character_count_reset_unix: 1767225600, tier: 'starter' }) }; });
+  [, h] = await json('/api/health?fresh=1'); assert.deepStrictEqual([h.quota.available, h.quota.left, h.quota.limit], [true, 7500, 10000]);
+  const [, t2] = await post('/api/settings/test', { service: 'elevenlabs' }); assert(t2.ok && /7,500 of 10,000/.test(t2.detail));
+  SV.setFetch(async () => ({ ok: false, status: 401, json: async () => ({ detail: { message: 'invalid api key' } }) }));
+  [, h] = await json('/api/health?fresh=1'); assert(!h.quota.available && /invalid api key/.test(h.quota.reason));
+  delete process.env.ELEVENLABS_API_KEY; SV.setFetch(async () => { throw new Error('network is off in tests'); });
+  ok('health & quota: no key → fallback, mocked subscription → characters left, API error → safe fallback (0 real requests)');
+
+  // settings: saved to the scratch config, bad values dropped, the gate follows the length target
+  const G = require('../pipeline/lib/gate');
+  let [ss, st1] = await put('/api/settings', { voiceId: 'AbCdEf1234567890', voiceName: 'Test', tempo: 1.07, target: '50' });
+  assert.strictEqual(ss, 200); assert.deepStrictEqual([st1.config.voiceId, st1.config.tempo, st1.config.target], ['AbCdEf1234567890', 1.07, '50']);
+  assert.deepStrictEqual(G.WORDS, { min: 140, max: 160 });
+  [, st1] = await put('/api/settings', { tempo: 9, target: '99', voiceId: 'bad id!', apiKey: 'sk-should-never-be-stored' });
+  assert.deepStrictEqual([st1.config.tempo, st1.config.target, st1.config.voiceId], [1.07, '50', 'AbCdEf1234567890']);
+  assert(!/sk-should/.test(fs.readFileSync(process.env.ANIMATE_CONFIG, 'utf8')), 'no key is ever written');
+  await put('/api/settings', { target: '61', tempo: 1, voiceId: null });
+  assert.deepStrictEqual(G.WORDS, { min: 180, max: 205 });
+  ok('settings: voice / tempo / length target saved (studio.config.json), bad values and keys dropped, gate follows the target');
+
+  // publishing tracker: TikTok / Shorts toggles persist in episodes/publish-state.json
+  const PUB = path.join(S.EPISODES, 'publish-state.json'), pubKeep = fs.existsSync(PUB) ? fs.readFileSync(PUB) : null;
+  try {
+    let [ps, pr1] = await put(`/api/episodes/${ep.slug}/publish`, { platform: 'tiktok', on: true });
+    assert.strictEqual(ps, 200); assert(pr1.publish.tiktok > 0 && !pr1.publish.shorts);
+    const [, sum] = await json(`/api/episodes/${ep.slug}`); assert(sum.posted && sum.publish.tiktok);
+    [, pr1] = await put(`/api/episodes/${ep.slug}/publish`, { platform: 'tiktok', on: false }); assert(!pr1.publish.tiktok);
+    [ps] = await put(`/api/episodes/${ep.slug}/publish`, { platform: 'myspace', on: true }); assert.strictEqual(ps, 400);
+  } finally { if (pubKeep) fs.writeFileSync(PUB, pubKeep); else fs.rmSync(PUB, { force: true }); }
+  ok('publish tracking: TikTok ✓ / Shorts ✓ saved per episode, unknown platform → 400');
+
+  // candidates: edit hook + twist (chosen → idea.json), 5 more needs a confirmation (402), voice locks the idea
+  const CD = path.join(S.EPISODES, 'zz-test-cands');
+  fs.mkdirSync(CD, { recursive: true });
+  try {
+    const cands = [0, 1, 2].map((i) => ({ title: `Idea ${i}`, premise: `p${i}`, hook: `h${i}`, twist: `t${i}`, scores: { hook: 8, fit: 8, escalation: 8, loop: 8 }, total: 32, valid: true, chosen: i === 1 }));
+    fs.writeFileSync(path.join(CD, 'ideas-candidates.json'), JSON.stringify({ slug: 'zz-test-cands', candidates: cands }));
+    fs.writeFileSync(path.join(CD, 'idea.json'), JSON.stringify({ slug: 'zz-test-cands', title: 'Idea 1', premise: 'p1', hook: 'h1', twist: 't1' }));
+    let [cs, ce] = await put('/api/episodes/zz-test-cands/candidates/1', { hook: '  New   hook  ', twist: 'New twist' });
+    assert.strictEqual(cs, 200); assert.strictEqual(ce.candidate.hook, 'New hook');
+    const idea = JSON.parse(fs.readFileSync(path.join(CD, 'idea.json'), 'utf8')); assert.deepStrictEqual([idea.hook, idea.twist], ['New hook', 'New twist']);
+    [cs] = await put('/api/episodes/zz-test-cands/candidates/0', { hook: 'other' }); assert.strictEqual(cs, 200);
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(CD, 'idea.json'), 'utf8')).hook, 'New hook', 'an unchosen edit leaves idea.json');
+    [cs] = await put('/api/episodes/zz-test-cands/candidates/0', { hook: '   ' }); assert.strictEqual(cs, 400);
+    [cs] = await put('/api/episodes/zz-test-cands/candidates/9', { hook: 'x' }); assert.strictEqual(cs, 404);
+    const [ms, mb] = await post('/api/episodes/zz-test-cands/candidates/more', {}); assert.strictEqual(ms, 402); assert(/confirm/.test(mb.error));
+    assert(!J.list().some((x) => x.kind === 'more'), 'nothing was queued');
+    fs.mkdirSync(path.join(CD, 'voice'));
+    [cs] = await put('/api/episodes/zz-test-cands/candidates/1', { hook: 'late' }); assert.strictEqual(cs, 409);
+  } finally { fs.rmSync(CD, { recursive: true, force: true }); }
+  ok('candidates: hook/twist edits (chosen → idea.json), empty → 400, “5 more” needs confirm (402), a voice locks the idea');
+  assert.strictEqual(calls, 2, 'only the two mocked quota reads');
 
   server.close(); console.log('all good'); process.exit(0);
 })().catch((e) => { console.error('✗', e.message); process.exit(1); });
