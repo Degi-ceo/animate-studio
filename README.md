@@ -73,9 +73,14 @@ Jedna komenda prowadzi od pomysłu do paczki do publikacji. Każdy kolejny odcin
 node pipeline/cli.js autopilot --dry-run [--auto] [--count 3]   # plan + szacunek zużycia, zero API
 node pipeline/cli.js autopilot --draft [--topic "pranie"]        # ideate → write (+auto-fix) → check, zero ElevenLabs
 node pipeline/cli.js autopilot --auto  [--topic "..."] [--count N]
-#   ideate → write → check → voice → plan → score → sound → render → shotsheet → qa → post.txt
+#   ideate → write → check → voice → plan → score → sound → render → qa → shotsheet → post.txt
 node pipeline/cli.js pick <slug> <i>                             # inny kandydat z ideas-candidates.json (przed lektorem)
+
+# szkic zrobiony, reszta ręcznie: lektor → plan → … → qa → shotsheet.jpg → post.txt
+node pipeline/cli.js run <slug> --from voice --to post
 ```
+
+`run` zna też etapy `shotsheet` i `post` po `qa`, ale uruchamia je tylko przy `--to shotsheet|post`. Domyślne `--to qa` działa jak dotąd. Plan reżyserski (płatny) uruchamia się sam tylko dla nowego odcinka: przy przebiegu od `write` albo gdy `voice` właśnie nagrał nowy take. Przebudowa z istniejącego `vo.raw.mp3` nigdy nie woła Claude.
 
 | krok | koszt | co robi |
 |---|---|---|

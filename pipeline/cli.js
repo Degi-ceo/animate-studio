@@ -11,7 +11,7 @@
 //                                                               episodes from nothing (see pipeline/autopilot.js)
 //   node pipeline/cli.js pick <slug> <i>                        use candidate i of ideas-candidates.json instead
 //
-// stages, in order: write -> voice -> plan -> score -> sound -> render -> qa
+// stages, in order: write -> voice -> plan -> score -> sound -> render -> qa [-> shotsheet -> post]
 //   write  Claude writes episode.json (script + shot list) from the idea          needs ANTHROPIC_API_KEY
 //   voice  ElevenLabs reads the script, then transcribes it for word timings     needs ELEVENLABS_API_KEY
 //          (or bring your own: --audio vo.mp3 [--words words.json])
@@ -22,11 +22,19 @@
 //   sound  music bed + sound effects + voice, mixed to -14 LUFS
 //   render every frame in headless Chrome, muxed -> episodes/<slug>/<slug>.mp4
 //   qa     contact sheet, loudness, pacing report (+ --review: Claude looks at the sheet)
+//   shotsheet, post   only with --to post: shotsheet.jpg (one frame per shot) + post.txt (the publishing pack)
+//          e.g. a new episode after its script: run <slug> --from voice --to post  (a fresh voice take plans by itself)
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const STAGES = ['write', 'voice', 'plan', 'score', 'sound', 'render', 'qa'];
+// what `run` can do: the stages + the publishing steps after qa (only when asked for with --to shotsheet|post)
+const RUN_STAGES = [...STAGES, 'shotsheet', 'post'];
+
+// plan calls Claude (paid). It runs by itself only for a new episode: a run that includes write, or one whose
+// voice stage just recorded a new take. Re-running a finished episode needs an explicit --plan or --replan
+const planAsked = (ctx, from, force = {}) => !!(force.plan || ctx.opts.plan || ctx.opts.replan || ctx.freshTake || STAGES.indexOf(from) <= STAGES.indexOf('write'));
 
 function parseArgs(argv) {
   const pos = [], o = {};
@@ -51,9 +59,9 @@ function context(slug, o = {}, root = ROOT) {
 }
 
 async function runStages(ctx, from = 'write', to = 'qa', force = {}) {
-  const a = STAGES.indexOf(from), b = STAGES.indexOf(to);
-  if (a < 0 || b < 0) throw new Error(`stages are: ${STAGES.join(', ')}`);
-  for (const st of STAGES.slice(a, b + 1)) {
+  const a = RUN_STAGES.indexOf(from), b = RUN_STAGES.indexOf(to);
+  if (a < 0 || b < 0) throw new Error(`stages are: ${RUN_STAGES.join(', ')}`);
+  for (const st of RUN_STAGES.slice(a, b + 1)) {
     const t0 = Date.now();
     console.log(`\n── ${st} ──`);
     if (st === 'write') await require('./stages/write').run(ctx);
@@ -61,7 +69,7 @@ async function runStages(ctx, from = 'write', to = 'qa', force = {}) {
     if (st === 'plan') {
       // plan calls Claude (paid). It runs by itself only for a new episode (a run that includes write);
       // re-running a finished episode from voice/plan needs an explicit --plan or --replan
-      const asked = force.plan || ctx.opts.plan || ctx.opts.replan || STAGES.indexOf(from) <= STAGES.indexOf('write');
+      const asked = planAsked(ctx, from, force);
       if (ctx.opts['skip-plan'] || ctx.opts.skipPlan) ctx.log('plan skipped (--skip-plan)');
       else if (!asked && !fs.existsSync(ctx.file('plan.json'))) ctx.log('plan skipped: it calls the Claude API (pass --plan to run it)');
       else await require('./stages/plan').run(ctx);
@@ -70,6 +78,8 @@ async function runStages(ctx, from = 'write', to = 'qa', force = {}) {
     if (st === 'sound') require('./stages/sound').run(ctx);
     if (st === 'render') require('./stages/render').run(ctx);
     if (st === 'qa') { require('./stages/qa').run(ctx); if (ctx.review) await require('./stages/write').review(ctx); }
+    if (st === 'shotsheet') require('./autopilot').shotsheet(ctx);
+    if (st === 'post') { const p = require('./lib/post').build(ctx); ctx.log(`post.txt → ${path.relative(ctx.root, p.file)} (QA: ${p.qa.status})`); }
     console.log(`   (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   }
 }
@@ -136,4 +146,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error('✗', e.message); process.exit(1); });
-module.exports = { context, runStages, STAGES, ROOT };
+module.exports = { context, runStages, planAsked, STAGES, RUN_STAGES, ROOT };
