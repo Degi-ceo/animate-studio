@@ -21,7 +21,10 @@ Captions are automatic; list the PUNCH words (the 15-25 words that carry the jok
 Optional on-screen helpers: "clock" (a red time stamp, e.g. "2:00 AM") on each escalation step; "title" (yellow title) on the hook and the loop; "hud" pills (2 counters that change during the story, e.g. EPISODES / ALARM IN; prefix a value with "!" to show it in red); "phone" (a phone card sliding up) when the story involves a phone screen.
 
 # Hard rules (the validator refuses the episode otherwise)
-- ONLY things from the CATALOGUE can appear: scenes, actions, props ("prop": the thing in the hero's hand) and insert objects ("object"). Never invent one, and never write narration whose joke needs an object we cannot draw (a gym bag, a dumbbell, a pizza). If the story really needs one, keep it off screen (show a reaction, a card or a phone instead) and name it in "missing_assets": ["dumbbell", ...] so it can be built for a later episode.
+- ONLY things from the CATALOGUE can appear: scenes, actions, props ("prop": the thing in the hero's hand) and insert objects ("object"). Never invent one.
+- The WHOLE story, every spoken joke included, is built 100% on the CATALOGUE. Never write a line about a thing we cannot draw (a lemon in the fridge, a gym bag, a dumbbell, a pizza), not even off screen: if the joke needs it, pick another joke. "missing_assets" is only a wish list for future episodes; nothing in the narration may mention anything on it (the validator rejects the episode if a beat talks about a missing asset).
+- NEVER REPEAT the channel: no spoken line and no on-screen gag from ALREADY MADE (the same line reworded, the same stamp word on the same set, the same insert label, a note on the fridge, the same card or title). The validator compares every line and gag.
+- The hero is the same character in every episode (mustard hoodie, brown hair): never set his colours. Only "extras" get their own colours.
 - Clocks tell the truth: "clock", "bedClock" and an insert clock must fit the shot's "time" (5-11:59 AM = dawn/day, 12-4:59 PM = day, 5-7:59 PM = day/evening, 8-11:59 PM = evening/night/late, midnight-4:59 AM = night/late/dawn). A time the hero is PLANNING ("gym at six AM" said in the evening) is a "title", not a "clock". After a clock shows, the light ("time") stays with it until the next clock, a title or a whip/flash cut; a deliberate jump (a montage) gets "timeJump": true.
 - A "title" and a "clock" never share a shot.
 - "pause": true on a beat keeps a held breath (up to 0.4 s) before it; use it once, before the punchline. Every other pause is trimmed to 0.15-0.2 s.
@@ -34,7 +37,7 @@ Reply with ONE JSON object and nothing else, in exactly this shape (fields marke
 {
   "title": "short title",
   "premise": "one sentence",
-  "cast": { "hero": { "hoodie": "#hex", "hair": "#hex", "skin": "#hex", "pants": "#hex" }, "extras": { "<name>": { "hoodie": "#hex", "hair": "#hex", "skin": "#hex", "pants": "#hex" } } },
+  "cast": { "extras": { "<name>": { "hoodie": "#hex", "hair": "#hex", "skin": "#hex", "pants": "#hex" } } },
   "tv"?: { "show": "NAME OF THE FICTIONAL TV SHOW", "dialog": ["question", "button 1", "button 2"], "next": "S1 : E2", "cliff": "TO BE CONTINUED...", "big": "SEASON 2", "sub": "COMING NEXT YEAR" },
   "hud"?: [ { "label": "EPISODES", "value": "14", "color": "#FF3A30" }, { "label": "ALARM IN", "value": "!2h", "color": "#2FBF71" } ],
   "punch": ["word", ...],
@@ -42,7 +45,7 @@ Reply with ONE JSON object and nothing else, in exactly this shape (fields marke
     { "say": "[tag]? the words of this beat", "pause"?: true, "music"?: "<music mood, starts here and lasts until the next change>", "sfx"?: ["name" or "name@word"],
       "shot": { SHOT } }  or  "shots": [ { SHOT }, { "at": "<a word of this beat where the cut happens>", ...SHOT } ]
   ],
-  "missing_assets"?: ["an object the story wanted but the catalogue lacks"],
+  "missing_assets"?: ["a thing a FUTURE episode could use; never mentioned in this narration"],
   "post": { "caption": "the TikTok caption, lowercase, 1 line + 1 emoji", "hashtags": ["#storytime", "..."] }
 }
 SHOT = { "scene", "time"?, "mood"?, "action"?, "motion"?, "cam"?, "camMove"?, "in"?, "fx"?: [...], "cat"?, "prop"?, "timeJump"?: true, "blanket"?: true, "snacks"?: 0-5,

@@ -31,6 +31,8 @@ function partOfDay(text, assumeAM = true) {
 
 function episode(ep) {
   const errors = [], warnings = [];
+  const HERO = require('./episode').HERO, hero = (ep.cast && ep.cast.hero) || {};
+  for (const k of Object.keys(HERO)) if (hero[k] && String(hero[k]).toUpperCase() !== HERO[k]) errors.push(`cast.hero.${k}: the hero always wears his series look (${k} ${HERO[k]}), not ${hero[k]}`);
   let time = 'day', shown = null; // shown: the last clock on screen, in force until a new clock or a time jump
   ep.beats.forEach((b, bi) => (b.shots || [b.shot]).forEach((s, si) => {
     const P = `beats[${bi}]${b.shots && b.shots.length > 1 ? `.shots[${si}]` : ''}`;

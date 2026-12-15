@@ -1,5 +1,5 @@
 {
-  "slug": "just-checking-the-fridge",
+  "slug": "reply-in-a-minute",
   "topic": null,
   "created": "2026-12-15T18:06:10.586Z",
   "candidates": [
@@ -29,8 +29,8 @@
       "total": 35,
       "why": "Everyone has done the fridge lap. The fridgeInside POV and the readable note fit the sets perfectly, and the loop restarts the lap naturally.",
       "valid": true,
-      "chosen": true,
-      "rejected_reason": null
+      "chosen": false,
+      "rejected_reason": "rejected after the draft: repeats \"I'm not hungry / just checking on the fridge\" from Just one episode"
     },
     {
       "title": "Where's The Remote",
@@ -90,8 +90,8 @@
       "total": 34,
       "why": "Painfully relatable comment bait ('tag who owes you a reply'), and the hook line is itself the loop.",
       "valid": true,
-      "chosen": false,
-      "rejected_reason": "lower score"
+      "chosen": true,
+      "rejected_reason": null
     },
     {
       "title": "Plans Got Cancelled",

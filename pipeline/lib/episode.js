@@ -2,6 +2,9 @@
 // The writer (Claude) produces it; a human or another agent may also write or edit it by hand.
 const C = require('../catalog');
 
+// the hero is the same character in every episode: the series' look, never chosen per episode
+const HERO = Object.freeze({ hoodie: '#E9A92B', hair: '#5A3A24', skin: '#F2C4A0', pants: '#5D6470' });
+
 const oneOf = (list, v) => (Array.isArray(list) ? list : Object.keys(list)).includes(v);
 const stripTags = (s) => String(s || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -60,6 +63,7 @@ function normalize(ep) {
   e.slug = e.slug || slugify(e.title);
   e.language = e.language || 'en';
   e.cast = e.cast || {};
+  e.cast.hero = Object.assign({}, HERO, e.cast.hero || {});
   e.cast.extras = e.cast.extras || {};
   e.beats.forEach((b) => {
     b.shots = b.shots || [b.shot];
@@ -79,4 +83,4 @@ function normalize(ep) {
 const slugify = (s) => String(s || 'episode').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'episode';
 const narration = (ep, { tags = true } = {}) => ep.beats.map((b) => (tags ? b.say : stripTags(b.say))).join(' ').replace(/\s+/g, ' ').trim();
 
-module.exports = { validate, normalize, slugify, stripTags, narration };
+module.exports = { validate, normalize, slugify, stripTags, narration, HERO };

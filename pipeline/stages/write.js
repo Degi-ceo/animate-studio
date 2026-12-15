@@ -6,6 +6,7 @@ const C = require('../catalog');
 const E = require('../lib/episode');
 const AI = require('../lib/claude');
 const G = require('../lib/gate');
+const D = require('../lib/dedup');
 const M = require('../lib/missing');
 const { repairLoop } = require('../lib/repair');
 
@@ -45,9 +46,11 @@ async function run(ctx) {
   if (!fs.existsSync(ideaFile)) throw new Error(`no idea.json in ${ctx.dir}`);
   const idea = JSON.parse(fs.readFileSync(ideaFile, 'utf8'));
   if (fs.existsSync(ctx.file('episode.json')) && !ctx.opts.rewrite) { ctx.log('episode.json exists: keeping it (pass --rewrite to write a new one)'); return; }
-  const request = `Write the episode for this idea:\n${JSON.stringify(idea, null, 2)}${ctx.opts.notes ? `\n\nNotes from the producer: ${ctx.opts.notes}` : ''}`;
+  const request = `ALREADY MADE (never reuse a line or an on-screen gag from these):\n${D.historyText(D.history(ctx.root, { exclude: [ctx.slug] }))}\n\nWrite the episode for this idea:\n${JSON.stringify(idea, null, 2)}${ctx.opts.notes ? `\n\nNotes from the producer: ${ctx.opts.notes}` : ''}`;
+  const past = D.history(ctx.root, { exclude: [ctx.slug] });
+  const check = (ep) => { if (ep && typeof ep === 'object') ep.cast = Object.assign({}, ep.cast, { hero: Object.assign({}, E.HERO) }); return [...G.script(ep), ...D.scriptRepeats(ep, past)]; };
   const r = await repairLoop({
-    system: systemPrompt(ctx.root), request, check: G.script, maxRetries: MAX_RETRIES,
+    system: systemPrompt(ctx.root), request, check, maxRetries: MAX_RETRIES,
     label: 'Claude is writing the script and storyboard', log: ctx.log, warn: ctx.warn,
   });
   const ep = r.json;

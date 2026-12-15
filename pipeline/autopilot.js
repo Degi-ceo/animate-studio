@@ -33,7 +33,7 @@ async function one({ root, mode, topic, reserved, context, runStages, opts, log 
     await require('./stages/write').run(ctx);
     row.stage = 'check';
     const ep = JSON.parse(fs.readFileSync(ctx.file('episode.json'), 'utf8'));
-    const errs = G.script(ep);
+    const errs = [...G.script(ep), ...require('./lib/dedup').scriptRepeats(ep, require('./lib/dedup').history(root, { exclude: [slug] }))];
     if (errs.length) throw G.block(ctx, 'check', errs, 0);
     ctx.log(`✓ check: ${ep.beats.length} beats, ${G.wordCount(ep)} words, rules OK`);
     if (mode === 'auto') {
