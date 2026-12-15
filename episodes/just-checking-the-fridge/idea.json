@@ -1,0 +1,27 @@
+{
+  "slug": "just-checking-the-fridge",
+  "title": "Just Checking The Fridge",
+  "premise": "He isn't hungry, he just keeps opening the same fridge every few minutes, hoping new food has magically appeared.",
+  "hook": "I'm not hungry. I'm just checking.",
+  "twist": "On the sixth visit he finally reads the note on the fridge door: 'BUY FOOD', in his own handwriting, from two weeks ago, and the cat walks in to check the fridge too.",
+  "loop": "Maybe something appeared since then.",
+  "hud_idea": "FRIDGE VISITS / HOPE",
+  "sets_used": [
+    "kitchen",
+    "fridgeInside",
+    "sofa",
+    "cat",
+    "insert",
+    "card",
+    "void"
+  ],
+  "language": "en",
+  "format": "9:16",
+  "scores": {
+    "hook": 9,
+    "fit": 10,
+    "escalation": 7,
+    "loop": 9,
+    "total": 35
+  }
+}

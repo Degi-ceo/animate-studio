@@ -1,0 +1,643 @@
+{
+  "title": "Just Checking The Fridge",
+  "premise": "He isn't hungry, he just keeps opening the same fridge every few minutes, hoping new food has magically appeared.",
+  "cast": {
+    "hero": {
+      "hoodie": "#3FA7D6",
+      "hair": "#2B1D14",
+      "skin": "#E8B58F",
+      "pants": "#4A4F5C"
+    },
+    "extras": {}
+  },
+  "hud": [
+    {
+      "label": "FRIDGE VISITS",
+      "value": "6",
+      "color": "#FF3A30"
+    },
+    {
+      "label": "HOPE",
+      "value": "!5%",
+      "color": "#2FBF71"
+    }
+  ],
+  "punch": [
+    "hungry",
+    "checking",
+    "sixth",
+    "empty",
+    "fridge",
+    "lemon",
+    "vibes",
+    "restocked",
+    "not",
+    "slowly",
+    "surprise",
+    "still",
+    "listening",
+    "hum",
+    "answers",
+    "note",
+    "buy",
+    "food",
+    "handwriting",
+    "weeks",
+    "warned",
+    "me",
+    "cat",
+    "too",
+    "appeared"
+  ],
+  "beats": [
+    {
+      "say": "I'm not hungry.",
+      "music": "sneaky",
+      "shot": {
+        "scene": "fridgeInside",
+        "time": "late",
+        "mood": "dead",
+        "cam": "wide",
+        "camMove": "pull",
+        "title": "I'm not hungry."
+      }
+    },
+    {
+      "say": "I'm just checking.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "fridgeOpen": true,
+        "mood": "suspicious",
+        "action": "thinking",
+        "cam": "medium"
+      }
+    },
+    {
+      "say": "[deadpan] Sixth time tonight.",
+      "shot": {
+        "scene": "cat",
+        "time": "late",
+        "cat": "judging",
+        "cam": "medium"
+      }
+    },
+    {
+      "say": "Nine p.m.",
+      "music": "bouncy",
+      "shot": {
+        "scene": "sofa",
+        "time": "night",
+        "mood": "happy",
+        "motion": "plop",
+        "cam": "medium",
+        "in": "flash",
+        "cat": "watching",
+        "snacks": 1,
+        "clock": "9:00 PM",
+        "fx": [
+          "rewind"
+        ],
+        "hud": {
+          "FRIDGE VISITS": "0",
+          "HOPE": "100%"
+        },
+        "stamp": {
+          "text": "PLOP!",
+          "y": 700
+        }
+      }
+    },
+    {
+      "say": "Show's on. Snack bag's empty.",
+      "shots": [
+        {
+          "scene": "sofa",
+          "time": "night",
+          "mood": "happy",
+          "action": "lean_back",
+          "cam": "face",
+          "cat": "watching",
+          "snacks": 1
+        },
+        {
+          "at": "Snack",
+          "scene": "insert",
+          "time": "night",
+          "room": "living",
+          "object": "snack",
+          "objectLabel": "EMPTY",
+          "stamp": {
+            "text": "CRUNCH",
+            "y": 1250
+          }
+        }
+      ]
+    },
+    {
+      "say": "So I check the fridge.",
+      "shot": {
+        "scene": "stand",
+        "time": "night",
+        "mood": "excited",
+        "action": "point",
+        "motion": "stand_up",
+        "cam": "medium",
+        "stamp": {
+          "text": "BOING",
+          "at": "check",
+          "y": 520
+        }
+      }
+    },
+    {
+      "say": "Visit one. A lemon.",
+      "shots": [
+        {
+          "scene": "kitchen",
+          "time": "night",
+          "fridgeOpen": true,
+          "mood": "neutral",
+          "cam": "medium",
+          "in": "whip",
+          "hud": {
+            "FRIDGE VISITS": "1",
+            "HOPE": "90%"
+          }
+        },
+        {
+          "at": "A",
+          "scene": "fridgeInside",
+          "time": "night",
+          "mood": "suspicious",
+          "cam": "wide",
+          "in": "zoom"
+        }
+      ]
+    },
+    {
+      "say": "Some ketchup. And vibes.",
+      "shot": {
+        "scene": "fridgeInside",
+        "time": "night",
+        "mood": "tired",
+        "cam": "medium",
+        "fx": [
+          "tumbleweed"
+        ]
+      }
+    },
+    {
+      "say": "Nine-oh-seven. Visit two.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "night",
+        "mood": "neutral",
+        "cam": "wide",
+        "in": "whip",
+        "note": [
+          "BUY",
+          "FOOD",
+          "- ME"
+        ],
+        "clock": "9:07 PM",
+        "hud": {
+          "FRIDGE VISITS": "2",
+          "HOPE": "75%"
+        }
+      }
+    },
+    {
+      "say": "Maybe it restocked itself.",
+      "shot": {
+        "scene": "void",
+        "bg": "pink",
+        "mood": "dreamy",
+        "action": "thinking",
+        "cam": "medium",
+        "in": "zoom",
+        "fx": [
+          "stars"
+        ]
+      },
+      "sfx": [
+        "ding"
+      ]
+    },
+    {
+      "say": "It did not.",
+      "shot": {
+        "scene": "fridgeInside",
+        "time": "night",
+        "mood": "annoyed",
+        "cam": "wide",
+        "stamp": {
+          "text": "",
+          "at": "not",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "Nine-thirty. Visit three.",
+      "music": "sneaky",
+      "shot": {
+        "scene": "kitchen",
+        "time": "night",
+        "mood": "suspicious",
+        "action": "point",
+        "cam": "medium",
+        "in": "whip",
+        "note": [
+          "BUY",
+          "FOOD",
+          "- ME"
+        ],
+        "clock": "9:30 PM",
+        "hud": {
+          "FRIDGE VISITS": "3",
+          "HOPE": "60%"
+        }
+      }
+    },
+    {
+      "say": "I open it really slowly,",
+      "shot": {
+        "scene": "kitchen",
+        "time": "night",
+        "fridgeOpen": true,
+        "mood": "suspicious",
+        "action": "reach",
+        "cam": "face",
+        "camMove": "push"
+      },
+      "sfx": [
+        "tick"
+      ]
+    },
+    {
+      "say": "so I can surprise the food.",
+      "shot": {
+        "scene": "void",
+        "bg": "yellow",
+        "mood": "excited",
+        "action": "cheer",
+        "motion": "jump",
+        "cam": "medium",
+        "in": "zoom",
+        "fx": [
+          "speedLines"
+        ],
+        "stamp": {
+          "text": "BOO!",
+          "at": "surprise",
+          "y": 520
+        }
+      }
+    },
+    {
+      "say": "Still a lemon.",
+      "shot": {
+        "scene": "fridgeInside",
+        "time": "night",
+        "mood": "dead",
+        "cam": "wide",
+        "camMove": "static",
+        "fx": [
+          "grey"
+        ]
+      }
+    },
+    {
+      "say": "Ten p.m. Visit four.",
+      "music": "sleepy",
+      "shot": {
+        "scene": "kitchen",
+        "time": "night",
+        "mood": "neutral",
+        "cam": "wide",
+        "in": "whip",
+        "note": [
+          "BUY",
+          "FOOD",
+          "- ME"
+        ],
+        "clock": "10:00 PM",
+        "hud": {
+          "FRIDGE VISITS": "4",
+          "HOPE": "40%"
+        }
+      }
+    },
+    {
+      "say": "I don't even open it.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "night",
+        "mood": "tired",
+        "action": "arms_crossed",
+        "cam": "face",
+        "note": [
+          "BUY",
+          "FOOD",
+          "- ME"
+        ]
+      }
+    },
+    {
+      "say": "I just stand there. Listening.",
+      "shot": {
+        "scene": "cat",
+        "time": "night",
+        "cat": "watching",
+        "cam": "medium"
+      },
+      "sfx": [
+        "cricket"
+      ]
+    },
+    {
+      "say": "It hums. I hum back.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "night",
+        "mood": "happy",
+        "action": "idle",
+        "motion": "nod",
+        "cam": "close",
+        "note": [
+          "BUY",
+          "FOOD",
+          "- ME"
+        ],
+        "fx": [
+          "notes"
+        ],
+        "stamp": {
+          "text": "HMMM",
+          "at": "hum",
+          "y": 480
+        }
+      },
+      "sfx": [
+        "hum"
+      ]
+    },
+    {
+      "say": "Eleven p.m. Visit five.",
+      "music": "sad",
+      "shot": {
+        "scene": "kitchen",
+        "time": "night",
+        "fridgeOpen": true,
+        "mood": "sad",
+        "motion": "slump",
+        "cam": "medium",
+        "in": "whip",
+        "clock": "11:00 PM",
+        "hud": {
+          "FRIDGE VISITS": "5",
+          "HOPE": "!15%"
+        }
+      }
+    },
+    {
+      "say": "[sighs] I ask the lemon for answers.",
+      "shot": {
+        "scene": "fridgeInside",
+        "time": "night",
+        "mood": "sad",
+        "cam": "wide",
+        "camMove": "push",
+        "fx": [
+          "tears"
+        ]
+      }
+    },
+    {
+      "say": "Midnight. Visit six.",
+      "music": "tense",
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "mood": "tired",
+        "cam": "wide",
+        "in": "whip",
+        "note": [
+          "BUY",
+          "FOOD",
+          "- ME"
+        ],
+        "clock": "Midnight",
+        "hud": {
+          "FRIDGE VISITS": "6",
+          "HOPE": "!5%"
+        }
+      }
+    },
+    {
+      "say": "And for the first time,",
+      "shot": {
+        "scene": "cat",
+        "time": "late",
+        "cat": "watching",
+        "cam": "medium"
+      }
+    },
+    {
+      "say": "I read the note on the door.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "mood": "suspicious",
+        "action": "thinking",
+        "cam": "medium",
+        "camMove": "push",
+        "note": [
+          "BUY",
+          "FOOD",
+          "- ME"
+        ],
+        "fx": [
+          "question"
+        ]
+      }
+    },
+    {
+      "say": "[deadpan] \"Buy food.\"",
+      "pause": true,
+      "music": "silence",
+      "shot": {
+        "scene": "card",
+        "card": {
+          "big": "BUY FOOD",
+          "sub": "- ME",
+          "bg": "yellow"
+        },
+        "in": "zoom",
+        "stamp": {
+          "text": "",
+          "at": "food",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "[offended] That's my handwriting.",
+      "shot": {
+        "scene": "void",
+        "bg": "red",
+        "mood": "shocked",
+        "action": "hands_head",
+        "cam": "medium",
+        "in": "flash",
+        "fx": [
+          "exclaim"
+        ],
+        "stamp": {
+          "text": "",
+          "at": "handwriting",
+          "hit": true
+        }
+      },
+      "sfx": [
+        "scratch"
+      ]
+    },
+    {
+      "say": "From two weeks ago.",
+      "shot": {
+        "scene": "card",
+        "card": {
+          "big": "14 DAYS AGO",
+          "sub": "past me tried",
+          "bg": "dark"
+        },
+        "in": "whip"
+      }
+    },
+    {
+      "say": "I was warned. By me.",
+      "shot": {
+        "scene": "twoShot",
+        "bg": "room",
+        "with": {
+          "who": "self",
+          "mood": "smug",
+          "label": "PAST ME"
+        },
+        "interaction": "argue",
+        "mood": "annoyed",
+        "speaker": "hero",
+        "stamp": {
+          "text": "",
+          "at": "me",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "Then the cat walks in,",
+      "music": "sneaky",
+      "shot": {
+        "scene": "cat",
+        "time": "late",
+        "cat": "watching",
+        "cam": "medium",
+        "in": "whip"
+      }
+    },
+    {
+      "say": "sits down, and stares at the fridge too.",
+      "shots": [
+        {
+          "scene": "kitchen",
+          "time": "late",
+          "mood": "shocked",
+          "cam": "wide",
+          "note": [
+            "BUY",
+            "FOOD",
+            "- ME"
+          ],
+          "fx": [
+            "exclaim"
+          ]
+        },
+        {
+          "at": "stares",
+          "scene": "cat",
+          "time": "late",
+          "cat": "watching",
+          "cam": "close",
+          "camMove": "push"
+        }
+      ]
+    },
+    {
+      "say": "We both know it's empty.",
+      "shot": {
+        "scene": "fridgeInside",
+        "time": "late",
+        "mood": "tired",
+        "cam": "wide",
+        "camMove": "static"
+      }
+    },
+    {
+      "say": "[whispering] But hey.",
+      "music": "bouncy",
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "mood": "smug",
+        "action": "point_up",
+        "cam": "face",
+        "note": [
+          "BUY",
+          "FOOD",
+          "- ME"
+        ]
+      }
+    },
+    {
+      "say": "Maybe something appeared since then.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "fridgeOpen": true,
+        "mood": "excited",
+        "action": "reach",
+        "cam": "medium",
+        "in": "whip",
+        "title": "Just checking.",
+        "fx": [
+          "rays"
+        ],
+        "hud": {
+          "FRIDGE VISITS": "7",
+          "HOPE": "100%"
+        }
+      }
+    }
+  ],
+  "missing_assets": [
+    "lemon (inside the fridge)",
+    "ketchup bottle (inside the fridge)",
+    "cat sitting in front of the fridge"
+  ],
+  "post": {
+    "caption": "the fridge restocks itself if you believe hard enough 🍋",
+    "hashtags": [
+      "#storytime",
+      "#relatable",
+      "#animation",
+      "#fridgecheck",
+      "#notevenhungry",
+      "#catsoftiktok"
+    ]
+  },
+  "slug": "just-checking-the-fridge",
+  "format": "9:16",
+  "language": "en"
+}

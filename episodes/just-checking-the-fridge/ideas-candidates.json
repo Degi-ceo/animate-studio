@@ -1,0 +1,156 @@
+{
+  "slug": "just-checking-the-fridge",
+  "topic": null,
+  "created": "2026-12-15T18:06:10.586Z",
+  "candidates": [
+    {
+      "title": "Just Checking The Fridge",
+      "premise": "He isn't hungry, he just keeps opening the same fridge every few minutes, hoping new food has magically appeared.",
+      "hook": "I'm not hungry. I'm just checking.",
+      "twist": "On the sixth visit he finally reads the note on the fridge door: 'BUY FOOD', in his own handwriting, from two weeks ago, and the cat walks in to check the fridge too.",
+      "loop": "Maybe something appeared since then.",
+      "hud_idea": "FRIDGE VISITS / HOPE",
+      "sets_used": [
+        "kitchen",
+        "fridgeInside",
+        "sofa",
+        "cat",
+        "insert",
+        "card",
+        "void"
+      ],
+      "language": "en",
+      "scores": {
+        "hook": 9,
+        "fit": 10,
+        "escalation": 7,
+        "loop": 9
+      },
+      "total": 35,
+      "why": "Everyone has done the fridge lap. The fridgeInside POV and the readable note fit the sets perfectly, and the loop restarts the lap naturally.",
+      "valid": true,
+      "chosen": true,
+      "rejected_reason": null
+    },
+    {
+      "title": "Where's The Remote",
+      "premise": "The remote vanishes right before his show, and the search escalates from the sofa cushions to tearing apart the whole flat.",
+      "hook": "Where did the remote go?",
+      "twist": "He opens the fridge in defeat and finds the remote chilling next to the milk, put there by him during a snack run.",
+      "loop": "I'll definitely remember where I put it.",
+      "hud_idea": "ROOMS SEARCHED / PATIENCE",
+      "sets_used": [
+        "sofa",
+        "tvBack",
+        "stand",
+        "bed",
+        "kitchen",
+        "fridgeInside",
+        "cat",
+        "tvRemote",
+        "void"
+      ],
+      "language": "en",
+      "scores": {
+        "hook": 9,
+        "fit": 9,
+        "escalation": 8,
+        "loop": 8
+      },
+      "total": 34,
+      "why": "A universal rage-search with a visual payoff only fridgeInside can deliver, and people will tag the friend who always loses it.",
+      "valid": true,
+      "chosen": false,
+      "rejected_reason": "lower score"
+    },
+    {
+      "title": "Reply In A Minute",
+      "premise": "He reads a friend's message, decides to reply 'in a minute', and the minute stretches into weeks of guilt.",
+      "hook": "I'll reply in a minute.",
+      "twist": "He finally crafts the perfect reply, then the friend, met outside, says they never got it: it's been sitting typed but unsent the whole time.",
+      "loop": "Okay, okay. I'll reply in a minute.",
+      "hud_idea": "DAYS SINCE TEXT / GUILT",
+      "sets_used": [
+        "sofa",
+        "insert",
+        "bed",
+        "card",
+        "void",
+        "outside",
+        "twoShot",
+        "cat"
+      ],
+      "language": "en",
+      "scores": {
+        "hook": 9,
+        "fit": 8,
+        "escalation": 8,
+        "loop": 9
+      },
+      "total": 34,
+      "why": "Painfully relatable comment bait ('tag who owes you a reply'), and the hook line is itself the loop.",
+      "valid": true,
+      "chosen": false,
+      "rejected_reason": "lower score"
+    },
+    {
+      "title": "Plans Got Cancelled",
+      "premise": "He dreads tonight's plans, drags himself through getting ready, and celebrates wildly when the friend cancels, until he gets lonely.",
+      "hook": "I really don't want to go.",
+      "twist": "Ten minutes after cheering on the sofa he's bored and lonely, and he realises the plans were his idea in the first place.",
+      "loop": "Guys, we should all hang out Saturday!",
+      "hud_idea": "SOCIAL BATTERY / EXCUSES",
+      "sets_used": [
+        "sofa",
+        "stand",
+        "insert",
+        "void",
+        "cat",
+        "card",
+        "twoShot",
+        "outside"
+      ],
+      "language": "en",
+      "scores": {
+        "hook": 9,
+        "fit": 8,
+        "escalation": 7,
+        "loop": 9
+      },
+      "total": 33,
+      "why": "Introvert joy at cancelled plans is huge share-bait, and inviting everyone again loops straight back into the dread.",
+      "valid": true,
+      "chosen": false,
+      "rejected_reason": "lower score"
+    },
+    {
+      "title": "3 AM Cringe",
+      "premise": "Lying in bed at 3 AM, his brain replays embarrassing moments, each one older and worse, until he needs air on the rooftop.",
+      "hook": "It's 3 AM, and I just remembered.",
+      "twist": "He finally apologises to the friend from the worst memory, and they have absolutely no idea what he's talking about.",
+      "loop": "Great. Now I'll remember THIS forever.",
+      "hud_idea": "CRINGE LEVEL / HOURS OF SLEEP",
+      "sets_used": [
+        "bed",
+        "bedEmpty",
+        "void",
+        "card",
+        "rooftop",
+        "twoShot",
+        "cat"
+      ],
+      "language": "en",
+      "scores": {
+        "hook": 8,
+        "fit": 8,
+        "escalation": 8,
+        "loop": 7
+      },
+      "total": 31,
+      "why": "Night-time cringe spirals are universal, the twist is a relief everyone recognises, and the new cringe feeds the next 3 AM.",
+      "valid": true,
+      "chosen": false,
+      "rejected_reason": "lower score"
+    }
+  ]
+}
