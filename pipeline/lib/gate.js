@@ -38,6 +38,7 @@ const wordCount = (ep) => E.narration(ep, { tags: false }).split(/\s+/).filter(B
 function script(ep) {
   const errs = E.validate(ep);
   if (errs.length) return errs;
+  errs.push(...R.hero(ep)); // raw: normalize() would hide an off-model hero
   errs.push(...R.episode(E.normalize(JSON.parse(JSON.stringify(ep)))).errors);
   errs.push(...missingTalk(ep));
   const n = wordCount(ep);

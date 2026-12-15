@@ -63,7 +63,7 @@ function normalize(ep) {
   e.slug = e.slug || slugify(e.title);
   e.language = e.language || 'en';
   e.cast = e.cast || {};
-  e.cast.hero = Object.assign({}, HERO, e.cast.hero || {});
+  e.cast.hero = Object.assign({}, e.cast.hero || {}, HERO); // the series look always wins over the JSON
   e.cast.extras = e.cast.extras || {};
   e.beats.forEach((b) => {
     b.shots = b.shots || [b.shot];

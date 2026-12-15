@@ -59,6 +59,7 @@ async function run(ctx) {
   ep.slug = ctx.slug;
   if (idea.format && !ep.format) ep.format = idea.format; // the frame chosen with the idea (9:16 or 16:9)
   if (idea.language && !ep.language) ep.language = idea.language;
+  ep.cast = Object.assign({}, ep.cast, { hero: { ...E.HERO } }); // the file on disk always carries the series look
   fs.writeFileSync(ctx.file('episode.json'), JSON.stringify(ep, null, 2));
   G.clear(ctx);
   if (ep.post) fs.writeFileSync(ctx.file('post.txt'), `${ep.post.caption || ''}\n\n${(ep.post.hashtags || []).join(' ')}\n`);

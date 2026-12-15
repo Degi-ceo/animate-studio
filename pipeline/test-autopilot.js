@@ -263,6 +263,11 @@ const cand = (title, premise, hook, twist, loop, sets, s) => ({ title, premise, 
     const hep = await write.run(h);
     assert.strictEqual(asks.length, 1, 'no repair round spent on the colours');
     assert.deepStrictEqual(hep.cast.hero, Object.assign({}, require('./lib/episode').HERO), 'write puts the series look back');
+    const onDisk = JSON.parse(fs.readFileSync(h.file('episode.json'), 'utf8'));
+    assert.strictEqual(onDisk.cast.hero.hoodie, '#E9A92B', 'an injected "hoodie": "#3FA7D6" ends up #E9A92B in episode.json on disk');
+    assert.deepStrictEqual(onDisk.cast.hero, Object.assign({}, require('./lib/episode').HERO), 'the whole saved palette is the series one');
+    assert.strictEqual(require('./lib/episode').normalize(blue).cast.hero.hoodie, '#E9A92B', 'normalize: HERO wins over the JSON');
+    assert(require('./lib/rules').hero(blue).length === 4, 'rules.hero flags all 4 off-model colours on the raw file');
     assert(/ALREADY MADE/.test(asks[0].content) && /I'm just checking on the fridge/.test(asks[0].content), 'the writer sees every old line');
     ok('guards: old lines + gags (fridge note, EMPTY, CRUNCH) rejected; jokes about missing assets blocked; hero always mustard');
 
