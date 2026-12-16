@@ -47,3 +47,6 @@ export const ACTIVE = (j) => j && (j.status === 'running' || j.status === 'queue
 
 // the Settings drawer is mounted once (main.jsx); anything can open it (the API pills, the health card)
 export const openSettings = () => window.dispatchEvent(new Event('open-settings'));
+// + New (the dock) opens the New Episode drawer; the studio tints the aurora with the current beat's music mood
+export const openNew = () => window.dispatchEvent(new Event('open-new'));
+export const setAurora = (mood) => window.dispatchEvent(new CustomEvent('aurora', { detail: mood }));

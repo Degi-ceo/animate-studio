@@ -1,40 +1,97 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
-import Command from './Command.jsx';
-import Episode from './Episode.jsx';
+import Episodes from './Episodes.jsx';
+import Studio from './studio/Studio.jsx';
 import Assets from './Assets.jsx';
 import SettingsDrawer from './Settings.jsx';
-import { useJobs, JobDock, QueuePage } from './Jobs.jsx';
-import { ACTIVE, openSettings } from './api.js';
+import NewEpisodeDrawer from './NewEpisodeDrawer.jsx';
+import { useJobs, QueuePage, TITLE } from './Jobs.jsx';
+import { api, ACTIVE, STEP_LABEL, openSettings, openNew } from './api.js';
+import { musicStyle } from './theme.js';
 import { Icon } from './ui.jsx';
 import '@fontsource-variable/inter';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
-import './styles.css';
+import './index.css';
 
-// hash routes: #/ (Command Center), #/ep/<slug>, #/assets, #/queue (#/library still opens the assets page)
+// hash routes: #/ (Episodes), #/ep/<slug> (Studio), #/assets (#/library too), #/queue. One floating dock.
+
 function App() {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => { const f = () => setHash(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  const [mood, setMood] = useState('bouncy'), [nw, setNw] = useState(false);
+  useEffect(() => {
+    const a = (e) => setMood(e.detail || 'bouncy'), n = () => setNw(true);
+    addEventListener('aurora', a); addEventListener('open-new', n);
+    return () => { removeEventListener('aurora', a); removeEventListener('open-new', n); };
+  }, []);
   const [jobs] = useJobs();
   const ep = /^#\/ep\/([a-z0-9-]+)/.exec(hash), assets = /^#\/(assets|library)/.test(hash), queue = /^#\/queue/.test(hash);
-  const running = jobs.filter(ACTIVE).length;
-  const NAV = [['#/', 'Episodes', 'LayoutGrid', !ep && !assets && !queue || !!ep], ['#/assets', 'Audio & Assets', 'Music', assets], ['#/queue', 'Queue & Logs', 'ListOrdered', queue, running]];
-  const last = jobs[jobs.length - 1], dock = !queue && (running > 0 || (last && last.status === 'failed'));
+  const view = ep ? 'studio' : assets ? 'audio' : queue ? 'queue' : 'episodes';
+  useEffect(() => { if (ep) localStorage.setItem('lastEp', ep[1]); else setMood('bouncy'); }, [ep && ep[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <div className={`shell ${ep ? 'rail' : ''}`}>
-      <nav className="side">
-        <a href="#/" className="brand"><span className="logo" /><span>Animate Studio</span></a>
-        {NAV.map(([href, label, icon, on, n]) => <a key={href} href={href} className={`nav ${on ? 'on' : ''}`} title={label}><Icon name={icon} /><span className="lbl">{label}</span>{n ? <span className="count"><i className="dot live" />{n}</span> : null}</a>)}
-        <div className="grow" />
-        <button className="nav" onClick={openSettings} title="Settings"><Icon name="Settings" /><span className="lbl">Settings</span></button>
-      </nav>
-      <div className={`content ${dock ? 'with-dock' : ''}`}>
-        {ep ? <Episode slug={ep[1]} key={ep[1]} /> : assets ? <Assets /> : queue ? <QueuePage jobs={jobs} /> : <Command jobs={jobs} />}
+    <div className="min-h-screen w-full bg-[#07080F] text-[#F5F7FF] relative overflow-x-hidden">
+      <div className="fixed inset-0 pointer-events-none transition-all duration-700 ease-out z-0" style={{ background: musicStyle(mood).ambient }} />
+      <div className="relative z-10">
+        {ep ? <Studio slug={ep[1]} key={ep[1]} jobs={jobs} /> : assets ? <Assets /> : queue ? <QueuePage jobs={jobs} /> : <Episodes jobs={jobs} />}
       </div>
-      {!queue && <JobDock jobs={jobs} />}
+      <Dock view={view} jobs={jobs} />
+      {nw && <NewEpisodeDrawer onClose={() => setNw(false)} jobs={jobs} />}
       <SettingsDrawer />
     </div>
   );
 }
+
+// the single floating dock: views, the live job pill, + New, Settings
+function Dock({ view, jobs }) {
+  const [dismissed, setDismissed] = useState(null);
+  const active = jobs.filter(ACTIVE), lastJob = jobs[jobs.length - 1];
+  const job = active[0] || (lastJob && lastJob.status === 'failed' && lastJob.id !== dismissed ? lastJob : null);
+  const studio = async () => {
+    const last = localStorage.getItem('lastEp');
+    if (last) { location.hash = `#/ep/${last}`; return; }
+    const eps = await api.get('/api/episodes').catch(() => []);
+    const top = eps.slice().sort((a, b) => b.updated - a.updated)[0];
+    location.hash = top ? `#/ep/${top.slug}` : '#/';
+  };
+  const NAV = [['episodes', 'Episodes', 'LayoutGrid', () => { location.hash = '#/'; }], ['studio', 'Studio', 'Film', studio], ['audio', 'Audio', 'Music', () => { location.hash = '#/assets'; }], ['queue', 'Queue', 'ListOrdered', () => { location.hash = '#/queue'; }]];
+  const pct = job && ACTIVE(job) && job.progress && job.progress.total ? Math.round((100 * job.progress.done) / job.progress.total) : null;
+  const failed = job && job.status === 'failed';
+  return (
+    <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)]">
+      <nav className="px-2.5 py-2 rounded-full bg-[#111528]/90 backdrop-blur-2xl border border-white/[0.14] shadow-[0_18px_50px_rgba(0,0,0,0.85),0_0_30px_rgba(99,102,241,0.18)] flex items-center gap-1.5">
+        {NAV.map(([id, label, icon, go]) => {
+          const on = view === id, n = id === 'queue' ? active.length : 0;
+          return (
+            <button key={id} onClick={go} aria-current={on ? 'page' : undefined}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${on ? 'bg-white/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]' : 'text-slate-400 hover:text-white'}`}>
+              <Icon name={icon} size={14} className={on ? 'text-cyan-300' : ''} /><span className="hidden sm:inline">{label}</span>
+              {n > 0 && <span className="font-mono text-[10px] px-1.5 rounded-full bg-cyan-400/20 text-cyan-200">{n}</span>}
+            </button>
+          );
+        })}
+        {job && (
+          <>
+            <div className="w-[1px] h-4 bg-white/15 mx-0.5" />
+            <div title={TITLE(job)} className={`px-3 py-1 rounded-full bg-[#070912] border flex items-center gap-2 font-mono text-[10.5px] ${failed ? 'border-rose-400/50 shadow-[0_0_14px_rgba(244,63,94,0.25)]' : 'border-cyan-400/45 shadow-[0_0_14px_rgba(34,211,238,0.25)]'}`}>
+              <Icon name={failed ? 'AlertTriangle' : 'Activity'} size={14} className={failed ? 'text-rose-400' : 'text-cyan-400 animate-pulse'} />
+              <a href="#/queue" className="text-white font-semibold max-w-[220px] truncate">
+                {failed ? `Failed${job.stage ? ` at ${STEP_LABEL[job.stage] || job.stage}` : ''}` : job.status === 'queued' ? 'Queued' : `${STEP_LABEL[job.stage] || job.stage || 'Starting'}${pct != null ? ` ${pct}%` : '…'}`}
+              </a>
+              {job.slug && <span className="text-slate-400 hidden md:inline max-w-[140px] truncate">{job.slug}</span>}
+              {failed && <button onClick={() => setDismissed(job.id)} className="text-slate-400 hover:text-white" aria-label="Dismiss"><Icon name="X" size={12} /></button>}
+            </div>
+          </>
+        )}
+        <div className="w-[1px] h-4 bg-white/15 mx-0.5" />
+        <button onClick={() => openNew()} className="shimmer-btn px-4 py-1.5 rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-[0_0_20px_rgba(139,92,246,0.5)] hover:brightness-110 transition">
+          <Icon name="Plus" size={14} /><span>New</span>
+        </button>
+        <button onClick={openSettings} title="Settings" aria-label="Settings" className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.10] transition"><Icon name="Settings" size={15} /></button>
+      </nav>
+    </div>
+  );
+}
+
 createRoot(document.getElementById('root')).render(<App />);
