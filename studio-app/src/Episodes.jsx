@@ -7,7 +7,7 @@ import Candidates from './Candidates.jsx';
 import { useAutopilot, CHARS_PER_EPISODE } from './NewEpisodeDrawer.jsx';
 import PaidConfirm from './PaidConfirm.jsx';
 import { accentFor } from './theme.js';
-import { Icon, Menu, MenuItem, MenuSep, Pill, Toast, useToast, useCopy } from './ui.jsx';
+import { Icon, Menu, MenuItem, MenuSep, Pill, Toast, arrows, useToast, useCopy } from './ui.jsx';
 
 const FILTERS = [['all', 'All'], ['ready', 'Ready'], ['draft', 'Draft'], ['posted', 'Posted']];
 function match(e, f) {
@@ -43,7 +43,7 @@ export default function Episodes({ jobs }) {
           <p className="text-xs text-slate-400 mt-0.5">{all.length} episode{all.length === 1 ? '' : 's'} · Hard gate protects ElevenLabs credits</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex p-1 rounded-full bg-[#111528]/90 border border-white/[0.10] text-xs" role="tablist">
+          <div className="flex p-1 rounded-full bg-[#111528]/90 border border-white/[0.10] text-xs" role="tablist" onKeyDown={arrows}>
             {FILTERS.map(([k, l]) => (
               <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)}
                 className={`px-3.5 py-1 rounded-full transition ${filter === k ? 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-semibold shadow-sm' : 'text-slate-400 hover:text-white'}`}>
@@ -53,7 +53,7 @@ export default function Episodes({ jobs }) {
           </div>
           <div className="relative">
             <Icon name="Search" size={14} className="text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search episodes..." className="!pl-9 !pr-3.5 !py-1.5 !rounded-full !bg-[#111528]/90 w-44" />
+            <input type="search" aria-label="Search episodes" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search episodes..." className="!pl-9 !pr-3.5 !py-1.5 !rounded-full !bg-[#111528]/90 w-44" />
           </div>
         </div>
       </div>
@@ -104,14 +104,14 @@ function Hero({ e, showToast }) {
     <div className="lg:col-span-8 glass-panel rounded-3xl p-6 border border-violet-400/25 flex flex-col sm:flex-row items-center gap-6 relative overflow-hidden">
       <div className="absolute -left-16 -top-16 w-64 h-64 rounded-full bg-violet-600/20 blur-[70px] pointer-events-none" />
       <div className="absolute -right-10 -bottom-16 w-60 h-60 rounded-full bg-cyan-500/15 blur-[70px] pointer-events-none" />
-      <a href={`#/ep/${e.slug}`} className="relative z-10 w-36 shrink-0 aspect-[9/16] rounded-2xl overflow-hidden border-2 border-white/15 shadow-[0_20px_50px_rgba(139,92,246,0.3)] -rotate-2 hover:rotate-0 transition duration-300 bg-[#070912]">
+      <a href={`#/ep/${e.slug}`} aria-label={`Open ${e.title} in Studio`} className="relative z-10 w-36 shrink-0 aspect-[9/16] rounded-2xl overflow-hidden border-2 border-white/15 shadow-[0_20px_50px_rgba(139,92,246,0.3)] -rotate-2 hover:rotate-0 transition duration-300 bg-[#070912]">
         <img src={e.thumb} alt="" className="w-full h-full object-cover" />
       </a>
       <div className="relative z-10 flex-1 min-w-0 space-y-3">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
           <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-violet-500/30 to-fuchsia-500/30 border border-violet-400/40 text-violet-200 font-semibold">LATEST · {e.slug}</span>
-          <span className="text-cyan-300">{mmss(e.duration)}</span><span className="text-slate-500">·</span>
-          <span className="text-emerald-300">{e.lufs != null ? `${e.lufs} LUFS` : '– LUFS'}</span><span className="text-slate-500">·</span>
+          <span className="text-cyan-300">{mmss(e.duration)}</span><span className="text-slate-400">·</span>
+          <span className="text-emerald-300">{e.lufs != null ? `${e.lufs} LUFS` : '– LUFS'}</span><span className="text-slate-400">·</span>
           <span className="text-slate-300">{e.words || 0}w</span>
           {e.qa && <Pill tone={QA_TONE[e.qa]}>QA {e.qa}</Pill>}
         </div>
@@ -154,7 +154,7 @@ function QuickAutopilot({ h, running, showToast }) {
           {q && q.available && <span>≈ {Math.floor(q.left / CHARS_PER_EPISODE)} ep.</span>}
           {h && <a href="#/assets" className="ml-auto hover:text-white">{h.missing.count} missing</a>}
         </div>
-        <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Optional topic (blank = Auto-idea)" className="w-full" />
+        <input aria-label="Quick Autopilot topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Optional topic (blank = Auto-idea)" className="w-full" />
       </div>
       <div className="relative z-10 grid grid-cols-2 gap-2.5">
         <button disabled={running} onClick={() => ap.open('draft', 1, topic)} className="py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-semibold text-white transition disabled:opacity-40" title="Idea + script + gate (Claude only)">Draft · 0 11Labs</button>
@@ -213,7 +213,7 @@ function Card({ e, busy, onCands, onChange, showToast }) {
           <div className="flex gap-1.5">
             {[['tiktok', 'TT', 'TikTok'], ['shorts', 'YT', 'YouTube Shorts']].map(([k, l, name]) => {
               const on = e.publish && e.publish[k];
-              return <button key={k} aria-pressed={!!on} aria-label={`${name} posted`} disabled={draft} onClick={() => pub(k)} title={on ? `Posted on ${name} ${new Date(on).toLocaleDateString('en-GB')} · click to undo` : draft ? 'Render first' : `Mark as posted on ${name}`}
+              return <button key={k} aria-pressed={!!on} aria-label={`${l} ${name} posted`} disabled={draft} onClick={() => pub(k)} title={on ? `Posted on ${name} ${new Date(on).toLocaleDateString('en-GB')} · click to undo` : draft ? 'Render first' : `Mark as posted on ${name}`}
                 className={`px-2.5 py-0.5 rounded-lg font-mono text-[10px] font-semibold border transition disabled:opacity-35 ${on ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200 shadow-[0_0_10px_rgba(16,185,129,0.25)]' : 'bg-[#080A14] border-white/[0.09] text-slate-400 hover:text-white'}`}>{l}</button>;
             })}
           </div>

@@ -134,7 +134,7 @@ export default function Studio({ slug }) {
         onRebuild={() => save(() => produce('score', 'post'))} onRevoice={() => setAsk({ st: 'voice', through: true, save: true })}
         onStop={() => act(() => api.post(`/api/jobs/${job.id}/cancel`))} />
 
-      <main className="max-w-[1240px] w-full mx-auto px-6 pt-6 pb-40 space-y-6">
+      <div className="max-w-[1240px] w-full mx-auto px-6 pt-6 pb-40 space-y-6">
         {p && !running && <GateNotice p={p} note={note} setNote={setNote} run={run} approve={() => act(() => api.post(`/api/episodes/${slug}/approve`))} />}
         {err && <div className="err">{err}</div>}
 
@@ -147,7 +147,7 @@ export default function Studio({ slug }) {
           </section>
         ) : (
           <>
-            <section className="glass-panel rounded-3xl border border-white/[0.10] overflow-hidden grid grid-cols-1 lg:grid-cols-[400px_1fr]">
+            <section className="glass-panel rounded-3xl border border-white/[0.10] overflow-clip grid grid-cols-1 lg:grid-cols-[400px_1fr]">
               <Stage ref={pv} page={live && live.page} audio={ep.audio} video={ep.video && `${ep.video}?v=${ep.stages.find((s) => s.id === 'render').at}`} tl={tlFor}
                 mode={mode || 'live'} setMode={setMode} safe={safe} setSafe={setSafe} activeBeat={i} onBeat={(k, quiet) => jumpTo(k, quiet)} status={liveMsg} land={land} style={ms} onPlaying={setPlaying}
                 onPrev={() => jumpTo(Math.max(0, i - 1))} onNext={() => jumpTo(Math.min(draft.beats.length - 1, i + 1))} />
@@ -166,7 +166,7 @@ export default function Studio({ slug }) {
         )}
 
         <QaPack ep={ep} onChange={reload} onRun={(st) => produce(st, st)} running={running} packRef={pack} gateIssues={all.length} />
-      </main>
+      </div>
 
       {more && <MoreDrawer tab={more} setTab={setMore} onClose={() => setMore(null)} ep={ep} log={log} cfg={cfg} run={run} reload={reload} running={running} />}
       {ask && <PaidAsk ask={ask} ep={ep} draft={draft} cfg={cfg} onClose={() => setAsk(null)} onRun={async (through) => {
@@ -188,10 +188,10 @@ function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct
     <header className="sticky top-0 z-30 bg-[#07080F]/75 backdrop-blur-2xl border-b border-white/[0.08]">
       <div className="h-16 px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <a href="#/" title="Back to Episodes" className="w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-slate-300 hover:text-white flex items-center justify-center transition shrink-0"><Icon name="ArrowLeft" size={16} /></a>
+          <a href="#/" title="Back to Episodes" aria-label="Back to Episodes" className="w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-slate-300 hover:text-white flex items-center justify-center transition shrink-0"><Icon name="ArrowLeft" size={16} /></a>
           <div className="flex items-center gap-2.5 min-w-0">
             <div className={`w-2.5 h-2.5 rounded-full bg-gradient-to-r ${ms.gradient} shrink-0`} style={{ boxShadow: `0 0 12px ${ms.bar}` }} />
-            <span className="text-[15px] font-bold tracking-tight text-white truncate">{ep.title}</span>
+            <h1 className="text-[15px] font-bold tracking-tight text-white truncate">{ep.title}</h1>
           </div>
           <div title={`${target ? `${target.label} · ` : ''}${hint} · counted live from the draft (~2.86 words/s after tightening)`}
             className={`hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-full text-[11px] font-mono border backdrop-blur-md transition shrink-0 ${good ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.2)]' : 'bg-[#121629]/80 border-indigo-400/25 text-slate-300'}`}>
@@ -206,14 +206,14 @@ function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct
           {running && (
             <span className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-[#070912] border border-cyan-400/45 font-mono text-[10.5px] text-white shadow-[0_0_14px_rgba(34,211,238,0.25)]">
               <Icon name="Activity" size={14} className="text-cyan-400 animate-pulse" />{job.status === 'queued' ? 'Queued' : `${BAR_LABEL[job.stage] || job.stage || 'Starting'}${pct != null ? ` ${Math.round(pct)}%` : '…'}`}
-              <button className="text-slate-400 hover:text-rose-300" onClick={onStop} title="Stop the job"><Icon name="Square" size={11} fill="currentColor" /></button>
+              <button className="text-slate-400 hover:text-rose-300" onClick={onStop} title="Stop the job" aria-label="Stop the job"><Icon name="Square" size={11} fill="currentColor" /></button>
             </span>
           )}
           <button onClick={onPack} className="hidden md:inline-flex px-3 py-1.5 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-white/[0.07] transition">QA &amp; Export</button>
           {dirty && <span className="hidden lg:flex items-center gap-1.5 text-[11px] text-amber-300" title="Ctrl/Cmd+S saves"><Dot tone="warn" />Unsaved</span>}
           <button onClick={onSave} disabled={!dirty || saving} title="Save episode.json (Ctrl/Cmd+S)" className="btn">Save</button>
           <RunStage ep={ep} check={check} job={job} running={running} onRun={onRunStage} />
-          <Menu label={<><Icon name="MoreHorizontal" size={15} className="xl:hidden" /><span className="hidden xl:inline">More</span><Icon name="ChevronDown" size={14} className="hidden xl:inline" /></>} className="btn quiet" width={210} title="Direction, log, settings, candidates">
+          <Menu name="More" label={<><Icon name="MoreHorizontal" size={15} className="xl:hidden" /><span className="hidden xl:inline">More</span><Icon name="ChevronDown" size={14} className="hidden xl:inline" /></>} className="btn quiet" width={210} title="Direction, log, settings, candidates">
             <MenuItem onClick={() => onMore('plan')}><Icon name="FileText" size={14} />Direction · plan &amp; shots</MenuItem>
             <MenuItem onClick={() => onMore('log')}><Icon name="ListOrdered" size={14} />Log</MenuItem>
             <MenuItem onClick={() => onMore('settings')}><Icon name="Settings" size={14} />Episode settings</MenuItem>
@@ -294,7 +294,7 @@ function GateNotice({ p, note, setNote, run, approve }) {
       </div>
       {fixable ? (
         <>
-          <input className="w-64" placeholder="Note for a fix, e.g. stronger hook" value={note} onChange={(e) => setNote(e.target.value)} />
+          <input aria-label="Note for a fix" className="w-64" placeholder="Note for a fix, e.g. stronger hook" value={note} onChange={(e) => setNote(e.target.value)} />
           <button className="btn paid" disabled={!note.trim()} title="Re-runs a Claude stage with your note" onClick={() => { const from = p.gate === 'script' || p.stage === 'write' ? 'write' : 'plan'; run(from, 'qa', { redo: true, notes: note }); setNote(''); }}>Fix with note <span className="font-mono text-[9px]">PAID</span></button>
         </>
       ) : <button className="btn" onClick={() => run(p.stage, 'qa', { redo: p.stage === 'voice' })}>Redo stage</button>}

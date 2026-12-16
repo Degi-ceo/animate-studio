@@ -285,7 +285,7 @@ async function step(name, fn) {
 
     await step('persistence: TikTok posted on a card survives a reload (then put back)', async () => {
       await go('#/', '[data-ep]');
-      const tt = () => page.locator(`[data-ep="${EP}"] [aria-label="TikTok posted"]`);
+      const tt = () => page.locator(`[data-ep="${EP}"] [aria-label="TT TikTok posted"]`);
       const was = await tt().getAttribute('aria-pressed');
       await tt().click(); await page.waitForTimeout(500);
       await page.reload(); await page.waitForSelector('[data-ep]'); await page.waitForTimeout(400);
@@ -307,6 +307,43 @@ async function step(name, fn) {
       const v = await page.locator('textarea[aria-label="post.txt caption and hashtags"]').inputValue();
       assert(/e2e caption check ✅/.test(v) && /#e2etest/.test(v), `after the reload: ${v}`);
       assert.strictEqual(fs.readFileSync(path.join(EPD, 'episode.json'), 'utf8'), EPISODE_JSON, 'episode.json untouched');
+    });
+
+    await step('a11y: one <main> and one <h1> per view, every control has a name, dialogs hold and return focus, tabs follow arrow keys', async () => {
+      const unnamed = () => page.evaluate(() => [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea')].filter((el) => {
+        if (el.offsetParent === null) return false;
+        const lab = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || (el.labels && el.labels.length) || el.title;
+        return !lab && !(el.textContent || '').trim() && !(el.tagName === 'INPUT' && ['checkbox', 'radio'].includes(el.type) && el.closest('label'));
+      }).map((el) => el.outerHTML.slice(0, 120)));
+      const landmarks = () => page.evaluate(() => ({ main: document.querySelectorAll('main').length, h1: document.querySelectorAll('h1').length }));
+      for (const [h, sel] of [['#/', '[data-ep]'], [`#/ep/${EP}`, '[data-beat]'], ['#/assets', '[data-sound]'], ['#/queue', null]]) {
+        await go(h, sel); if (h.startsWith('#/ep')) await page.waitForTimeout(800);
+        assert.deepStrictEqual(await landmarks(), { main: 1, h1: 1 }, `${h}: one main landmark and one h1`);
+        const u = await unnamed(); assert.deepStrictEqual(u, [], `${h}: controls without an accessible name`);
+      }
+      // dialogs: focus moves in, Tab cannot leave, Esc gives focus back to the opener
+      await go('#/', '[data-ep]');
+      await page.focus('[data-dock] [aria-label=Settings]'); await page.keyboard.press('Enter');
+      await page.waitForSelector('[role=dialog][aria-label=Settings]'); await page.waitForTimeout(250);
+      const inside = () => page.evaluate(() => document.querySelector('[role=dialog]').contains(document.activeElement));
+      assert(await inside(), 'Settings: focus moves into the dialog');
+      for (let i = 0; i < 40; i++) await page.keyboard.press('Tab');
+      assert(await inside(), 'Settings: Tab stays inside the dialog');
+      await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+      assert.strictEqual(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Settings', 'Esc returns focus to the Settings button');
+      // tabs: arrow keys move the selection
+      await page.focus('[role=tablist] [role=tab][aria-selected=true]'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(200);
+      assert.strictEqual(await page.evaluate(() => document.activeElement.getAttribute('aria-selected')), 'true', 'ArrowRight selects the next filter tab');
+      await page.keyboard.press('Home'); await page.waitForTimeout(150);
+      // menus: the first item takes focus, arrows move, Esc returns to the trigger
+      await go(`#/ep/${EP}`, '[data-beat]');
+      await page.click('header button[aria-label="More"]'); await page.waitForSelector('[role=menu]');
+      assert.strictEqual(await page.evaluate(() => document.activeElement.getAttribute('role')), 'menuitem', 'More: the first item has focus');
+      await page.keyboard.press('ArrowDown');
+      assert.strictEqual(await page.evaluate(() => document.activeElement.getAttribute('role')), 'menuitem', 'More: ArrowDown stays on the items');
+      await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+      assert.strictEqual(await page.locator('[role=menu]').count(), 0, 'More: Esc closes the menu');
+      assert.strictEqual(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'More', 'More: focus goes back to the trigger');
     });
 
     await step('responsive: Episodes and Studio at 1440×900 and 1100×800 (no horizontal overflow, nothing past the edge)', async () => {

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useData } from './api.js';
 import Modal from './Modal.jsx';
 import Library from './Library.jsx';
-import { Dot, Icon, SpectrumBars } from './ui.jsx';
+import { Dot, Icon, SpectrumBars, arrows } from './ui.jsx';
 import { musicStyle } from './theme.js';
 
 const SRC = { cc0: ['CC0', 'bg-emerald-500/[0.18] border-emerald-400/40 text-emerald-200'], custom: ['Custom', 'bg-cyan-500/[0.18] border-cyan-400/40 text-cyan-200'], synth: ['Synth', 'bg-violet-500/[0.18] border-violet-400/40 text-violet-200'] };
@@ -79,9 +79,9 @@ export default function Assets() {
           <p className="text-xs text-slate-400 mt-0.5" title={NORMALIZE}>Drop MP3/WAV anywhere (or onto a row) to auto-normalize via FFmpeg (44.1 kHz, peak −1 dBFS)</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex p-1 rounded-full bg-[#111528]/90 border border-white/[0.10] text-xs" role="tablist">
+          <div className="flex p-1 rounded-full bg-[#111528]/90 border border-white/[0.10] text-xs" role="tablist" onKeyDown={arrows}>
             {TABS.map(([k, l, n]) => (
-              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-3.5 py-1 rounded-full transition ${tab === k ? 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-semibold' : k === 'plugins' ? 'text-slate-500 hover:text-white' : 'text-slate-400 hover:text-white'}`}>
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-3.5 py-1 rounded-full transition ${tab === k ? 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-semibold' : k === 'plugins' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-white'}`}>
                 {l}{n != null ? ` (${n})` : ''}
               </button>
             ))}
@@ -105,7 +105,7 @@ export default function Assets() {
         <div className="glass-panel rounded-3xl border border-white/[0.10] divide-y divide-white/[0.06]">
           {[['Scenes', C.scenes, 'text-violet-200 border-violet-400/30 bg-violet-500/10'], ['Actions', C.actions, 'text-sky-200 border-sky-400/30 bg-sky-500/10'], ['Moods', C.moods, 'text-fuchsia-200 border-fuchsia-400/30 bg-fuchsia-500/10'], ['Props', C.props, 'text-amber-200 border-amber-400/30 bg-amber-500/10'], ['Objects', C.objects, 'text-teal-200 border-teal-400/30 bg-teal-500/10'], ['Effects', C.fx, 'text-rose-200 border-rose-400/30 bg-rose-500/10'], ['Sound effects', C.sfx, 'text-amber-200 border-amber-400/30 bg-amber-500/10'], ['Music moods', C.music, 'text-cyan-200 border-cyan-400/30 bg-cyan-500/10']].map(([l, xs, cls]) => (
             <div key={l} className="px-6 py-4 grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-3">
-              <div className="text-xs font-semibold text-white">{l}<span className="ml-2 font-mono text-[10px] text-slate-500">{(xs || []).length}</span></div>
+              <div className="text-xs font-semibold text-white">{l}<span className="ml-2 font-mono text-[10px] text-slate-400">{(xs || []).length}</span></div>
               <div className="flex flex-wrap gap-1.5">{(xs || []).map((x) => <span key={x} className={`px-2.5 py-0.5 rounded-lg font-mono text-[11px] border ${cls}`}>{x}</span>)}</div>
             </div>
           ))}
@@ -121,7 +121,7 @@ export default function Assets() {
               </div>
             ))}
           </div>
-          {mis && mis.updated && <p className="font-mono text-[11px] text-slate-500">missing-assets.json · updated {new Date(mis.updated).toLocaleString('en-GB')}</p>}
+          {mis && mis.updated && <p className="font-mono text-[11px] text-slate-400">missing-assets.json · updated {new Date(mis.updated).toLocaleString('en-GB')}</p>}
         </>
       ))}
       {tab === 'plugins' && <Library />}
@@ -133,8 +133,8 @@ export default function Assets() {
           actions={<><button className="btn" onClick={() => setPending(null)}>Cancel</button><button className="btn cyan" disabled={!pending.name || !!busy} onClick={() => send(pending.kind, pending.name, pending.file)}><Icon name="Upload" size={14} />Upload</button></>}>
           <p className="text-xs"><b className="text-white">{pending.file.name}</b> <span className="font-mono text-slate-400">{(pending.file.size / 1024).toFixed(0)} KB</span></p>
           <div className="row mt-3">
-            <select value={pending.kind} onChange={(e) => setPending({ ...pending, kind: e.target.value, name: '' })}><option value="sfx">Sound effect</option><option value="music">Music mood</option></select>
-            <select className="grow" value={pending.name} onChange={(e) => setPending({ ...pending, name: e.target.value })}><option value="">Choose…</option>{(audio ? audio[pending.kind] : []).map((x) => <option key={x.name} value={x.name}>{x.name} ({SRC[x.source][0]})</option>)}</select>
+            <select aria-label="Sound type" value={pending.kind} onChange={(e) => setPending({ ...pending, kind: e.target.value, name: '' })}><option value="sfx">Sound effect</option><option value="music">Music mood</option></select>
+            <select aria-label="Replace which sound" className="grow" value={pending.name} onChange={(e) => setPending({ ...pending, name: e.target.value })}><option value="">Choose…</option>{(audio ? audio[pending.kind] : []).map((x) => <option key={x.name} value={x.name}>{x.name} ({SRC[x.source][0]})</option>)}</select>
           </div>
           <p className="note">Only CC0 or royalty-free sounds you may use commercially. Replaces the current file; Revert to synth brings the synthesized sound back.</p>
         </Modal>
@@ -166,7 +166,7 @@ function SoundList({ list, pos, playing, play, busy, over, setOver, dropped, set
                 {on ? <Icon name="Pause" size={14} fill="currentColor" /> : <Icon name="Play" size={14} fill="currentColor" className="ml-0.5" />}
               </button>
               <div className="min-w-0">
-                <div className="flex items-center gap-2"><span className="text-sm font-semibold text-white">{x.name}</span>{x.file && <span className="font-mono text-[10px] text-slate-500 truncate">{x.file}</span>}</div>
+                <div className="flex items-center gap-2"><span className="text-sm font-semibold text-white">{x.name}</span>{x.file && <span className="font-mono text-[10px] text-slate-400 truncate">{x.file}</span>}</div>
                 <div className="text-xs text-slate-400 truncate" title={x.credit ? `${x.credit.author}${x.credit.license ? ` · ${x.credit.license}` : ''}` : x.original || ''}>{x.usedFor}{x.credit ? ` · ${x.credit.author}` : x.original ? ` · ${x.original}` : ''}</div>
               </div>
             </div>

@@ -49,14 +49,14 @@ export default function Candidates({ slug, onClose, onChange, busy: jobBusy, inl
             </div>
             {ed ? (
               <div className="mt-3 space-y-2" onClick={(e) => e.stopPropagation()}>
-                <label className="flabel">Hook</label><input className="w-full" value={edit.hook} onChange={(e) => setEdit({ ...edit, hook: e.target.value })} />
-                <label className="flabel">Twist</label><textarea className="w-full" rows={2} value={edit.twist} onChange={(e) => setEdit({ ...edit, twist: e.target.value })} />
+                <label className="flabel">Hook</label><input aria-label="Hook" className="w-full" value={edit.hook} onChange={(e) => setEdit({ ...edit, hook: e.target.value })} />
+                <label className="flabel">Twist</label><textarea aria-label="Twist" className="w-full" rows={2} value={edit.twist} onChange={(e) => setEdit({ ...edit, twist: e.target.value })} />
                 <div className="row"><button className="btn small primary" disabled={busy || !edit.hook.trim() || !edit.twist.trim()} onClick={save}>Save{c.chosen ? ' to idea.json' : ''}</button><button className="btn small quiet" onClick={() => setEdit(null)}>Cancel</button></div>
               </div>
             ) : (
               <>
                 {c.hook && <div className="mt-2 font-mono text-[11px] text-violet-300">Hook: “{c.hook}”</div>}
-                {c.twist && <div className="mt-1 text-[11px] text-slate-400"><span className="text-slate-500">Twist</span> {c.twist}</div>}
+                {c.twist && <div className="mt-1 text-[11px] text-slate-400"><span className="text-slate-400">Twist</span> {c.twist}</div>}
                 {c.valid === false && c.rejected_reason && <div className="mt-1 text-[11px] text-rose-300">Rejected: {c.rejected_reason}</div>}
                 {on && (
                   <div className="row mt-3" onClick={(e) => e.stopPropagation()}>

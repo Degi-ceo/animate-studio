@@ -38,10 +38,10 @@ export default function ScriptList({ draft, spans, active, by, general, check, o
               <div key={k} data-beat={k} data-issues={iss.length || undefined} ref={(el) => { rows.current[k] = el; }} onClick={() => onPick(k)}
                 className={`relative px-6 py-3.5 flex items-center gap-4 cursor-pointer transition ${on ? 'bg-gradient-to-r from-violet-500/15 via-indigo-500/[0.08] to-transparent' : 'hover:bg-white/[0.03]'}`}>
                 {on && <span className={`absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-gradient-to-b ${ms.gradient}`} />}
-                <span className={`font-mono text-xs w-7 shrink-0 ${on ? 'text-cyan-300 font-bold' : 'text-slate-500'}`}>{String(k + 1).padStart(2, '0')}</span>
-                <span className="font-mono text-[11px] text-slate-500 w-12 shrink-0 hidden sm:inline">{sp ? `${sp.at.toFixed(1)}s` : '–'}</span>
+                <span className={`font-mono text-xs w-7 shrink-0 ${on ? 'text-cyan-300 font-bold' : 'text-slate-400'}`}>{String(k + 1).padStart(2, '0')}</span>
+                <span className="font-mono text-[11px] text-slate-400 w-12 shrink-0 hidden sm:inline">{sp ? `${sp.at.toFixed(1)}s` : '–'}</span>
                 <div className="flex-1 min-w-0">
-                  <div className={`text-[13.5px] truncate ${on ? 'text-white font-semibold' : 'text-slate-200'}`}>{text || <span className="text-slate-500 italic">(silent)</span>}</div>
+                  <div className={`text-[13.5px] truncate ${on ? 'text-white font-semibold' : 'text-slate-200'}`}>{text || <span className="text-slate-400 italic">(silent)</span>}</div>
                   {iss[0] && <div className="text-[11px] text-rose-300 mt-0.5 truncate">{issueCode(iss[0])}: {clean(iss[0].msg)}{iss.length > 1 ? ` · +${iss.length - 1} more` : ''}</div>}
                 </div>
                 <div className="hidden md:flex items-center gap-2 font-mono text-[11px] shrink-0">
@@ -80,7 +80,7 @@ function Shotsheet({ ep, tl, beat, onShot, onMake, running }) {
           return (
             <button key={i} data-sheet-cell={i} onClick={() => onShot(s)} title={`${s.scene} · ${s.mood} · ${s.action}`} className={`text-left rounded-2xl p-1.5 border transition ${on ? 'border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_18px_rgba(34,211,238,0.3)]' : 'border-white/[0.08] bg-[#080A14]/70 hover:border-white/25'}`}>
               <div className="rounded-xl bg-black bg-no-repeat" style={W ? { width: show, height: ch * k, backgroundImage: `url(${ep.shotsheet})`, backgroundSize: `${W * k}px auto`, backgroundPosition: `-${((i % 8) * cellW + 3) * k}px -${(Math.floor(i / 8) * cellH + 37) * k}px` } : { width: show, height: show * (land ? 9 / 16 : 16 / 9) }} />
-              <div className="flex justify-between gap-1 mt-1.5 px-0.5 font-mono text-[10px]"><b className={on ? 'text-cyan-300' : 'text-white'}>{i + 1}</b><span className="text-slate-500">b{s.beat + 1}</span><span className="text-slate-400">{s.at.toFixed(1)}s</span></div>
+              <div className="flex justify-between gap-1 mt-1.5 px-0.5 font-mono text-[10px]"><b className={on ? 'text-cyan-300' : 'text-white'}>{i + 1}</b><span className="text-slate-400">b{s.beat + 1}</span><span className="text-slate-400">{s.at.toFixed(1)}s</span></div>
             </button>
           );
         })}

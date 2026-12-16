@@ -45,7 +45,7 @@ export default function Library() {
             <button key={e.name} onClick={() => setSel(e.name)} className={`w-full px-5 py-3 text-left flex flex-col gap-0.5 transition ${cur && e.name === cur.name ? 'bg-gradient-to-r from-violet-500/15 via-indigo-500/[0.08] to-transparent' : 'hover:bg-white/[0.03]'}`}>
               <b className="text-[13px] text-white">{e.name}</b>
               {e.manifest.describe && e.manifest.describe !== e.name && <span className="text-[11px] text-slate-300">{e.manifest.describe}</span>}
-              <span className="text-[10px] font-mono text-slate-500">
+              <span className="text-[10px] font-mono text-slate-400">
                 {kind === 'set' && e.manifest.wideSafe ? '16:9 ready · ' : ''}{e.manifest.layer ? `${e.manifest.layer} · ` : ''}{(e.manifest.tags || []).join(', ')}{(e.manifest.tags || []).length ? ' · ' : ''}<span className="mono">{e.file}</span>
               </span>
             </button>
@@ -53,11 +53,11 @@ export default function Library() {
         </div>
         <div className="glass-panel rounded-3xl border border-white/[0.10] p-5 space-y-4 md:sticky md:top-6">
           {cur && <>
-            <div className="row"><h3 className="grow text-sm font-bold text-white">{cur.name}</h3><Pills size="sm" mono items={[['9:16', '9:16'], ['16:9', '16:9']]} value={format} onChange={setFormat} /></div>
+            <div className="row"><h2 className="grow text-sm font-bold text-white">{cur.name}</h2><Pills size="sm" mono items={[['9:16', '9:16'], ['16:9', '16:9']]} value={format} onChange={setFormat} /></div>
             {page && <LivePreview page={page} kind={kind} name={cur.name} format={format} />}
-            <pre className="log !max-h-48">{JSON.stringify(cur.manifest, null, 2)}</pre>
+            <pre tabIndex={0} aria-label="Plugin manifest" className="log !max-h-48">{JSON.stringify(cur.manifest, null, 2)}</pre>
           </>}
-          <p className="text-[11px] text-slate-500">Add a plugin: drop a file into <span className="mono">studio/library/{kind === 'fx' ? 'fx' : kind + 's'}/</span> (see docs/LIBRARY.md). It appears here, in the script editor and in the writer's prompt without any other change.</p>
+          <p className="text-[11px] text-slate-400">Add a plugin: drop a file into <span className="mono">studio/library/{kind === 'fx' ? 'fx' : kind + 's'}/</span> (see docs/LIBRARY.md). It appears here, in the script editor and in the writer's prompt without any other change.</p>
         </div>
       </div>
     </div>

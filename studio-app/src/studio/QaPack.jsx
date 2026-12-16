@@ -56,7 +56,7 @@ export default function QaPack({ ep, onChange, onRun, running, packRef, gateIssu
             <div key={k} className={`p-3.5 rounded-2xl bg-[#080A14]/85 border ${ok === false ? 'border-amber-400/40' : brd}`}>
               <div className="text-[10px] text-slate-400">{k}</div>
               <div className={`text-base font-bold mt-1 ${ok === false ? 'text-amber-300' : color && ok ? color : tone(ok)}`}>{v}</div>
-              <div className="text-[10px] text-slate-500 mt-0.5 truncate">{hint}</div>
+              <div className="text-[10px] text-slate-400 mt-0.5 truncate">{hint}</div>
             </div>
           ))}
         </div>

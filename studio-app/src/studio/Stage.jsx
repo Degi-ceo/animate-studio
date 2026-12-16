@@ -87,8 +87,10 @@ export default function Stage({ ref, page, audio, video, tl, mode, setMode, safe
   const canPlay = mode === 'live' ? ready && !!audio : hasVideo;
   const sw = (on) => `px-2.5 py-1 rounded-lg transition disabled:opacity-35 ${on}`;
   return (
-    <div className="relative bg-[#070912]/90 stage-dots p-5 border-b lg:border-b-0 lg:border-r border-white/[0.08] flex flex-col items-center justify-between gap-4 overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-72 rounded-full blur-[64px] pointer-events-none transition-all duration-500" style={{ backgroundColor: style.glow }} />
+    <div className="relative bg-[#070912]/90 stage-dots p-5 border-b lg:border-b-0 lg:border-r border-white/[0.08] flex flex-col items-center justify-start gap-4 overflow-clip">
+      {/* the stage and its transport stay in view while the controls column scrolls */}
+      <div className="relative z-10 w-full flex flex-col items-center gap-4 lg:sticky lg:top-[84px]">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-72 rounded-full blur-[64px] pointer-events-none transition-all duration-500" style={{ backgroundColor: style.glow }} />
 
       <div className="relative z-10 w-full flex items-center justify-between gap-2 text-[11px]">
         <div className="flex p-0.5 rounded-xl bg-black/50 border border-white/[0.10]" role="group" aria-label="Source">
@@ -124,6 +126,7 @@ export default function Stage({ ref, page, audio, video, tl, mode, setMode, safe
           <div className="pl-1"><SpectrumBars active={playing} color={style.bar} count={6} height={15} /></div>
         </div>
         <div className="font-mono text-[11px] text-slate-400"><span data-stage-time={t.toFixed(2)} className="text-cyan-300 font-semibold">{mmss1(t)}</span> / {mmss1(D)}</div>
+      </div>
       </div>
     </div>
   );

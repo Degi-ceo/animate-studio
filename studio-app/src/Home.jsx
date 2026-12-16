@@ -16,8 +16,8 @@ export function NewEpisode({ onMade }) {
   };
   return (
     <div>
-      <div className="field"><span className="label">Title</span><input placeholder="Optional" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-      <div className="field"><span className="label">Idea</span><textarea rows={4} placeholder="What the story is about, in 1–3 sentences. “You swear you’ll hit the gym at 6 AM tomorrow…”" value={premise} onChange={(e) => setPremise(e.target.value)} /></div>
+      <div className="field"><span className="label">Title</span><input aria-label="Title" placeholder="Optional" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+      <div className="field"><span className="label">Idea</span><textarea aria-label="Idea" rows={4} placeholder="What the story is about, in 1–3 sentences. “You swear you’ll hit the gym at 6 AM tomorrow…”" value={premise} onChange={(e) => setPremise(e.target.value)} /></div>
       <div className="field"><span className="label">Frame</span><Pills size="sm" mono items={FORMATS.map(([f, l]) => [f, f, null, false, l])} value={format} onChange={setFormat} /></div>
       <div className="field">
         <span className="label" title="With nothing ticked it runs to the end and stops only on a problem">Stop for review</span>
@@ -39,10 +39,10 @@ export function Ideas({ ideas, busy }) {
   return (
     <div className="field">
       <span className="label">Brainstorm</span>
-      <div className="row"><input className="grow" placeholder="Theme (optional), e.g. working from home" value={theme} onChange={(e) => setTheme(e.target.value)} /><button className="btn" disabled={busy} onClick={() => setAsk(true)}>{busy ? 'Thinking…' : 'Brainstorm 10'}<PaidTag label="Claude · PAID" title="Asks Claude for 10 ideas" /></button></div>
+      <div className="row"><input aria-label="Theme" className="grow" placeholder="Theme (optional), e.g. working from home" value={theme} onChange={(e) => setTheme(e.target.value)} /><button className="btn" disabled={busy} onClick={() => setAsk(true)}>{busy ? 'Thinking…' : 'Brainstorm 10'}<PaidTag label="Claude · PAID" title="Asks Claude for 10 ideas" /></button></div>
       <ul className="mt-2 space-y-2">
         {fresh.map((x, i) => <li key={i} className="p-3 rounded-2xl bg-[#070912]/80 border border-white/[0.08] flex items-start gap-3"><div className="flex-1 min-w-0"><b className="block text-xs text-white">{x.title}</b><span className="text-[11px] text-slate-400">{x.premise}</span></div><button className="btn small" onClick={() => make(x)}>Use</button></li>)}
-        {!fresh.length && <li className="text-[11px] text-slate-500">No unused ideas yet.</li>}
+        {!fresh.length && <li className="text-[11px] text-slate-400">No unused ideas yet.</li>}
       </ul>
       {ask && <PaidConfirm title="Brainstorm 10 ideas" claude="1 call" eleven="0 chars (Claude only)" onCancel={() => setAsk(false)} onConfirm={() => { setAsk(false); api.post('/api/ideas', { n: 10, theme }); }}><p>Claude writes 10 episode ideas{theme.trim() ? ` about “${theme.trim()}”` : ''}. Nothing is produced until you use one.</p></PaidConfirm>}
     </div>

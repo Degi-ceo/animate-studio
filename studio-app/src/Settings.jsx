@@ -28,7 +28,7 @@ function Settings({ onClose }) {
     <Modal title="Settings" icon="Settings" sub="Saved on change · keys stay in .env" drawer onClose={onClose} actions={<><span className="muted small grow">{saved ? <><Icon name="Check" size={13} /> Saved</> : 'Saved on change · keys stay in .env'}</span><button className="btn primary" onClick={onClose}>Done</button></>}>
       {err && <div className="err small">{err}</div>}
       <section className="mb-6">
-        <h4 className="label mb-2.5">API connections</h4>
+        <h3 className="label mb-2.5">API connections</h3>
         {[['claude', 'Claude', s.keys.anthropic, 'ANTHROPIC_API_KEY'], ['elevenlabs', 'ElevenLabs', s.keys.elevenlabs, 'ELEVENLABS_API_KEY']].map(([id, name, has, env]) => {
           const t = tests[id];
           return (
@@ -43,7 +43,7 @@ function Settings({ onClose }) {
       </section>
       {h && (
         <section className="mb-6">
-          <h4 className="label mb-2.5">Studio</h4>
+          <h3 className="label mb-2.5">Studio</h3>
           <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-xs text-slate-400 [&>b]:text-white [&>b]:font-mono [&>b]:font-medium [&>b]:text-right [&_a]:text-cyan-300">
             <span>ElevenLabs characters left</span><b>{h.quota.available ? `${h.quota.left.toLocaleString('en')} · ≈ ${Math.floor(h.quota.left / CHARS_PER_EPISODE)} episodes` : h.quota.reason || '–'}</b>
             {h.quota.available && <><span>Used this period</span><b>{h.quota.used.toLocaleString('en')} / {h.quota.limit.toLocaleString('en')}{h.quota.resetAt ? ` · resets ${new Date(h.quota.resetAt).toLocaleDateString('en-GB')}` : ''}</b></>}
@@ -54,22 +54,22 @@ function Settings({ onClose }) {
         </section>
       )}
       <section className="mb-6">
-        <h4 className="label mb-2.5" title="Default for new takes; an episode’s own voice wins">ElevenLabs voice</h4>
-        <select className="w-full" value={voiceId} onChange={(e) => { const v = list.find((x) => x.id === e.target.value); save({ voiceId: e.target.value, voiceName: v ? v.name : null }); }}>
+        <h3 className="label mb-2.5" title="Default for new takes; an episode’s own voice wins">ElevenLabs voice</h3>
+        <select aria-label="ElevenLabs voice" className="w-full" value={voiceId} onChange={(e) => { const v = list.find((x) => x.id === e.target.value); save({ voiceId: e.target.value, voiceName: v ? v.name : null }); }}>
           {list.map((v) => <option key={v.id} value={v.id}>{v.name}{v.category ? ` · ${v.category}` : ''}</option>)}
         </select>
         {voices && !voices.available && <p className="muted small">Voice list: {voices.reason}. Showing the default narrator.</p>}
       </section>
       <section className="mb-6">
-        <h4 className="label mb-2.5" title="atempo of the tightened read, same pitch; used when an episode sets no voice.tempo">Default tempo</h4>
+        <h3 className="label mb-2.5" title="atempo of the tightened read, same pitch; used when an episode sets no voice.tempo">Default tempo</h3>
         <div className="row">
-          <input className="grow" type="range" min={0.9} max={1.2} step={0.01} value={c.tempo} onChange={(e) => setS({ ...s, config: { ...c, tempo: +e.target.value } })} onMouseUp={(e) => save({ tempo: +e.target.value })} onKeyUp={(e) => save({ tempo: +e.target.value })} />
+          <input aria-label="Default tempo" className="grow" type="range" min={0.9} max={1.2} step={0.01} value={c.tempo} onChange={(e) => setS({ ...s, config: { ...c, tempo: +e.target.value } })} onMouseUp={(e) => save({ tempo: +e.target.value })} onKeyUp={(e) => save({ tempo: +e.target.value })} />
           <b className="font-mono text-cyan-300">×{(+c.tempo).toFixed(2)}</b>
           <button className="btn small quiet" onClick={() => save({ tempo: 1 })}>Reset</button>
         </div>
       </section>
       <section className="mb-6">
-        <h4 className="label mb-2.5">Length target</h4>
+        <h3 className="label mb-2.5">Length target</h3>
         <div className="grid grid-cols-2 gap-2">
           {s.targets.map((t) => (
             <button key={t.id} onClick={() => save({ target: t.id })} className={`p-3.5 rounded-2xl border text-left flex flex-col gap-1 transition ${c.target === t.id ? 'bg-gradient-to-r from-violet-500/20 to-cyan-500/10 border-violet-400 shadow-[0_0_20px_rgba(139,92,246,0.2)]' : 'bg-[#070912]/80 border-white/[0.08] hover:border-white/25'}`}>

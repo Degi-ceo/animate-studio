@@ -33,9 +33,9 @@ function App() {
   return (
     <div className="min-h-screen w-full bg-[#07080F] text-[#F5F7FF] relative overflow-x-hidden">
       <div className="fixed inset-0 pointer-events-none transition-all duration-700 ease-out z-0" style={{ background: musicStyle(mood).ambient }} />
-      <div className="relative z-10">
+      <main id="main" className="relative z-10">
         {ep ? <Studio slug={ep[1]} key={ep[1]} jobs={jobs} /> : assets ? <Assets /> : queue ? <QueuePage jobs={jobs} /> : <Episodes jobs={jobs} />}
-      </div>
+      </main>
       <Dock view={view} jobs={jobs} />
       {nw && <NewEpisodeDrawer onClose={() => setNw(false)} jobs={jobs} />}
       <SettingsDrawer />

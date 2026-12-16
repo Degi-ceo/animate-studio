@@ -43,15 +43,25 @@ export function SpectrumBars({ active = false, color = '#22D3EE', count = 10, he
 }
 
 // a rounded pill switch; items: [key, label, count?, disabled?, title?]. tone: violet (default) | cyan
+// Left/Right (and Home/End) walk a tablist the way screen-reader users expect
+export function arrows(e) {
+  const keys = { ArrowRight: 1, ArrowLeft: -1, Home: 'first', End: 'last' };
+  if (!(e.key in keys)) return;
+  const tabs = [...e.currentTarget.querySelectorAll('[role=tab]:not([disabled])')], i = tabs.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const k = keys[e.key], n = k === 'first' ? 0 : k === 'last' ? tabs.length - 1 : (i + k + tabs.length) % tabs.length;
+  tabs[n].focus(); tabs[n].click();
+}
 export function Pills({ items, value, onChange, tone = 'violet', size = 'md', className = '', mono }) {
   const on = tone === 'cyan' ? 'bg-cyan-400 text-[#07080F] font-bold shadow-[0_0_12px_rgba(34,211,238,0.5)]' : 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-semibold shadow-sm';
   const pad = size === 'sm' ? 'px-2.5 py-1 rounded-lg' : 'px-3.5 py-1 rounded-full';
   return (
-    <div role="tablist" className={`inline-flex p-1 ${size === 'sm' ? 'p-0.5 rounded-xl bg-black/50' : 'rounded-full bg-[#111528]/90'} border border-white/[0.10] text-xs ${mono ? 'font-mono' : ''} ${className}`}>
+    <div role="tablist" onKeyDown={arrows} className={`inline-flex p-1 ${size === 'sm' ? 'p-0.5 rounded-xl bg-black/50' : 'rounded-full bg-[#111528]/90'} border border-white/[0.10] text-xs ${mono ? 'font-mono' : ''} ${className}`}>
       {items.map(([k, l, n, off, t]) => (
         <button key={k} role="tab" aria-selected={value === k} disabled={off} title={t} onClick={() => onChange(k)}
           className={`${pad} transition whitespace-nowrap disabled:opacity-35 ${value === k ? on : 'text-slate-400 hover:text-white'}`}>
-          {l}{n != null && <span className="ml-1 opacity-70 font-mono">({n})</span>}
+          {l}{n != null && <span className="ml-1 opacity-85 font-mono">({n})</span>}
         </button>
       ))}
     </div>
@@ -59,20 +69,30 @@ export function Pills({ items, value, onChange, tone = 'violet', size = 'md', cl
 }
 
 // a button that opens a glass popover; a click outside, Esc or picking an item closes it
-export function Menu({ label, className = 'btn', align = 'right', up, title, disabled, children, width = 240 }) {
-  const [open, setOpen] = useState(false), ref = useRef(null);
+export function Menu({ label, name, className = 'btn', align = 'right', up, title, disabled, children, width = 240 }) {
+  const [open, setOpen] = useState(false), ref = useRef(null), btn = useRef(null);
   useEffect(() => {
     if (!open) return;
+    const items = () => [...ref.current.querySelectorAll('[role=menuitem]:not([disabled])')];
+    const f = items()[0]; if (f) f.focus({ preventScroll: true });
     const down = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    const key = (e) => { if (e.key === 'Escape') setOpen(false); };
+    const key = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); btn.current && btn.current.focus(); return; }
+      if (e.key === 'Tab') { btn.current && btn.current.focus(); setOpen(false); return; }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const l = items(); if (!l.length) return;
+      e.preventDefault();
+      const i = l.indexOf(document.activeElement), n = e.key === 'ArrowDown' ? (i + 1) % l.length : (i - 1 + l.length) % l.length;
+      l[n].focus();
+    };
     addEventListener('mousedown', down); addEventListener('keydown', key);
     return () => { removeEventListener('mousedown', down); removeEventListener('keydown', key); };
   }, [open]);
   return (
     <div className="relative" ref={ref}>
-      <button className={className} title={title} disabled={disabled} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>{label}</button>
+      <button ref={btn} className={className} title={title} aria-label={name || (typeof label === 'string' ? undefined : title)} disabled={disabled} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>{label}</button>
       {open && (
-        <div role="menu" style={{ width }} onClick={(e) => { e.stopPropagation(); if (e.target.closest('[data-close]')) setOpen(false); }}
+        <div role="menu" style={{ width }} onClick={(e) => { e.stopPropagation(); if (e.target.closest('[data-close]')) { btn.current && btn.current.focus({ preventScroll: true }); setOpen(false); } }}
           className={`absolute z-50 ${align === 'left' ? 'left-0' : 'right-0'} ${up ? 'bottom-full mb-2' : 'top-full mt-2'} p-1.5 rounded-2xl bg-[#101324]/95 backdrop-blur-2xl border border-white/[0.12] shadow-[0_18px_50px_rgba(0,0,0,0.8)]`}>
           {typeof children === 'function' ? children(() => setOpen(false)) : children}
         </div>
@@ -83,16 +103,16 @@ export function Menu({ label, className = 'btn', align = 'right', up, title, dis
 
 export function MenuItem({ onClick, href, download, disabled, paid, dot, hint, on, children, title }) {
   const cls = `w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-left transition ${on ? 'bg-white/[0.10] text-white' : 'text-slate-200 hover:bg-white/[0.07] hover:text-white'} ${disabled ? 'opacity-40 pointer-events-none' : ''}`;
-  const inner = <>{dot && <Dot tone={dot} />}<span className="flex-1 min-w-0 flex items-center gap-2 truncate">{children}</span>{hint && <span className="font-mono text-[10px] text-slate-500">{hint}</span>}{paid && <PaidTag />}</>;
+  const inner = <>{dot && <Dot tone={dot} />}<span className="flex-1 min-w-0 flex items-center gap-2 truncate">{children}</span>{hint && <span className="font-mono text-[10px] text-slate-400">{hint}</span>}{paid && <PaidTag />}</>;
   if (href) return <a className={cls} role="menuitem" data-close href={href} download={download} title={title}>{inner}</a>;
   return <button className={cls} role="menuitem" data-close disabled={disabled} onClick={onClick} title={title}>{inner}</button>;
 }
-export const MenuSep = ({ label }) => <div className="my-1 mx-2 border-t border-white/[0.08] pt-1.5 text-[10px] font-mono uppercase text-slate-500">{label}</div>;
+export const MenuSep = ({ label }) => <div className="my-1 mx-2 border-t border-white/[0.08] pt-1.5 text-[10px] font-mono uppercase text-slate-400">{label}</div>;
 
 export function Toast({ text, tone = 'ok' }) {
   if (!text) return null;
   return (
-    <div className={`fixed bottom-24 right-6 z-[60] px-4 py-2.5 rounded-2xl bg-[#111528]/95 border ${tone === 'bad' ? 'border-rose-400/40' : 'border-emerald-400/35'} text-xs text-white shadow-[0_12px_36px_rgba(0,0,0,0.8)] flex items-center gap-2`}>
+    <div role="status" aria-live="polite" className={`fixed bottom-24 right-6 z-[60] px-4 py-2.5 rounded-2xl bg-[#111528]/95 border ${tone === 'bad' ? 'border-rose-400/40' : 'border-emerald-400/35'} text-xs text-white shadow-[0_12px_36px_rgba(0,0,0,0.8)] flex items-center gap-2`}>
       <Icon name={tone === 'bad' ? 'AlertTriangle' : 'CheckCircle2'} size={16} className={tone === 'bad' ? 'text-rose-400' : 'text-emerald-400'} />
       <span>{text}</span>
     </div>
