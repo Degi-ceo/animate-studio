@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './ui.jsx';
 
@@ -6,8 +6,16 @@ import { Icon } from './ui.jsx';
 // a centred glass dialog over a dimmed page, or a right slide-over drawer; Esc or a click outside closes it.
 // tone: violet (default) | amber (paid) | rose
 const BORDER = { neutral: 'border-violet-400/30', violet: 'border-violet-400/30', amber: 'border-amber-400/45', rose: 'border-rose-400/40', bad: 'border-rose-400/40' };
+const STACK = [];
 export default function Modal({ title, sub, icon, tag, tone = 'neutral', onClose, children, actions, wide, drawer }) {
-  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
+  const onCloseRef = useRef(onClose); onCloseRef.current = onClose;
+  // Esc closes only the top layer (a PAID confirm over the New Episode drawer closes alone)
+  useEffect(() => {
+    const me = {}; STACK.push(me);
+    const k = (e) => { if (e.key === 'Escape' && STACK[STACK.length - 1] === me) { e.stopImmediatePropagation(); onCloseRef.current(); } };
+    addEventListener('keydown', k);
+    return () => { removeEventListener('keydown', k); STACK.splice(STACK.indexOf(me), 1); };
+  }, []);
   const head = (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">

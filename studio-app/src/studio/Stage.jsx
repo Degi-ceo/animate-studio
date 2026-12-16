@@ -116,14 +116,14 @@ export default function Stage({ ref, page, audio, video, tl, mode, setMode, safe
       <div className="relative z-10 w-full flex items-center justify-between pt-1">
         <div className="flex items-center gap-2">
           <button onClick={onPrev} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition" title="Previous beat (←)"><Icon name="SkipBack" size={14} /></button>
-          <button onClick={toggle} disabled={!canPlay} title="Play / pause (Space)"
+          <button onClick={toggle} disabled={!canPlay} title="Play / pause (Space)" aria-label={playing ? 'Pause' : 'Play'} data-playing={playing ? 1 : 0}
             className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-400 to-sky-500 hover:brightness-110 text-[#07080F] flex items-center justify-center shadow-[0_0_20px_rgba(34,211,238,0.55)] transition disabled:opacity-40 disabled:shadow-none">
             {playing ? <Icon name="Pause" size={16} fill="currentColor" /> : <Icon name="Play" size={16} fill="currentColor" className="ml-0.5" />}
           </button>
           <button onClick={onNext} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition" title="Next beat (→)"><Icon name="SkipForward" size={14} /></button>
           <div className="pl-1"><SpectrumBars active={playing} color={style.bar} count={6} height={15} /></div>
         </div>
-        <div className="font-mono text-[11px] text-slate-400"><span className="text-cyan-300 font-semibold">{mmss1(t)}</span> / {mmss1(D)}</div>
+        <div className="font-mono text-[11px] text-slate-400"><span data-stage-time={t.toFixed(2)} className="text-cyan-300 font-semibold">{mmss1(t)}</span> / {mmss1(D)}</div>
       </div>
     </div>
   );
@@ -137,7 +137,7 @@ function SafeZones({ kind }) {
   const sz = `absolute flex items-center justify-center border border-dashed border-white/40 ${kind === 'tiktok' ? 'bg-rose-500/20' : 'bg-sky-500/20'}`;
   const lbl = 'text-[9px] font-semibold text-white text-center [text-shadow:0_1px_2px_#000]';
   return (
-    <div className="absolute inset-0 z-[2] pointer-events-none">
+    <div data-safe={kind} className="absolute inset-0 z-[2] pointer-events-none">
       <div className={`${sz} left-0 right-0 top-0 border-t-0`} style={{ height: `${z.top}%` }}><span className={lbl}>{z.label} · status / tabs</span></div>
       <div className={`${sz} left-0 right-0 bottom-0 border-b-0`} style={{ height: `${z.bottom}%` }}><span className={lbl}>caption · @handle · sound</span></div>
       <div className={`${sz} right-0 flex-col justify-evenly border-r-0`} style={{ width: `${z.right}%`, top: `${z.rightTop}%`, bottom: `${z.rightBottom}%` }}>{[0, 1, 2, 3].map((i) => <i key={i} className="w-4 h-4 rounded-full bg-white/40" />)}</div>

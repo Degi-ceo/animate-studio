@@ -1,0 +1,344 @@
+// UI end-to-end audit (npm run test:ui): the real app in headless Chromium, clicked like a person would.
+// FREE ONLY: no Claude, no ElevenLabs. Three locks: the server's fetch is trapped (any request to a paid API is
+// refused and counted), every paid POST from the page is aborted and fails the run (the one PAID confirm we test is
+// answered by a mock in the browser), and no job is ever queued. A temp config, a temp copy of assets/audio and a
+// temp draft episode; publish-state.json and reply-in-a-minute's post files are restored at the end.
+// UI_SHOTS=1 also writes the review screenshots to docs/ui/audit/.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const assert = require('assert');
+const { spawnSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const EP = 'reply-in-a-minute', EPD = path.join(ROOT, 'episodes', EP), DEMO = path.join(ROOT, 'episodes', 'zz-e2e-draft');
+const SHOTS = process.env.UI_SHOTS === '1', SHOT_DIR = path.join(ROOT, 'docs', 'ui', 'audit');
+let chromium;
+try { ({ chromium } = require('playwright')); } catch (e) { console.error('test:ui needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium)'); process.exit(2); }
+if (!fs.existsSync(path.join(ROOT, 'studio-app', 'dist', 'index.html'))) { console.error('build the UI first: npm --prefix studio-app run build'); process.exit(2); }
+if (!fs.existsSync(EPD)) { console.error(`test:ui needs the example episode episodes/${EP}`); process.exit(2); }
+
+// ── lock 1: nothing in this process may reach a paid API ──
+const PAID_HOSTS = /(^|\.)(anthropic\.com|elevenlabs\.io)$/;
+const paidTried = [];
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, o) => {
+  const host = (() => { try { return new URL(String(url && url.url ? url.url : url)).hostname; } catch (e) { return ''; } })();
+  if (PAID_HOSTS.test(host)) { paidTried.push(host); throw new Error(`test:ui: ${host} is off limits`); }
+  return realFetch(url, o);
+};
+delete process.env.ANTHROPIC_API_KEY; delete process.env.ELEVENLABS_API_KEY;
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-e2e-'));
+process.env.ANIMATE_CONFIG = path.join(T, 'config.json');
+fs.cpSync(path.join(ROOT, 'assets', 'audio'), path.join(T, 'audio'), { recursive: true });
+process.env.ANIMATE_AUDIO_DIR = path.join(T, 'audio');
+
+// ── backups: everything the run may touch on disk ──
+const keep = (f) => ({ f, had: fs.existsSync(f), body: fs.existsSync(f) ? fs.readFileSync(f) : null });
+const BACKUP = [path.join(ROOT, 'episodes', 'publish-state.json'), path.join(EPD, 'post.txt'), path.join(EPD, 'post.json')].map(keep);
+const EPISODE_JSON = fs.readFileSync(path.join(EPD, 'episode.json'), 'utf8');
+function restore() {
+  for (const b of BACKUP) { if (b.had) fs.writeFileSync(b.f, b.body); else fs.rmSync(b.f, { force: true }); }
+  fs.rmSync(DEMO, { recursive: true, force: true }); fs.rmSync(T, { recursive: true, force: true });
+}
+function demo() {
+  fs.mkdirSync(DEMO, { recursive: true });
+  const c = (i) => ({ title: `E2E idea ${i}`, premise: `premise ${i}`, hook: `hook ${i}`, twist: `twist ${i}`, scores: { hook: 8, fit: 8, escalation: 7, loop: 8 }, total: 31, valid: true, chosen: i === 0 });
+  fs.writeFileSync(path.join(DEMO, 'ideas-candidates.json'), JSON.stringify({ slug: 'zz-e2e-draft', candidates: [0, 1, 2].map(c) }, null, 2));
+  fs.writeFileSync(path.join(DEMO, 'idea.json'), JSON.stringify({ slug: 'zz-e2e-draft', title: 'E2E idea 0', premise: 'premise 0', hook: 'hook 0', twist: 'twist 0' }, null, 2));
+}
+
+const results = [];
+async function step(name, fn) {
+  const t0 = Date.now();
+  try { await fn(); results.push([true, name]); console.log(`✓ ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`); }
+  catch (e) { results.push([false, name, e.message]); console.log(`✗ ${name}\n    ${String(e.message).split('\n').join('\n    ')}`); }
+}
+
+(async () => {
+  demo();
+  const { server } = require('./index');
+  const J = require('./jobs');
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: SHOTS ? 2 : 1 });
+  const page = await ctx.newPage();
+
+  // ── collectors ──
+  const problems = [], paidBlocked = [], apiCalls = [];
+  let mockAutopilot = null; // set while one test deliberately answers the PAID confirm with a mock
+  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource: net::ERR_ABORTED/.test(m.text())) problems.push(`console.error: ${m.text()}`); });
+  page.on('response', (r) => { const u = new URL(r.url()); if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.request().method()} ${u.pathname}`); });
+  page.on('requestfailed', (r) => { const u = r.url(); if (!/\/ep\/|\.mp4|\.mp3|\.wav|\/api\/events/.test(u)) problems.push(`requestfailed: ${u} ${r.failure() && r.failure().errorText}`); });
+
+  // ── lock 2: the page may not start anything paid ──
+  await page.route('**/*', async (route) => {
+    const req = route.request(), u = new URL(req.url());
+    if (u.origin !== base) { problems.push(`external request: ${u.href}`); return route.abort(); }
+    if (u.pathname.startsWith('/api/') && req.method() !== 'GET') {
+      let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch (e) { /* binary upload */ }
+      apiCalls.push(`${req.method()} ${u.pathname}`);
+      if (mockAutopilot && req.method() === 'POST' && u.pathname === '/api/autopilot') { mockAutopilot.push(b); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'e2e-mock', kind: 'autopilot', status: 'queued', opts: b }) }); }
+      const paid = /^\/api\/(autopilot|ideas)$/.test(u.pathname) || /\/candidates\/more$/.test(u.pathname) || (/\/(produce|run|stage)$/.test(u.pathname) && b.paid === true);
+      if (paid) { paidBlocked.push(`${req.method()} ${u.pathname}`); return route.abort(); }
+      if (/\/(produce|run|stage|approve)$/.test(u.pathname)) { paidBlocked.push(`job ${u.pathname} (this audit queues no jobs)`); return route.abort(); }
+    }
+    return route.continue();
+  });
+
+  const go = async (hash, sel) => { await page.goto(`${base}/${hash}`); if (sel) await page.waitForSelector(sel, { timeout: 15000 }); await page.waitForTimeout(400); };
+  const dialogs = () => page.locator('[role=dialog]').count();
+  const dockHidden = () => page.evaluate(() => {
+    const d = document.querySelector('[data-dock]'); if (!d) return true;
+    const r = d.getBoundingClientRect(), el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return !d.contains(el);
+  });
+  const dockTop = () => page.evaluate(() => document.querySelector('[data-dock]').getBoundingClientRect().top);
+  async function closeBoth(open, label) {
+    await open(); assert.strictEqual(await dialogs(), 1, `${label}: opens one dialog`);
+    assert(await dockHidden(), `${label}: the dock is drawn over the open layer`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+    assert.strictEqual(await dialogs(), 0, `${label}: Esc closes it`);
+    await open(); await page.mouse.click(12, 500); await page.waitForTimeout(250);
+    assert.strictEqual(await dialogs(), 0, `${label}: a click on the backdrop closes it`);
+  }
+  const shot = async (name, fn) => {
+    if (!SHOTS) return;
+    fs.mkdirSync(SHOT_DIR, { recursive: true });
+    const png = path.join(T, `${name}.png`); await fn(png);
+    const jpg = path.join(SHOT_DIR, `${name}.jpg`);
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', png, '-vf', "scale='min(1600,iw)':-2", '-q:v', '3', jpg]);
+    if (r.status !== 0) fs.copyFileSync(png, jpg.replace(/\.jpg$/, '.png'));
+  };
+
+  try {
+    await step('views load clean: Episodes, Studio, Audio & Assets (every tab), Queue, Settings', async () => {
+      await go('#/', '[data-ep]');
+      await go(`#/ep/${EP}`, '[data-beat]'); await page.waitForTimeout(1500);
+      await go('#/assets', '[data-sound]');
+      for (const t of ['Music', 'SFX', 'Catalogue', 'Missing', 'Plugins']) { await page.click(`[role=tab]:has-text("${t}")`); await page.waitForTimeout(350); }
+      await go('#/queue'); await page.waitForTimeout(500);
+      await page.click('[data-dock] [aria-label=Settings]'); await page.waitForSelector('[role=dialog][aria-label=Settings]'); await page.waitForTimeout(600);
+      await page.keyboard.press('Escape');
+      assert.deepStrictEqual(problems, []);
+    });
+
+    await step('layers: New Episode drawer, Settings, Candidates open over the dock and close with Esc and the backdrop', async () => {
+      await go('#/', '[data-ep]');
+      await closeBoth(async () => { await page.click('[data-dock] button:has-text("New")'); await page.waitForSelector('[role=dialog][aria-label="New Episode"]'); }, 'New Episode');
+      await closeBoth(async () => { await page.click('[data-dock] [aria-label=Settings]'); await page.waitForSelector('[role=dialog][aria-label=Settings]'); }, 'Settings');
+      await closeBoth(async () => { await page.click('button:has-text("Review candidates")'); await page.waitForSelector('[role=dialog]'); }, 'Candidates');
+      assert.deepStrictEqual(problems, []);
+    });
+
+    await step('PAID confirm: Esc closes only the confirm, cancel sends nothing, confirm sends confirm:true (mocked)', async () => {
+      await go('#/', '[data-ep]');
+      await page.click('[data-dock] button:has-text("New")'); await page.waitForSelector('[role=dialog][aria-label="New Episode"]');
+      await page.click('[role=dialog] :text("Generate Draft")'); await page.waitForSelector('[role=dialog]:has-text("PAID CONFIRMATION")');
+      assert.strictEqual(await dialogs(), 2);
+      await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+      assert.strictEqual(await dialogs(), 1, 'Esc on the PAID confirm closes only the confirm, the drawer stays');
+      await page.click('[role=dialog] :text("Generate Draft")'); await page.waitForSelector('[role=dialog]:has-text("PAID CONFIRMATION")');
+      await page.click('[role=dialog]:has-text("PAID CONFIRMATION") button:has-text("Cancel")'); await page.waitForTimeout(300);
+      assert.strictEqual(await dialogs(), 1); await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+      assert.strictEqual(await dialogs(), 0);
+      assert(!apiCalls.some((c) => / \/api\/autopilot$/.test(c)), 'nothing posted to /api/autopilot without the confirm');
+      // the confirm itself, answered by a mock in the browser (the server never sees it)
+      mockAutopilot = [];
+      await page.click('button:has-text("Full (PAID)")'); await page.waitForSelector('[role=dialog]:has-text("PAID CONFIRMATION")');
+      assert(await dockHidden(), 'the dock is drawn over the PAID confirm');
+      await shot('3-paid-modal', (f) => page.screenshot({ path: f }));
+      await page.click('[role=dialog] button:has-text("Confirm & Run (PAID)")'); await page.waitForTimeout(800);
+      assert.strictEqual(mockAutopilot.length, 1, 'one POST after the confirm'); assert.strictEqual(mockAutopilot[0].confirm, true); assert.strictEqual(mockAutopilot[0].mode, 'auto');
+      mockAutopilot = null;
+      assert.strictEqual(J.list().length, 0, 'no job reached the server');
+      await page.reload(); await page.waitForTimeout(600);
+      problems.splice(0, problems.length, ...problems.filter((p) => !/e2e-mock/.test(p)));
+      assert.deepStrictEqual(problems, []);
+    });
+
+    await step('the dock never covers the last card buttons (Episodes) or the last sound row (Audio)', async () => {
+      await go('#/', '[data-ep]'); await page.evaluate(() => scrollTo(0, 1e6)); await page.waitForTimeout(400);
+      const cardBottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-ep] button')].map((b) => b.getBoundingClientRect().bottom)));
+      assert(cardBottom <= (await dockTop()) - 4, `card buttons end at ${cardBottom}, the dock starts at ${await dockTop()}`);
+      await go('#/assets', '[data-sound]'); await page.click('[role=tab]:has-text("SFX")'); await page.waitForTimeout(300);
+      await page.evaluate(() => scrollTo(0, 1e6)); await page.waitForTimeout(400);
+      const rowBottom = await page.evaluate(() => { const r = [...document.querySelectorAll('[data-sound]')].pop(); return r.getBoundingClientRect().bottom; });
+      assert(rowBottom <= (await dockTop()) - 4, `the last sound row ends at ${rowBottom}, the dock starts at ${await dockTop()}`);
+    });
+
+    await step('studio: Run stage menu opens in the viewport, closes with Esc and an outside click, nothing runs', async () => {
+      await go(`#/ep/${EP}`, '[data-beat]');
+      const menuBtn = page.locator('header button:has-text("Run stage")');
+      await menuBtn.click(); await page.waitForSelector('[role=menu]');
+      const r = await page.locator('[role=menu]').boundingBox();
+      assert(r.x >= 0 && r.y >= 0 && r.x + r.width <= 1600 && r.y + r.height <= 1000, `menu inside the viewport (${JSON.stringify(r)})`);
+      await page.keyboard.press('Escape'); await page.waitForTimeout(200); assert.strictEqual(await page.locator('[role=menu]').count(), 0, 'Esc closes the menu');
+      await menuBtn.click(); await page.waitForSelector('[role=menu]'); await page.mouse.click(800, 600); await page.waitForTimeout(200);
+      assert.strictEqual(await page.locator('[role=menu]').count(), 0, 'an outside click closes the menu');
+      assert.strictEqual(J.list().length, 0);
+    });
+
+    await step('studio: beats from the list and the timeline move the active beat and the stage', async () => {
+      await go(`#/ep/${EP}`, '[data-beat]'); await page.waitForTimeout(1200);
+      const active = () => page.getAttribute('[data-active-beat]', 'data-active-beat').then(Number);
+      const time = () => page.getAttribute('[data-stage-time]', 'data-stage-time').then(Number);
+      let last = await time();
+      for (const k of [5, 12, 20]) {
+        await page.click(`[data-beat="${k}"]`); await page.waitForTimeout(350);
+        assert.strictEqual(await active(), k, `list row ${k}`);
+        const t = await time(); assert(t !== last, `the stage moves for row ${k} (${last} → ${t})`); last = t;
+      }
+      for (const k of [2, 8]) {
+        await page.click(`[data-tl-beat="${k}"]`); await page.waitForTimeout(350);
+        assert.strictEqual(await active(), k, `timeline beat ${k}`);
+        const t = await time(); assert(t !== last, `the stage moves for timeline beat ${k}`); last = t;
+      }
+    });
+
+    await step('studio: Scene, Camera, Mood, Action change the beat and re-run the live gate + live canvas', async () => {
+      const n0 = apiCalls.length;
+      const pick = async (field, name) => {
+        const b = page.locator(`[data-field="${field}"] button`, { hasText: new RegExp(`^${name}$`) }).first();
+        await b.click(); await page.waitForTimeout(150);
+        return b.evaluate((el) => /font-semibold|font-bold|from-cyan/.test(el.className));
+      };
+      assert(await pick('scene', 'kitchen'), 'scene pill active');
+      assert(await pick('cam', 'close'), 'camera active');
+      assert(await pick('mood', 'happy'), 'mood pill active');
+      assert(await pick('action', 'shrug'), 'action pill active');
+      await page.waitForTimeout(1800);
+      const after = apiCalls.slice(n0);
+      assert(after.some((c) => /\/validate$/.test(c)) && after.some((c) => /\/live$/.test(c)), `validate + live after the edits (${after.join(', ')})`);
+      assert(await page.locator('header :text("Unsaved")').count(), 'the draft is marked unsaved');
+    });
+
+    await step('studio: catalogue filter and More controls', async () => {
+      const f = page.locator('[aria-label="Filter catalogue"]');
+      await f.fill('tv'); await page.waitForTimeout(150);
+      const scenes = await page.locator('[data-field="scene"] button:not([aria-label])').allInnerTexts();
+      assert(scenes.length >= 2 && scenes.every((s) => /tv|kitchen/i.test(s)), `filtered scenes: ${scenes.join(', ')}`);
+      await f.fill('zzzz'); await page.waitForTimeout(150);
+      assert(await page.locator('[data-field="mood"] :text("no match")').count(), 'no match shown');
+      await f.press('Escape'); await page.waitForTimeout(150);
+      assert.strictEqual(await f.inputValue(), '', 'Esc clears the filter');
+      assert((await page.locator('[data-field="action"] button').count()) > 20, 'all actions back');
+      await page.click('button:has-text("More controls")'); await page.waitForTimeout(300);
+      assert(await page.locator(':text("MUSIC MOOD")').isVisible(), 'More controls opens');
+      await shot('1-studio-more-controls', async (file) => {
+        await page.evaluate(() => scrollTo(0, 0)); await page.mouse.move(1590, 10);
+        const h = await page.evaluate(() => Math.ceil(document.querySelector('main section').getBoundingClientRect().bottom + 24));
+        await page.setViewportSize({ width: 1600, height: h }); await page.waitForTimeout(700);
+        await page.screenshot({ path: file }); await page.setViewportSize({ width: 1600, height: 1000 });
+      });
+    });
+
+    await step('studio: Space in the Spoken Line types a space and does not start playback; Space outside toggles it', async () => {
+      const playBtn = page.locator('[aria-label=Play], [aria-label=Pause]').first();
+      assert.strictEqual(await playBtn.getAttribute('data-playing'), '0');
+      const t0 = await page.getAttribute('[data-stage-time]', 'data-stage-time');
+      const ta = page.locator('textarea[aria-label="Spoken line"]');
+      const v0 = await ta.inputValue();
+      await ta.click(); await page.keyboard.press('End'); await page.keyboard.press('Space'); await page.waitForTimeout(700);
+      assert.strictEqual(await ta.inputValue(), v0 + ' ', 'the space is typed');
+      assert.strictEqual(await playBtn.getAttribute('data-playing'), '0', 'playback did not start');
+      assert.strictEqual(await page.getAttribute('[data-stage-time]', 'data-stage-time'), t0, 'the stage did not move');
+      await ta.press('Backspace');
+      if (!(await playBtn.isEnabled())) throw new Error('the play button is disabled: the Space shortcut cannot be checked');
+      {
+        await page.evaluate(() => document.activeElement.blur()); await page.mouse.click(1590, 300);
+        await page.keyboard.press('Space'); await page.waitForTimeout(600);
+        assert.strictEqual(await playBtn.getAttribute('data-playing'), '1', 'Space outside a field plays');
+        await page.keyboard.press('Space'); await page.waitForTimeout(300);
+        assert.strictEqual(await playBtn.getAttribute('data-playing'), '0', 'and pauses');
+      }
+    });
+
+    await step('studio: Live / MP4 source and Off / TT / YT safe zones', async () => {
+      const src = page.locator('[role=group][aria-label=Source]'), safe = page.locator('[role=group][aria-label="Safe zones (S)"]');
+      await src.locator('button:has-text("MP4")').click(); await page.waitForTimeout(500);
+      assert(await page.locator('video').count(), 'MP4 shows the video');
+      await src.locator('button:has-text("Live")').click(); await page.waitForTimeout(800);
+      assert(await page.locator('iframe[title^=live]').count(), 'Live shows the canvas');
+      for (const [l, kind] of [['TT', 'tiktok'], ['YT', 'shorts']]) {
+        await safe.locator(`button:has-text("${l}")`).click(); await page.waitForTimeout(150);
+        assert(await page.locator(`[data-safe="${kind}"]`).count(), `${l} safe zones drawn`);
+      }
+      await safe.locator('button:has-text("Off")').click(); await page.waitForTimeout(150);
+      assert.strictEqual(await page.locator('[data-safe]').count(), 0, 'Off removes them');
+    });
+
+    await step('studio: Shotsheet tab shows the cells and a click selects the beat', async () => {
+      await page.click('section button:text-is("Shotsheet")'); await page.waitForSelector('[data-sheet-cell]');
+      assert((await page.locator('[data-sheet-cell]').count()) > 10);
+      await page.locator('[data-sheet-cell]').nth(14).click(); await page.waitForTimeout(400);
+      await shot('2-studio-shotsheet', async (file) => {
+        await page.locator('[data-sheet-cell]').first().scrollIntoViewIfNeeded(); await page.evaluate(() => scrollBy(0, -140)); await page.waitForTimeout(400);
+        await page.screenshot({ path: file });
+      });
+      await page.click('section button:text-is("Beats")');
+      assert.strictEqual(fs.readFileSync(path.join(EPD, 'episode.json'), 'utf8'), EPISODE_JSON, 'studio edits are never saved without Save');
+      assert.deepStrictEqual(problems, []);
+    });
+
+    await step('persistence: TikTok posted on a card survives a reload (then put back)', async () => {
+      await go('#/', '[data-ep]');
+      const tt = () => page.locator(`[data-ep="${EP}"] [aria-label="TikTok posted"]`);
+      const was = await tt().getAttribute('aria-pressed');
+      await tt().click(); await page.waitForTimeout(500);
+      await page.reload(); await page.waitForSelector('[data-ep]'); await page.waitForTimeout(400);
+      assert.strictEqual(await tt().getAttribute('aria-pressed'), was === 'true' ? 'false' : 'true', 'the toggle is saved');
+      await tt().click(); await page.waitForTimeout(500);
+      await page.reload(); await page.waitForSelector('[data-ep]'); await page.waitForTimeout(400);
+      assert.strictEqual(await tt().getAttribute('aria-pressed'), was, 'and put back');
+    });
+
+    await step('persistence: post.txt edited in the QA pack is saved and survives a reload', async () => {
+      await go(`#/ep/${EP}`, '[data-beat]');
+      const ta = page.locator('textarea[aria-label="post.txt caption and hashtags"]');
+      await ta.scrollIntoViewIfNeeded();
+      await ta.fill('e2e caption check ✅\n\n#storytime #e2etest');
+      await page.locator('section:has(textarea[aria-label="post.txt caption and hashtags"]) button:has-text("Save")').click();
+      await page.waitForSelector('[data-post-saved]');
+      assert(/^CAPTION: e2e caption check ✅$/m.test(fs.readFileSync(path.join(EPD, 'post.txt'), 'utf8')), 'post.txt on disk');
+      await page.reload(); await page.waitForSelector('[data-beat]'); await page.waitForTimeout(600);
+      const v = await page.locator('textarea[aria-label="post.txt caption and hashtags"]').inputValue();
+      assert(/e2e caption check ✅/.test(v) && /#e2etest/.test(v), `after the reload: ${v}`);
+      assert.strictEqual(fs.readFileSync(path.join(EPD, 'episode.json'), 'utf8'), EPISODE_JSON, 'episode.json untouched');
+    });
+
+    await step('responsive: Episodes and Studio at 1440×900 and 1100×800 (no horizontal overflow, nothing past the edge)', async () => {
+      for (const [w, h] of [[1440, 900], [1100, 800]]) {
+        await page.setViewportSize({ width: w, height: h });
+        for (const [hash, sel] of [['#/', '[data-ep]'], [`#/ep/${EP}`, '[data-beat]']]) {
+          await go(hash, sel); await page.waitForTimeout(700);
+          const bad = await page.evaluate(() => {
+            const de = document.documentElement, out = [];
+            if (de.scrollWidth > de.clientWidth + 1) out.push(`page scrolls sideways (${de.scrollWidth} > ${de.clientWidth})`);
+            const clipped = (el) => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p); if (/hidden|auto|scroll|clip/.test(o.overflowX)) return true; } return false; };
+            for (const el of document.querySelectorAll('main *, header *, [data-ep], [data-ep] *, section, h1, h2, h3, button, a, input, textarea')) {
+              const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+              if (r.right > innerWidth + 1 && !clipped(el)) out.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').slice(0, 3).join('.') : ''} → ${Math.round(r.right)}px`);
+            }
+            return [...new Set(out)].slice(0, 8);
+          });
+          assert.deepStrictEqual(bad, [], `${w}×${h} ${hash}`);
+        }
+        if (w === 1100) await shot('4-studio-1100', async (file) => { await page.evaluate(() => scrollTo(0, 0)); await page.mouse.move(1090, 10); await page.waitForTimeout(500); await page.screenshot({ path: file }); });
+      }
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      assert.deepStrictEqual(problems, []);
+    });
+  } finally {
+    await browser.close(); server.close(); restore();
+  }
+
+  const failed = results.filter((r) => !r[0]);
+  console.log(`\npaid API attempts from the server: ${paidTried.length} · paid/job requests from the page: ${paidBlocked.length}${paidBlocked.length ? ` (${paidBlocked.join(', ')})` : ''}`);
+  if (problems.length) console.log(`console / network problems:\n  ${[...new Set(problems)].join('\n  ')}`);
+  const ok = !failed.length && !paidTried.length && !paidBlocked.length && !problems.length;
+  console.log(ok ? `all good: ${results.length} UI checks` : `${failed.length} of ${results.length} UI checks failed`);
+  process.exit(ok ? 0 : 1);
+})().catch((e) => { console.error(e); restore(); process.exit(1); });

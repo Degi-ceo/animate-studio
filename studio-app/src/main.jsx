@@ -59,7 +59,7 @@ function Dock({ view, jobs }) {
   const pct = job && ACTIVE(job) && job.progress && job.progress.total ? Math.round((100 * job.progress.done) / job.progress.total) : null;
   const failed = job && job.status === 'failed';
   return (
-    <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)]">
+    <div data-dock className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)]">
       <nav className="px-2.5 py-2 rounded-full bg-[#111528]/90 backdrop-blur-2xl border border-white/[0.14] shadow-[0_18px_50px_rgba(0,0,0,0.85),0_0_30px_rgba(99,102,241,0.18)] flex items-center gap-1.5">
         {NAV.map(([id, label, icon, go]) => {
           const on = view === id, n = id === 'queue' ? active.length : 0;

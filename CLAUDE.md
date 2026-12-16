@@ -56,6 +56,9 @@ server/, studio-app/      the local web app (API + UI); `npm test` runs server/t
                           Queue & Logs, New Episode drawer, Settings drawer (studio.config.json). Every paid action goes
                           through PaidConfirm; paid ranges need confirm/paid: true (POST /api/autopilot, /produce,
                           /candidates/more), else 402
+                          post.txt edits: PUT /api/episodes/<slug>/post → post.json (wins over episode.json's post) + post.txt.
+                          `npm run test:ui` (server/test-ui.js): Playwright clicks through every view, layer, studio control,
+                          persistence and 1440/1100 layouts; fetch trapped + paid POSTs aborted (0 credits); UI_SHOTS=1 → docs/ui/audit
 assets/audio/             optional samples: music/<mood>, sfx/<name> (see its README)
 ```
 
@@ -79,6 +82,7 @@ assets/audio/             optional samples: music/<mood>, sfx/<name> (see its RE
 
 ```
 npm test                                         tighten + rules + autopilot (mocked) + server tests
+npm run test:ui                                  UI end-to-end audit in headless Chromium (free; needs Playwright)
 node pipeline/cli.js autopilot --dry-run --auto  the plan and usage estimate (no API calls)
 node pipeline/cli.js check <slug>                schema + rules
 node pipeline/cli.js run <slug> --from voice --to voice   rebuild the tightened voice (no API calls)
