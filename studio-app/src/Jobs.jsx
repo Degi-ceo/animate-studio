@@ -1,6 +1,7 @@
 // the production line on screen: a stepper per job, the live log, and the gate report when a script is refused
 import { useEffect, useRef, useState } from 'react';
 import { api, useData, useEvents, STEP_LABEL, PAID_STEPS, ACTIVE, ago } from './api.js';
+import { Dot, Icon } from './ui.jsx';
 
 export function useJobs() {
   const [jobs, reload, , setJobs] = useData('/api/jobs');
@@ -11,40 +12,7 @@ export function useJobs() {
   return [jobs || [], reload];
 }
 
-export function Stepper({ job, compact }) {
-  const done = new Set(job.done || []);
-  return (
-    <ol className={`stepper ${compact ? 'compact' : ''}`}>
-      {(job.steps || []).map((st) => {
-        const live = job.stage === st && ACTIVE(job), failed = job.stage === st && job.status === 'failed';
-        const state = done.has(st) && !live ? 'done' : live ? 'live' : failed ? 'failed' : 'todo';
-        const pct = live && job.progress && job.progress.total ? Math.round((100 * job.progress.done) / job.progress.total) : null;
-        return (
-          <li key={st} className={`step ${state} ${PAID_STEPS.has(st) ? 'paid' : 'free'}`} title={`${STEP_LABEL[st] || st}: ${PAID_STEPS.has(st) ? 'PAID' : 'FREE'}`}>
-            <span className="dot">{state === 'done' ? '✓' : state === 'failed' ? '✗' : ''}</span>
-            <span className="lbl">{STEP_LABEL[st] || st}{pct != null ? ` ${pct}%` : ''}</span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-// what the gate said (blocked.json): the stage, the attempts and every violation
-export function Blocked({ slug }) {
-  const [d] = useData(slug ? `/api/episodes/${slug}` : null, [slug]);
-  if (!d || !d.blocked) return null;
-  const b = d.blocked;
-  return (
-    <div className="blocked">
-      <div className="blocked-head"><span className="badge bad">BLOCKED</span> <b>{d.title}</b> <span className="muted">· gate: {b.stage}{b.attempts ? ` · ${b.attempts} attempts` : ''} · nothing was sent to ElevenLabs</span></div>
-      <ul>{(b.errors || []).slice(0, 12).map((e, i) => <li key={i}>{e}</li>)}</ul>
-      {(b.errors || []).length > 12 && <div className="muted small">…and {(b.errors || []).length - 12} more in blocked.json</div>}
-    </div>
-  );
-}
-
-const TITLE = (j) => (j.kind === 'autopilot' ? `Autopilot ${(j.steps || []).includes('voice') ? 'full' : 'draft'}${j.episode ? ` · episode ${j.episode.n}/${j.episode.of}` : ''}` : j.kind === 'ideas' ? 'Brainstorm' : j.kind === 'more' ? `${j.slug} · 5 more candidates` : `${j.slug} · ${j.from} → ${j.to}`);
+export const TITLE = (j) => (j.kind === 'autopilot' ? `Autopilot ${(j.steps || []).includes('voice') ? 'full' : 'draft'}${j.episode ? ` · episode ${j.episode.n}/${j.episode.of}` : ''}` : j.kind === 'ideas' ? 'Brainstorm' : j.kind === 'more' ? `${j.slug} · 5 more candidates` : `${j.slug} · ${j.from} → ${j.to}`);
 const STATUS = { queued: 'queued', running: 'running', done: 'done', paused: 'paused', failed: 'failed', cancelled: 'cancelled' };
 const fmt = (s) => (s == null ? '' : s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`);
 
@@ -70,6 +38,44 @@ export function digest(lines) {
   return { stages, res };
 }
 
+
+export function Stepper({ job }) {
+  const done = new Set(job.done || []);
+  return (
+    <ol className="flex flex-wrap gap-1.5 mb-4">
+      {(job.steps || []).map((st) => {
+        const live = job.stage === st && ACTIVE(job), failed = job.stage === st && job.status === 'failed';
+        const state = done.has(st) && !live ? 'done' : live ? 'live' : failed ? 'failed' : 'todo';
+        const pct = live && job.progress && job.progress.total ? Math.round((100 * job.progress.done) / job.progress.total) : null;
+        const cls = { done: 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200', live: 'bg-cyan-500/15 border-cyan-400/50 text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.25)]', failed: 'bg-rose-500/18 border-rose-400/50 text-rose-200', todo: 'bg-[#080A14] border-white/[0.08] text-slate-500' }[state];
+        return (
+          <li key={st} className={`px-2.5 py-1 rounded-lg border font-mono text-[11px] flex items-center gap-1.5 ${cls}`} title={`${STEP_LABEL[st] || st}${PAID_STEPS.has(st) ? ' · paid' : ''}`}>
+            <Dot tone={state === 'done' ? 'ok' : state === 'live' ? 'live' : state === 'failed' ? 'bad' : 'faint'} />
+            {STEP_LABEL[st] || st}{pct != null ? ` ${pct}%` : ''}{PAID_STEPS.has(st) && <span className="text-amber-300/80 text-[9px]">$</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// what the gate said (blocked.json): the stage, the attempts and every violation
+export function Blocked({ slug }) {
+  const [d] = useData(slug ? `/api/episodes/${slug}` : null, [slug]);
+  if (!d || !d.blocked) return null;
+  return <BlockedReport b={d.blocked} title={d.title} />;
+}
+export function BlockedReport({ b, title }) {
+  const errs = b.errors || b.reasons || [];
+  return (
+    <div className="mt-4 px-4 py-3 rounded-2xl bg-gradient-to-r from-rose-500/[0.16] via-pink-500/10 to-transparent border border-rose-400/40 shadow-[0_0_24px_rgba(244,63,94,0.14)]">
+      <div className="flex items-center gap-2 text-xs"><Icon name="AlertTriangle" size={15} className="text-rose-400" /><b className="text-rose-100">Blocked by the gate{b.stage ? ` at ${b.stage}` : ''}</b><span className="text-slate-400">{title ? `${title} · ` : ''}{b.attempts ? `${b.attempts} attempts · ` : ''}nothing sent to ElevenLabs</span></div>
+      <ul className="mt-2 space-y-1 text-[11.5px] text-rose-200/90 list-disc pl-5">{errs.slice(0, 12).map((e, i) => <li key={i}>{typeof e === 'string' ? e : JSON.stringify(e)}</li>)}</ul>
+      {errs.length > 12 && <div className="text-[11px] text-slate-400 mt-1">…and {errs.length - 12} more in blocked.json</div>}
+    </div>
+  );
+}
+
 function Log({ lines, tall }) {
   const ref = useRef(null), [stick, setStick] = useState(true);
   useEffect(() => { if (stick && ref.current) ref.current.scrollTop = ref.current.scrollHeight; }, [lines, stick]);
@@ -79,8 +85,11 @@ function Log({ lines, tall }) {
     </pre>
   );
 }
+export { Log };
 
-// tier 1: every stage with its time, then result tiles; tier 2: the raw console in an accordion
+// stage times as one gradient segmented line, then the results as metric tiles; the raw console in a fold
+const TONE_TXT = { ok: 'text-emerald-300', warn: 'text-amber-300', bad: 'text-rose-400' };
+const TONE_BRD = { ok: 'border-emerald-500/25', warn: 'border-amber-500/30', bad: 'border-rose-500/35' };
 function Summary({ job }) {
   const { stages, res } = digest(job.log || []);
   const total = stages.reduce((n, s) => n + (s.secs || 0), 0);
@@ -88,96 +97,68 @@ function Summary({ job }) {
     res.length != null && ['Length', fmt(res.length), res.lengthWarn != null ? 'warn' : 'ok', res.lengthWarn != null ? 'under the target' : 'on target'],
     res.lufs != null && ['Loudness', `${res.lufs} LUFS`, Math.abs(res.lufs + 14) <= 1 ? 'ok' : 'warn', `true peak ${res.peak} dBFS`],
     res.shots != null && ['Shots', String(res.shots), 'ok', `avg ${res.avg} s`],
-    res.rules && ['Rules', res.rules === 'OK' ? 'OK' : 'FAIL', res.rules === 'OK' ? 'ok' : 'bad', res.rules === 'OK' ? 'clock, catalogue, min shot' : res.rules],
-    res.loop != null && ['Loop', `${res.loop} s`, res.loop <= 0.2 ? 'ok' : 'warn', 'after the last word'],
+    res.rules && ['Rules', res.rules === 'OK' ? 'PASS' : 'FAIL', res.rules === 'OK' ? 'ok' : 'bad', res.rules === 'OK' ? 'clock, catalogue, min shot' : res.rules],
+    res.loop != null && ['Loop gap', `${res.loop} s`, res.loop <= 0.2 ? 'ok' : 'warn', 'after the last word'],
     res.verdict && ['Post pack', res.verdict.split(' ')[0], /FAIL/.test(res.verdict) ? 'bad' : /warn/.test(res.verdict) ? 'warn' : 'ok', res.verdict],
+    total > 0 && ['Total time', fmt(total), null, `${stages.length} stages`],
   ].filter(Boolean);
   if (!stages.length && !tiles.length) return null;
+  const w = (s, live) => (total && s.secs ? Math.max(2, (100 * s.secs) / total) : live ? 8 : 2);
+  const grad = ['from-indigo-500 to-violet-500', 'from-violet-500 to-fuchsia-500', 'from-sky-400 to-cyan-400', 'from-cyan-400 to-teal-400', 'from-teal-400 to-emerald-400'];
   return (
-    <div className="summary">
+    <div className="space-y-4 mb-4">
       {stages.length > 0 && (
-        <div className="stagetimes">
-          {stages.map((s, i) => {
-            const live = ACTIVE(job) && i === stages.length - 1 && s.secs == null;
-            return (
-              <div key={i} className={`stt ${s.fail ? 'bad' : live ? 'live' : s.warn ? 'warn' : 'ok'} ${PAID_STEPS.has(s.id) ? 'paid' : 'free'}`}>
-                <span className="stt-name">{STEP_LABEL[s.id] || s.id}</span>
-                <b>{live ? '…' : s.secs != null ? fmt(s.secs) : '–'}</b>
-                {s.warn > 0 && <span className="small">⚠ {s.warn}</span>}
-                <i style={{ width: total && s.secs ? `${Math.max(4, (100 * s.secs) / total)}%` : live ? '30%' : '4%' }} />
-              </div>
-            );
-          })}
-          {total > 0 && <div className="stt total"><span className="stt-name">Total</span><b>{fmt(total)}</b></div>}
+        <div>
+          <div className="flex gap-1 h-2.5">
+            {stages.map((s, i) => {
+              const live = ACTIVE(job) && i === stages.length - 1 && s.secs == null;
+              const c = s.fail ? 'from-rose-500 to-pink-500' : live ? 'from-cyan-400 to-sky-400 animate-pulse' : s.warn ? 'from-amber-400 to-orange-500' : grad[i % grad.length];
+              return <i key={i} className={`rounded-full bg-gradient-to-r ${c}`} style={{ flex: w(s, live) }} title={`${STEP_LABEL[s.id] || s.id}: ${live ? 'running' : s.secs != null ? fmt(s.secs) : '–'}${s.warn ? ` · ${s.warn} warnings` : ''}`} />;
+            })}
+          </div>
+          <div className="flex gap-1 mt-1.5 font-mono text-[10px] text-slate-400">
+            {stages.map((s, i) => { const live = ACTIVE(job) && i === stages.length - 1 && s.secs == null; return <span key={i} className="truncate" style={{ flex: w(s, live) }} title={`${STEP_LABEL[s.id] || s.id} ${s.secs != null ? fmt(s.secs) : ''}`}>{STEP_LABEL[s.id] || s.id} {live ? '…' : s.secs != null ? fmt(s.secs) : ''}</span>; })}
+          </div>
         </div>
       )}
-      {tiles.length > 0 && <div className="rtiles">{tiles.map(([k, v, tone, sub]) => <div key={k} className={`rtile ${tone}`}><span className="hlabel">{k}</span><b>{v}</b><span className="muted small">{sub}</span></div>)}</div>}
+      {tiles.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
+          {tiles.map(([k, v, tone, sub]) => (
+            <div key={k} className={`p-3.5 rounded-2xl bg-[#080A14]/85 border ${TONE_BRD[tone] || 'border-white/[0.08]'}`}>
+              <div className="text-[10px] text-slate-400 uppercase">{k}</div>
+              <div className={`text-base font-bold mt-1 ${TONE_TXT[tone] || 'text-white'}`}>{v}</div>
+              <div className="text-[10px] text-slate-500 truncate" title={sub}>{sub}</div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
+
+export const toneOf = (j) => (ACTIVE(j) ? 'live' : j.status === 'failed' ? 'bad' : j.status === 'done' ? 'ok' : j.status === 'paused' ? 'warn' : 'muted');
 
 export function JobCard({ job, tall, rawOpen }) {
   const slugs = job.kind === 'autopilot' ? job.slugs || [] : job.slug ? [job.slug] : [];
   return (
-    <div className={`jobcard st-${job.status}`}>
-      <div className="jobcard-head">
-        <span className={`pulse ${ACTIVE(job) ? 'on' : ''}`} />
-        <b>#{job.id} {TITLE(job)}</b>
-        <span className={`badge ${job.status === 'failed' ? 'bad' : job.status === 'done' ? 'ok' : job.status === 'paused' ? 'warn' : 'info'}`}>{STATUS[job.status] || job.status}</span>
+    <div className="glass-panel rounded-3xl border border-white/[0.10] p-6">
+      <div className="flex items-center gap-2.5 mb-4">
+        <Dot tone={toneOf(job)} />
+        <b className="text-sm text-white truncate">#{job.id} {TITLE(job)}</b>
+        <span className="font-mono text-[11px] text-slate-400">{STATUS[job.status] || job.status} · {ago(job.created)}</span>
         <span className="grow" />
-        <span className="muted small">{ago(job.created)}</span>
-        {ACTIVE(job) && <button className="ghost small" onClick={() => api.post(`/api/jobs/${job.id}/cancel`)}>Stop</button>}
+        {job.slug && <a className="btn small" href={`#/ep/${job.slug}`}>Open episode</a>}
+        {ACTIVE(job) && <button className="btn small danger" onClick={() => api.post(`/api/jobs/${job.id}/cancel`)}>Stop</button>}
       </div>
       {job.steps && job.steps.length > 0 && <Stepper job={job} />}
-      {job.error && <div className="err small">{job.error}</div>}
+      {job.error && <div className="err mb-3">{job.error}</div>}
       {!ACTIVE(job) && slugs.map((s) => <Blocked key={s} slug={s} />)}
-      <Summary job={job} />
-      <details className="rawlog" open={rawOpen}>
-        <summary>Raw log <span className="muted small">{(job.log || []).length} lines</span></summary>
-        <Log lines={job.log || []} tall={tall} />
+      <div className="mt-4"><Summary job={job} /></div>
+      <details className="fold" open={rawOpen}>
+        <summary>Raw log <span className="font-mono text-slate-500">{(job.log || []).length} lines</span></summary>
+        <div className="mt-2"><Log lines={job.log || []} tall={tall} /></div>
       </details>
     </div>
-  );
-}
-
-// render ETA from the frame counter: the rate since the render began
-function useEta(job) {
-  const t0 = useRef(null);
-  const p = job && job.progress;
-  if (!p || !ACTIVE(job) || !p.total) { t0.current = null; return null; }
-  const now = Date.now();
-  if (!t0.current || t0.current.id !== job.id || t0.current.stage !== p.stage || p.done < t0.current.done) t0.current = { id: job.id, stage: p.stage, at: now, done: p.done };
-  const dd = p.done - t0.current.done, dt = (now - t0.current.at) / 1000;
-  if (dd < 5 || dt < 2) return null;
-  return ((p.total - p.done) * dt) / dd;
-}
-
-// the bar at the bottom of every screen: one 40 px line (progress, stage, ETA); the full card only on click
-export function JobDock({ jobs }) {
-  const [open, setOpen] = useState(false);
-  const active = jobs.filter(ACTIVE), last = active[0] || jobs[jobs.length - 1];
-  const eta = useEta(last);
-  if (!last) return null;
-  const queued = jobs.filter((j) => j.status === 'queued').length;
-  const steps = last.steps || [], done = (last.done || []).length;
-  const p = last.progress && ACTIVE(last) && last.progress.total ? last.progress.done / last.progress.total : 0;
-  const pct = steps.length ? Math.min(100, (100 * (done + (ACTIVE(last) ? p : 0))) / steps.length) : last.status === 'done' ? 100 : 0;
-  const stage = last.stage ? STEP_LABEL[last.stage] || last.stage : null;
-  return (
-    <aside className={`dock ${open ? 'open' : ''}`}>
-      <button className="dock-bar" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className={`pulse ${ACTIVE(last) ? 'on' : ''}`} />
-        <b className="ellipsis">{TITLE(last)}</b>
-        <span className={`badge ${last.status === 'failed' ? 'bad' : last.status === 'done' ? 'ok' : last.status === 'paused' ? 'warn' : 'info'}`}>{STATUS[last.status]}</span>
-        <span className="dock-progress"><i style={{ width: `${last.status === 'done' ? 100 : pct}%` }} className={last.status === 'failed' ? 'bad' : ''} /></span>
-        <span className="small dock-stage">{ACTIVE(last) ? <>{stage || 'starting'}{last.progress && last.progress.total ? ` ${Math.round(100 * p)}%` : ''} · step {Math.min(done + 1, steps.length || 1)}/{steps.length || 1}</> : last.status === 'done' ? `${steps.length} steps done` : last.error ? 'see the log' : ''}</span>
-        {eta != null && <span className="small mono">ETA {fmt(eta)}</span>}
-        <span className="grow" />
-        {queued > 0 && <span className="badge info">+{queued} queued</span>}
-        <span className="muted small">{open ? '▾ collapse' : '▴ details'}</span>
-      </button>
-      {open && <div className="dock-body"><JobCard job={last} /></div>}
-    </aside>
   );
 }
 
@@ -185,20 +166,30 @@ export function QueuePage({ jobs }) {
   const [sel, setSel] = useState(null);
   const list = jobs.slice().reverse(), cur = list.find((j) => j.id === sel) || list[0];
   return (
-    <main className="page queue">
-      <header className="page-head"><div><h1>Queue & logs</h1><span className="muted">one job at a time · stage times and results first, the raw console below</span></div></header>
-      {!list.length ? <div className="empty card">No jobs yet. Start Autopilot or a free rerender in the Command Center.</div> : (
-        <div className="queue-grid">
-          <ul className="joblist">
-            {list.map((j) => (
-              <li key={j.id}><button className={`jobrow ${cur && cur.id === j.id ? 'on' : ''}`} onClick={() => setSel(j.id)}>
-                <span className={`pulse ${ACTIVE(j) ? 'on' : ''}`} /><span className="t">#{j.id} {TITLE(j)}</span><span className="muted small">{STATUS[j.status]}</span>
-              </button></li>
-            ))}
+    <div className="max-w-[1240px] mx-auto px-6 pt-8 pb-40 space-y-6">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-violet-200 bg-clip-text text-transparent">Queue &amp; Logs</h1>
+        <p className="text-xs text-slate-400 mt-0.5">{jobs.filter(ACTIVE).length} active · {jobs.length} in this server session · live over SSE</p>
+      </div>
+      {!list.length ? <div className="glass-panel rounded-3xl border border-white/[0.10] p-10 text-center text-sm text-slate-400">No jobs yet. Runs from the studio, autopilot and brainstorms show up here.</div> : (
+        <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5 items-start">
+          <ul className="glass-panel rounded-3xl border border-white/[0.10] overflow-hidden divide-y divide-white/[0.06]">
+            {list.map((j) => {
+              const on = cur && cur.id === j.id;
+              return (
+                <li key={j.id}>
+                  <button onClick={() => setSel(j.id)} className={`relative w-full px-5 py-3.5 flex items-center gap-3 text-left transition ${on ? 'bg-gradient-to-r from-violet-500/15 via-indigo-500/8 to-transparent' : 'hover:bg-white/[0.03]'}`}>
+                    {on && <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-gradient-to-b from-indigo-500 via-violet-500 to-fuchsia-500" />}
+                    <Dot tone={toneOf(j)} />
+                    <span className="flex-1 min-w-0"><span className={`block text-[13px] truncate ${on ? 'text-white font-semibold' : 'text-slate-200'}`}>#{j.id} {TITLE(j)}</span><span className="font-mono text-[10px] text-slate-500">{STATUS[j.status]} · {ago(j.created)}</span></span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
           {cur && <JobCard job={cur} tall key={cur.id} />}
         </div>
       )}
-    </main>
+    </div>
   );
 }
