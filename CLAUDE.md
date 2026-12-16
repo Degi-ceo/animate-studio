@@ -43,8 +43,9 @@ studio/                   the renderer (runs in the browser)
   engine/                 vendored toolkit: render.js (stills, sheet, video, mux), audio/, video/
   engine/video/chars.js   LEGACY: only used by `render.js cast`. Do not edit it for episode work.
 server/, studio-app/      the local web app (API + UI); `npm test` runs server/test.js
-                          UI (English, flat: 2 surfaces, 1 px lines, status = dots, amber PAID tag only on paid
-                          actions; primitives in studio-app/src/ui.jsx): Episodes (56 px bar: filters, search, sort,
+                          UI (English; 3 graphite surfaces, Inter + JetBrains Mono, Lucide icons, mustard accent
+                          for the main CTA/playhead/selection, status = dots, amber PAID tag only on paid actions;
+                          primitives incl. <Icon> in studio-app/src/ui.jsx; the studio collapses the sidebar to a rail): Episodes (56 px bar: filters, search, sort,
                           status → Settings, + New Episode drawer = Autopilot / Manual idea), Episode Studio
                           (#/ep/<slug>: one top bar with word pill, Save, Run stage ▾, Rebuild / Save & re-record;
                           tabs Beats (list + inspector, live gate POST /validate) | Shotsheet | Publish & QA, More ▾;

@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Seg, Menu } from './ui.jsx';
+import { Seg, Menu, Icon } from './ui.jsx';
 import { issuesByBeat } from './BeatsEditor.jsx';
 
 // The pinned 9:16 phone: Live Canvas (the film drawn in the browser by the same code the renderer uses, from the
@@ -106,8 +106,8 @@ export default function StudioPreview({ ref, slug, page, audio, video, tl, mode,
         <span className="grow" />
         <span className="label" title="Where the platform UI covers the video (S)">Safe</span>
         <Seg label="Safe zones" value={safe} onChange={setSafe} items={SAFE.map((s) => [s, SAFE_LABEL[s], false, SAFE_TITLE[s]])} />
-        <Menu label="?" className="small icon quiet" title="Keyboard shortcuts" width={220}>
-          <div className="keys"><kbd>Space</kbd><span>play / pause</span><span><kbd>←</kbd> <kbd>→</kbd></span><span>previous / next beat</span><kbd>S</kbd><span>cycle safe zones</span><kbd>⌘/Ctrl S</kbd><span>save</span></div>
+        <Menu label={<Icon name="Keyboard" />} className="small icon quiet" title="Keyboard shortcuts" width={220}>
+          <div className="keys"><kbd>Space</kbd><span>play / pause</span><span><kbd><Icon name="ArrowLeft" size={11} /></kbd> <kbd><Icon name="ArrowRight" size={11} /></kbd></span><span>previous / next beat</span><kbd>S</kbd><span>cycle safe zones</span><kbd>Ctrl/Cmd S</kbd><span>save</span></div>
         </Menu>
       </div>
 
@@ -125,8 +125,8 @@ export default function StudioPreview({ ref, slug, page, audio, video, tl, mode,
       {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
 
       <div className="transport">
-        <button className="play" onClick={toggle} disabled={mode === 'live' ? !ready || !audio : !hasVideo} title="Play / pause (Space)">{playing ? '❚❚' : '▶'}</button>
-        <span className="time">{mmss1(t)} <span>/ {mmss1(D)}</span></span>
+        <button className="play" onClick={toggle} disabled={mode === 'live' ? !ready || !audio : !hasVideo} title="Play / pause (Space)">{playing ? <Icon name="Pause" fill="currentColor" /> : <Icon name="Play" fill="currentColor" />}</button>
+        <span className="time num">{mmss1(t)} <span>/ {mmss1(D)}</span></span>
         <span className="grow" />
         <span className="muted small">{cur >= 0 ? `Beat ${cur + 1} of ${beats.length}` : ''}</span>
       </div>
@@ -136,10 +136,10 @@ export default function StudioPreview({ ref, slug, page, audio, video, tl, mode,
         <div className="tl-beats">
           {beats.map((b, i) => <span key={i} className={`tl-beat ${i === activeBeat ? 'on' : ''} ${i === cur ? 'cur' : ''} ${bad.has(i) ? 'err' : ''}`} style={{ left: pct(b.at), width: pct(b.end - b.at) }} />)}
         </div>
-        <div className="tl-lane">{music.map((m, i) => <span key={i} className={`tl-music ${m.mood}`} style={{ left: pct(m.t), width: pct(m.end - m.t), '--h': MOOD_HUE[m.mood] ?? 200 }} />)}</div>
-        <div className="tl-lane">{(tl && tl.SFX ? tl.SFX : []).map((s, i) => <i key={i} className="tl-sfx" style={{ left: pct(s.t) }} />)}</div>
+        <div className="tl-lane music">{music.map((m, i) => <span key={i} className={`tl-music ${m.mood}`} style={{ left: pct(m.t), width: pct(m.end - m.t), '--h': MOOD_HUE[m.mood] ?? 200 }} />)}</div>
+        <div className="tl-lane sfx">{(tl && tl.SFX ? tl.SFX : []).map((s, i) => <i key={i} className="tl-sfx" style={{ left: pct(s.t) }} />)}</div>
         <div className="tl-head" style={{ left: pct(t) }} />
-        {tip && <div className="tl-tip" style={{ left: `${Math.max(12, Math.min(88, tip.x))}%` }}>{tip.k >= 0 ? <>Beat {tip.k + 1} <span>· {beats[tip.k].at.toFixed(1)}–{beats[tip.k].end.toFixed(1)} s</span></> : <span>{tip.at.toFixed(1)} s</span>}{musicAt(music, tip.at) ? <span> · ♪ {musicAt(music, tip.at)}</span> : null}{sfxNear(tl, tip.at, D) ? <span> · {sfxNear(tl, tip.at, D)}</span> : null}</div>}
+        {tip && <div className="tl-tip" style={{ left: `${Math.max(12, Math.min(88, tip.x))}%` }}>{tip.k >= 0 ? <>Beat {tip.k + 1} <span>· {beats[tip.k].at.toFixed(1)}–{beats[tip.k].end.toFixed(1)} s</span></> : <span>{tip.at.toFixed(1)} s</span>}{musicAt(music, tip.at) ? <span> · music: {musicAt(music, tip.at)}</span> : null}{sfxNear(tl, tip.at, D) ? <span> · {sfxNear(tl, tip.at, D)}</span> : null}</div>}
       </div>
     </div>
   );

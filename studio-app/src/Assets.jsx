@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useData } from './api.js';
 import Modal from './Modal.jsx';
 import Library from './Library.jsx';
-import { Dot, Tabs } from './ui.jsx';
+import { Dot, Tabs, Icon } from './ui.jsx';
 
 const SRC = { cc0: ['CC0 sample', 'ok'], custom: ['Custom', 'warn'], synth: ['Synth', 'muted'] };
 const fmtLen = (s) => (s == null ? '' : s >= 10 ? `${Math.round(s)} s` : `${s.toFixed(2)} s`);
@@ -23,14 +23,14 @@ export default function Assets() {
   const [mis] = useData('/api/missing-assets');
   const [cfg] = useData('/api/config');
   const [tab, setTab] = useState('music');
-  const [playing, setPlaying] = useState(null), [busy, setBusy] = useState(null), [msg, setMsg] = useState(null), [pending, setPending] = useState(null), [revert, setRevert] = useState(null), [over, setOver] = useState(null), [dragging, setDragging] = useState(false);
+  const [pos, setPos] = useState(0), [playing, setPlaying] = useState(null), [busy, setBusy] = useState(null), [msg, setMsg] = useState(null), [pending, setPending] = useState(null), [revert, setRevert] = useState(null), [over, setOver] = useState(null), [dragging, setDragging] = useState(false);
   const player = useRef(null);
   const all = audio ? [...audio.music, ...audio.sfx] : [];
 
   const play = (x) => {
     const a = player.current; if (!a || !x.url) return;
     if (playing === `${x.kind}/${x.name}`) { a.pause(); setPlaying(null); return; }
-    a.src = x.url; a.currentTime = 0; a.play(); setPlaying(`${x.kind}/${x.name}`);
+    a.src = x.url; a.currentTime = 0; a.play(); setPos(0); setPlaying(`${x.kind}/${x.name}`);
   };
   const send = async (kind, name, file) => {
     setBusy(`${kind}/${name}`); setMsg(null);
@@ -67,7 +67,7 @@ export default function Assets() {
 
   const rows = Object.entries((mis && mis.assets) || {}).sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0]));
   const C = (cfg && cfg.catalog) || {};
-  const rowProps = { playing, play, busy, over, setOver, dropped, setRevert };
+  const rowProps = { pos, playing, play, busy, over, setOver, dropped, setRevert };
 
   return (
     <main className="assets">
@@ -75,12 +75,12 @@ export default function Assets() {
         <h1>Audio &amp; Assets</h1>
         <Tabs items={[['music', 'Music', audio ? audio.music.length : null], ['sfx', 'Sound Effects', audio ? audio.sfx.length : null], ['catalogue', 'Catalogue'], ['missing', 'Missing Assets', rows.length], ['plugins', 'Plugins']]} value={tab} onChange={setTab} />
         <span className="grow" />
-        <label className="btn primary btn-file" title={`${NORMALIZE}. Or drop a file anywhere on this page, or onto a row to replace that sound.`}>Upload audio<input type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" onChange={(e) => { dropped(e.target.files[0]); e.target.value = ''; }} /></label>
+        <label className="btn primary btn-file" title={`${NORMALIZE}. Or drop a file anywhere on this page, or onto a row to replace that sound.`}><Icon name="Upload" />Upload audio<input type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" onChange={(e) => { dropped(e.target.files[0]); e.target.value = ''; }} /></label>
       </header>
-      <audio ref={player} onEnded={() => setPlaying(null)} />
+      <audio ref={player} onEnded={() => { setPlaying(null); setPos(0); }} onTimeUpdate={(e) => setPos(e.target.duration ? e.target.currentTime / e.target.duration : 0)} />
 
-      <div className="page">
-        {msg && <div className="hub-msg" title={msg.ok ? NORMALIZE : ''}><Dot tone={msg.ok ? 'ok' : 'bad'} />{msg.text}<button className="x" onClick={() => setMsg(null)} aria-label="Dismiss">✕</button></div>}
+      <div className="page page-narrow">
+        {msg && <div className="hub-msg" title={msg.ok ? NORMALIZE : ''}><Dot tone={msg.ok ? 'ok' : 'bad'} />{msg.text}<button className="x" onClick={() => setMsg(null)} aria-label="Dismiss"><Icon name="X" /></button></div>}
         {(tab === 'music' || tab === 'sfx') && (!audio ? <div className="muted">Loading…</div> : <SoundTable list={audio[tab]} {...rowProps} />)}
         {tab === 'catalogue' && (
           <div>
@@ -92,7 +92,7 @@ export default function Assets() {
         {tab === 'missing' && (!rows.length ? <div className="empty">Nothing missing: every story fits the catalogue.</div> : (
           <>
             <table className="table"><thead><tr><th>Asked for</th><th>Count</th><th>Episodes</th></tr></thead>
-              <tbody>{rows.map(([name, r]) => <tr key={name}><td>{name}</td><td className="mono">{r.count}</td><td className="muted small">{(r.episodes || []).join(', ')}</td></tr>)}</tbody></table>
+              <tbody>{rows.map(([name, r]) => <tr key={name}><td>{name}</td><td className="num">{r.count}</td><td className="muted small">{(r.episodes || []).join(', ')}</td></tr>)}</tbody></table>
             {mis && mis.updated && <p className="faint small" style={{ marginTop: 12 }}>Updated {new Date(mis.updated).toLocaleString()}</p>}
           </>
         ))}
@@ -122,24 +122,33 @@ export default function Assets() {
   );
 }
 
-function SoundTable({ list, playing, play, busy, over, setOver, dropped, setRevert }) {
+function SoundTable({ list, pos, playing, play, busy, over, setOver, dropped, setRevert }) {
+  const longest = Math.max(1, ...list.map((x) => x.duration || 0));
   return (
-    <table className="table">
-      <thead><tr><th style={{ width: 40 }} /><th>Sound</th><th>Used for</th><th>Source</th><th>Length</th><th /></tr></thead>
+    <table className="table sounds">
+      <thead><tr><th style={{ width: 52 }} /><th>Sound</th><th>Used for</th><th>Source</th><th style={{ width: 200 }}>Length</th><th /></tr></thead>
       <tbody>
         {list.map((x) => {
-          const id = `${x.kind}/${x.name}`, [label, tone] = SRC[x.source];
+          const id = `${x.kind}/${x.name}`, [label, tone] = SRC[x.source], on = playing === id;
+          const w = x.duration ? Math.max(4, (100 * x.duration) / longest) : 0;
           return (
-            <tr key={id} className={`${over === id ? 'over' : ''} ${busy === id ? 'busy' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(id); }} onDragLeave={() => setOver(null)}
+            <tr key={id} className={`${over === id ? 'over' : ''} ${busy === id ? 'busy' : ''} ${on ? 'playing' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(id); }} onDragLeave={() => setOver(null)}
               onDrop={(e) => { e.preventDefault(); e.nativeEvent.__rowDrop = true; setOver(null); dropped(e.dataTransfer.files[0], x); }}>
-              <td><button className={`playbtn ${playing === id ? 'on' : ''}`} disabled={!x.url} title={x.url ? 'Play' : 'Synthesized in code: no file to play'} onClick={() => play(x)}>{playing === id ? '❚❚' : '▶'}</button></td>
-              <td><b style={{ fontWeight: 500 }}>{x.name}</b>{x.file && <div className="sub mono">{x.file}</div>}</td>
+              <td><button className={`playbtn ${on ? 'on' : ''}`} disabled={!x.url} title={x.url ? (on ? 'Stop' : 'Play') : 'Synthesized in code: no file to play'} onClick={() => play(x)}><Icon name={on ? 'Square' : 'Play'} size={14} fill="currentColor" /></button></td>
+              <td><b className="snd-name">{x.name}</b>{x.file && <div className="sub num">{x.file}</div>}</td>
               <td className="muted small">{x.usedFor}</td>
               <td><span className="stat"><Dot tone={tone} />{label}</span>{(x.credit || x.original) && <div className="sub">{x.credit ? x.credit.author : x.original}</div>}</td>
-              <td className="mono small muted">{busy === id ? 'normalizing…' : x.file ? `${fmtLen(x.duration)}${x.rate ? ` · ${x.rate / 1000} kHz` : ''}` : '–'}</td>
+              <td>
+                {busy === id ? <span className="muted small">normalizing…</span> : x.file ? (
+                  <div className="lenbar" title={x.rate ? `${x.rate / 1000} kHz` : ''}>
+                    <span className="track"><i style={{ width: `${w}%` }}>{on && <b style={{ width: `${pos * 100}%` }} />}</i></span>
+                    <span className="num">{fmtLen(x.duration)}</span>
+                  </div>
+                ) : <span className="faint small">synth</span>}
+              </td>
               <td className="acts">
-                <label className="btn small quiet btn-file" title="Upload a replacement (or drop a file on this row)">Replace<input type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" onChange={(e) => { dropped(e.target.files[0], x); e.target.value = ''; }} /></label>
-                {x.source === 'custom' && <button className="btn small quiet" onClick={() => setRevert(x)}>Revert to synth</button>}
+                <label className="btn small icon quiet btn-file" title="Replace: upload a file (or drop one on this row)"><Icon name="Upload" /><input type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" onChange={(e) => { dropped(e.target.files[0], x); e.target.value = ''; }} /></label>
+                {x.source === 'custom' && <button className="btn small icon quiet" title="Revert to synth" onClick={() => setRevert(x)}><Icon name="RotateCcw" /></button>}
               </td>
             </tr>
           );

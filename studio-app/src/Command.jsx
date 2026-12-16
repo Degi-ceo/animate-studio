@@ -6,7 +6,7 @@ import { api, useData, useEvents, mmss, ACTIVE, openSettings } from './api.js';
 import Modal from './Modal.jsx';
 import { Blocked } from './Jobs.jsx';
 import { NewEpisode, Ideas } from './Home.jsx';
-import { Dot, PaidTag, Tabs, Seg, Menu, MenuItem, MenuSep } from './ui.jsx';
+import { Dot, PaidTag, Tabs, Seg, Menu, MenuItem, MenuSep, Icon } from './ui.jsx';
 
 export const STATUS = { draft: ['Draft', 'muted'], blocked: ['Blocked', 'bad'], working: ['In production', 'warn'], ready: ['Ready', 'ok'] };
 export const QA = { pass: ['QA pass', 'ok'], warn: ['QA warn', 'warn'], fail: ['QA fail', 'bad'] };
@@ -48,10 +48,10 @@ export default function Command({ jobs }) {
         <h1>Episodes</h1>
         <Tabs items={FILTERS.map(([k, l]) => [k, l, all.filter((e) => match(e, k)).length])} value={filter} onChange={setFilter} />
         <span className="grow" />
-        <input className="search" type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className="search"><Icon name="Search" /><input type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <select value={sort} onChange={(e) => setSort(e.target.value)} title="Sort">{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <StatusButton h={health} />
-        <button className="btn primary" onClick={() => setNw(true)}>+ New Episode</button>
+        <button className="btn primary" onClick={() => setNw(true)}><Icon name="Plus" />New Episode</button>
       </header>
 
       {pending.length > 0 && (
@@ -82,7 +82,7 @@ function StatusButton({ h }) {
   const q = h.quota;
   const text = !h.keys.elevenlabs ? 'no ElevenLabs key' : q.available ? `${kChars(q.left)} chars` : 'quota n/a';
   const title = `Claude: ${h.keys.anthropic ? 'key set' : 'no key'} · ElevenLabs: ${h.keys.elevenlabs ? 'key set' : 'no key'}${q.available ? ` · ${q.left.toLocaleString('en')} characters left (≈ ${Math.floor(q.left / CHARS_PER_EPISODE)} episodes)` : ''} · open Settings`;
-  return <button className="status-btn" onClick={openSettings} title={title}><Dot tone={both ? 'ok' : none ? 'bad' : 'warn'} />{text}<span className="faint">⚙</span></button>;
+  return <button className="status-btn" onClick={openSettings} title={title}><Dot tone={both ? 'ok' : none ? 'bad' : 'warn'} /><span className="num">{text}</span><Icon name="Settings" className="faint" /></button>;
 }
 
 // + New Episode: Autopilot (auto idea or a topic, 1–3 episodes, draft or full, cost confirmation) or a manual idea
@@ -101,12 +101,7 @@ function NewEpisodeDrawer({ onClose, health, running, ideasBusy }) {
   const h = health;
   return (
     <Modal title="New episode" drawer onClose={onClose}
-      actions={h && <div className="drawer-foot grow">
-        <span>Target {h.target.id === '61' ? '61 s+' : '~50 s'} · {h.target.words.min}–{h.target.words.max} words</span>
-        {h.quota.available && <span>{h.quota.left.toLocaleString('en')} chars ≈ {Math.floor(h.quota.left / CHARS_PER_EPISODE)} episodes</span>}
-        <a href="#/assets" onClick={onClose}>{h.missing.count} missing assets</a>
-        <button onClick={openSettings}>Settings</button>
-      </div>}>
+      actions={<div className="drawer-foot grow"><span className="faint small">Paid runs always show their cost first.</span><button className="btn small quiet" onClick={openSettings}><Icon name="Settings" />Settings</button></div>}>
       <Tabs className="under" items={[['auto', 'Autopilot'], ['manual', 'Manual idea']]} value={tab} onChange={setTab} />
       <div style={{ height: 20 }} />
       {tab === 'auto' ? (
@@ -122,13 +117,22 @@ function NewEpisodeDrawer({ onClose, health, running, ideasBusy }) {
             <Seg items={[1, 2, 3].map((n) => [n, String(n)])} value={count} onChange={setCount} label="Episodes" />
           </div>
           <div className="choice">
-            <button disabled={off} onClick={() => open('draft')}>
-              <span className="grow"><b>Generate draft</b><small>Idea → script → gate · Claude only, no voice</small></span><PaidTag /><span className="arrow">›</span>
-            </button>
-            <button disabled={off} onClick={() => open('auto')}>
-              <span className="grow"><b>Full episode</b><small>Draft + voice, render, QA, post pack</small></span><PaidTag /><span className="arrow">›</span>
-            </button>
+            <ChoiceCard icon="PenLine" title="Generate draft" off={off} onClick={() => open('draft')} cta="Generate draft"
+              lines={['Idea, script and the gate check', 'Claude only · no voice, no ElevenLabs']} />
+            <ChoiceCard icon="Clapperboard" title="Full episode" off={off} onClick={() => open('auto')} cta="Make full episode" strong
+              lines={['Draft, voice, render, QA and post pack', 'Claude + ElevenLabs · ~1 voice take']} />
           </div>
+          {h && (
+            <div className="studio-facts">
+              <span className="label">Studio</span>
+              <div className="kv-card">
+                <span>Length target</span><b className="num">{h.target.id === '61' ? '61 s+' : '~50 s'} · {h.target.words.min}–{h.target.words.max} w</b>
+                <span>ElevenLabs</span><b className="num">{h.quota.available ? `${h.quota.left.toLocaleString('en')} chars ≈ ${Math.floor(h.quota.left / CHARS_PER_EPISODE)} ep.` : h.keys.elevenlabs ? 'quota n/a' : 'no key'}</b>
+                <span>Claude</span><b>{h.keys.anthropic ? 'key set' : 'no key'}</b>
+                <span>Missing assets</span><b><a href="#/assets" onClick={onClose}>{h.missing.count} props</a></b>
+              </div>
+            </div>
+          )}
           {running && <p className="muted small" style={{ marginTop: 12 }}>Autopilot is running. See the queue.</p>}
           {err && <p className="err" style={{ marginTop: 12 }}>{err}</p>}
         </>
@@ -147,6 +151,16 @@ function NewEpisodeDrawer({ onClose, health, running, ideasBusy }) {
         </Modal>
       )}
     </Modal>
+  );
+}
+
+function ChoiceCard({ icon, title, lines, cta, off, onClick, strong }) {
+  return (
+    <div className={`choice-card ${off ? 'off' : ''}`} role="button" tabIndex={off ? -1 : 0} onClick={off ? undefined : onClick} onKeyDown={(e) => !off && e.key === 'Enter' && onClick()}>
+      <div className="cc-head"><span className="cc-ico"><Icon name={icon} size={18} /></span><b className="grow">{title}</b><PaidTag /></div>
+      {lines.map((l, i) => <p key={i} className={i ? 'faint small' : 'muted small'}>{l}</p>)}
+      <button className={`btn ${strong ? 'primary' : ''}`} disabled={off} onClick={(e) => { e.stopPropagation(); onClick(); }}>{cta}<Icon name="ChevronRight" /></button>
+    </div>
   );
 }
 
@@ -176,33 +190,45 @@ function Tile({ e, busy, onCands, onChange }) {
   const enter = () => { setHover(true); requestAnimationFrame(() => { const v = vid.current; if (v) { v.currentTime = 1.5; v.play().catch(() => {}); } }); };
   const leave = () => { setHover(false); const v = vid.current; if (v) v.pause(); };
   const finish = e.status !== 'ready' && !mp4;
+  const draftKind = e.candidates && !e.voiced ? 'cands' : 'draft';
+  const badge = (busy || e.status !== 'ready' || e.posted || (qa && qa[1] !== 'ok')) && <span className={`tm-status ${busy ? 'live' : e.posted ? 'ok' : qa && e.status === 'ready' ? qa[1] : ''}`}><Dot tone={dotTone} />{busy ? 'Working' : e.posted ? 'Posted' : e.status !== 'ready' ? label : qa[0]}</span>;
   return (
     <article className="tile">
-      <a className="thumb" href={`#/ep/${e.slug}`} style={e.thumb ? { backgroundImage: `url(${e.thumb})` } : null} onMouseEnter={enter} onMouseLeave={leave}>
-        {!e.thumb && <span>{e.title}</span>}
-        {e.video && hover && <video ref={vid} src={e.video} muted loop playsInline />}
-        {e.duration != null && <span className="len">{mmss(e.duration)}</span>}
-      </a>
+      {e.thumb ? (
+        <a className="thumb" href={`#/ep/${e.slug}`} style={{ backgroundImage: `url(${e.thumb})` }} onMouseEnter={enter} onMouseLeave={leave}>
+          {e.video && hover && <video ref={vid} src={e.video} muted loop playsInline />}
+          {badge}
+          {e.duration != null && <span className="len num">{mmss(e.duration)}</span>}
+        </a>
+      ) : (
+        <div className="thumb empty-thumb">
+          {badge}
+          <span className="et-ico"><Icon name={draftKind === 'cands' ? 'Sparkles' : 'FileText'} size={22} /></span>
+          <span className="et-t">{draftKind === 'cands' ? 'Candidates ready' : e.words ? `${e.words} words · no render yet` : 'No script yet'}</span>
+          {draftKind === 'cands'
+            ? <button className="btn small primary" onClick={() => onCands(e.slug)}><Icon name="Sparkles" />Review candidates</button>
+            : <a className="btn small" href={`#/ep/${e.slug}`}><Icon name="FileText" />Open draft</a>}
+        </div>
+      )}
       <a href={`#/ep/${e.slug}`} className="tile-title">{e.title}</a>
       <div className="tile-meta" title={`${busy ? 'Working: a job is queued or running' : label}${qa ? ` · ${qa[0]}` : ''}`}>
         <Dot tone={dotTone} />
         {e.duration != null || e.words
-          ? <span className="ellipsis">{mmss(e.duration)} · {e.lufs != null ? `${e.lufs} LUFS` : '– LUFS'} · {e.words || 0}w</span>
-          : <span className="ellipsis">{e.candidates && !e.voiced ? 'Waiting for a candidate pick' : 'No script yet'}</span>}
-        {(busy || !['ready'].includes(e.status) || e.posted || (qa && qa[1] !== 'ok')) && <span className="faint" style={{ marginLeft: 'auto', flex: 'none' }}>{busy ? 'Working' : e.posted ? 'Posted' : e.status !== 'ready' ? label : qa[0]}</span>}
+          ? <span className="ellipsis num">{mmss(e.duration)} · {e.lufs != null ? `${e.lufs} LUFS` : '– LUFS'} · {e.words || 0}w</span>
+          : <span className="ellipsis">{draftKind === 'cands' ? 'Waiting for a candidate pick' : 'No script yet'}</span>}
       </div>
       <div className="tile-bar">
         <a className="btn small" href={`#/ep/${e.slug}`}>Open</a>
-        <button className="btn small icon" disabled={!e.caption} onClick={copy} title={e.caption ? 'Copy post: caption and hashtags from post.txt' : 'No post.txt yet'}>{copied ? '✓' : '⧉'}</button>
+        <button className="btn small icon" disabled={!e.caption} onClick={copy} title={e.caption ? 'Copy post: caption and hashtags from post.txt' : 'No post.txt yet'}><Icon name={copied ? 'Check' : 'Copy'} /></button>
         <span className="grow" />
         {e.status === 'ready' && [['tiktok', 'TikTok'], ['shorts', 'Shorts']].map(([k, l]) => (
-          <button key={k} className={`ptoggle ${e.publish[k] ? 'on' : ''}`} onClick={() => pub(k)} title={e.publish[k] ? `Posted ${new Date(e.publish[k]).toLocaleDateString('en-GB')} · click to undo` : `Mark as posted on ${l}`}>{e.publish[k] ? '✓ ' : ''}{l}</button>
+          <button key={k} className={`ptoggle ${e.publish[k] ? 'on' : ''}`} onClick={() => pub(k)} title={e.publish[k] ? `Posted ${new Date(e.publish[k]).toLocaleDateString('en-GB')} · click to undo` : `Mark as posted on ${l}`}>{e.publish[k] && <Icon name="Check" size={13} />}{l}</button>
         ))}
-        <Menu label="···" className="small icon quiet" title="More actions">
-          <MenuItem disabled={busy || !e.voiced} onClick={() => run('score', 'post', false)} title="score → sound → render → QA → shotsheet → post: no paid calls">Free rerender</MenuItem>
-          <MenuItem href={mp4 || undefined} download disabled={!mp4}>{mp4 ? 'Download MP4' : 'Download MP4 (none yet)'}</MenuItem>
-          {e.candidates && !e.voiced && <MenuItem onClick={() => onCands(e.slug)}>Candidates</MenuItem>}
-          {finish && <><MenuSep /><MenuItem paid disabled={busy || e.status === 'blocked'} onClick={() => setAsk('voice')} title="voice → plan → render → QA → shotsheet → post">Finish from voice</MenuItem></>}
+        <Menu label={<Icon name="MoreHorizontal" />} className="small icon quiet" title="More actions">
+          <MenuItem disabled={busy || !e.voiced} onClick={() => run('score', 'post', false)} title="score → sound → render → QA → shotsheet → post: no paid calls"><Icon name="RefreshCw" />Free rerender</MenuItem>
+          <MenuItem href={mp4 || undefined} download disabled={!mp4}><Icon name="Download" />{mp4 ? 'Download MP4' : 'Download MP4 (none yet)'}</MenuItem>
+          {e.candidates && !e.voiced && <MenuItem onClick={() => onCands(e.slug)}><Icon name="Sparkles" />Candidates</MenuItem>}
+          {finish && <><MenuSep /><MenuItem paid disabled={busy || e.status === 'blocked'} onClick={() => setAsk('voice')} title="voice → plan → render → QA → shotsheet → post"><Icon name="Mic" />Finish from voice</MenuItem></>}
         </Menu>
       </div>
       {err && <div className="err">{err}</div>}

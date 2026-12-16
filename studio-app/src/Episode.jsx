@@ -4,7 +4,7 @@ import Modal from './Modal.jsx';
 import StudioPreview, { SAFE, beatSpans } from './StudioPreview.jsx';
 import BeatsEditor from './BeatsEditor.jsx';
 import { Candidates } from './Command.jsx';
-import { Dot, PaidTag, Tabs, Menu, MenuItem, MenuSep } from './ui.jsx';
+import { Dot, PaidTag, Tabs, Menu, MenuItem, MenuSep, Icon } from './ui.jsx';
 
 // Episode Studio: one top bar (title, word target, save, run a stage, the main action), three tabs on the left
 // (Beats with an inspector, Shotsheet, Publish & QA) and the pinned 9:16 preview on the right. Edits are checked
@@ -117,7 +117,7 @@ export default function Episode({ slug }) {
   return (
     <main className="studio">
       <header className="topbar">
-        <a href="#/" className="back" title="Back to episodes">←<span className="t ellipsis">{ep.title}</span></a>
+        <a href="#/" className="back" title="Back to episodes"><Icon name="ArrowLeft" /><span className="t ellipsis">{ep.title}</span></a>
         <WordsPill check={check} target={target} />
         <span className="grow" />
         {running && <span className="jobline"><Dot tone="live" />{job.status === 'queued' ? 'Queued' : `${BAR_LABEL[job.stage] || job.stage || 'Starting'}${pct != null ? ` ${Math.round(pct)}%` : '…'}`}<button className="btn small quiet" onClick={() => act(() => api.post(`/api/jobs/${job.id}/cancel`))}>Stop</button></span>}
@@ -153,7 +153,7 @@ export default function Episode({ slug }) {
         <section className="studio-left">
           <div className="tabbar">
             <Tabs items={[['beats', 'Beats'], ['sheet', 'Shotsheet'], ['publish', 'Publish & QA']]} value={tab} onChange={setTab} />
-            <Menu label={<>{more[tab] || 'More'} ▾</>} align="left" className={`small quiet ${more[tab] ? 'open' : ''}`}>
+            <Menu label={<>{more[tab] || 'More'}<Icon name="ChevronDown" size={14} /></>} align="left" className={`small quiet ${more[tab] ? 'open' : ''}`}>
               {Object.entries(more).map(([k, l]) => <MenuItem key={k} on={tab === k} onClick={() => setTab(k)}>{l}</MenuItem>)}
             </Menu>
             <span className="grow" />
@@ -216,7 +216,7 @@ function RunStage({ ep, check, job, running, onRun }) {
   st.post = ep.post ? 'done' : 'todo';
   const tone = { done: 'ok', stale: 'warn', bad: 'bad', todo: 'muted', skipped: 'muted' };
   return (
-    <Menu label="Run stage ▾" width={250}>
+    <Menu label={<><Icon name="Play" size={14} />Run stage<Icon name="ChevronDown" size={14} /></>} width={250}>
       {BAR.map((id) => {
         const live = job && job.status === 'running' && job.stage === id;
         return (
@@ -256,7 +256,7 @@ function Shotsheet({ ep, tl, beat, onShot, onMake, running }) {
   const show = land ? 200 : 118, k = W ? show / cw : 0;
   return (
     <div className="shotsheet">
-      <div className="row"><span className="muted small grow">{tl.SHOTS.length} shots · click one to seek</span><a className="btn small quiet" href={ep.shotsheet} target="_blank" rel="noreferrer">Open full sheet ↗</a></div>
+      <div className="row"><span className="muted small grow">{tl.SHOTS.length} shots · click one to seek</span><a className="btn small quiet" href={ep.shotsheet} target="_blank" rel="noreferrer">Open full sheet<Icon name="ExternalLink" size={14} /></a></div>
       <div className="ss-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${show}px, 1fr))` }}>
         {tl.SHOTS.map((s, i) => (
           <button key={i} className={`ss-cell ${s.beat === beat ? 'on' : ''}`} onClick={() => onShot(s)} title={`${s.scene} · ${s.mood} · ${s.action}`}>
@@ -296,9 +296,9 @@ function Publish({ ep, onChange, onRun, running }) {
   const copy = async () => { try { await navigator.clipboard.writeText(ep.caption || ''); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch (e) { setErr('Copy failed: the browser blocked the clipboard'); } };
   const pub = async (platform) => { setErr(null); try { await api.put(`/api/episodes/${ep.slug}/publish`, { platform, on: !(ep.publish || {})[platform] }); onChange(); } catch (x) { setErr(x.message); } };
   const mp4 = ep.video && !/-draft\.mp4$/.test(ep.video) ? ep.video : null;
-  const m = (k, v, ok, hint) => <div className="metric"><span className="k">{ok != null && <Dot tone={ok ? 'ok' : 'warn'} />}{k}</span><b>{v ?? '–'}</b><small>{hint}</small></div>;
+  const m = (k, v, ok, hint) => <div className="metric"><span className="k">{ok != null && <Dot tone={ok ? 'ok' : 'warn'} />}{k}</span><b className="num">{v ?? '–'}</b><small>{hint}</small></div>;
   return (
-    <div className="narrow" style={{ maxWidth: 880 }}>
+    <div className="page-narrow">
       {f ? (
         <div className="metrics">
           {m('Duration', f.duration ? `${f.duration} s` : null, f.duration ? +f.duration >= 61 : null, f.lengthWarn ? 'under 61 s' : 'target 61 s+')}
@@ -312,8 +312,8 @@ function Publish({ ep, onChange, onRun, running }) {
       <div className="sec">
         <div className="sec-head">
           <h3>Post caption</h3>
-          <button className="btn small" disabled={!ep.caption} onClick={copy}>{copied ? '✓ Copied' : 'Copy caption'}</button>
-          {mp4 ? <a className="btn small" href={mp4} download>Download MP4</a> : <button className="btn small" disabled>Download MP4</button>}
+          <button className="btn small" disabled={!ep.caption} onClick={copy}><Icon name={copied ? 'Check' : 'Copy'} />{copied ? 'Copied' : 'Copy caption'}</button>
+          {mp4 ? <a className="btn small" href={mp4} download><Icon name="Download" />Download MP4</a> : <button className="btn small" disabled><Icon name="Download" />Download MP4</button>}
         </div>
         {ep.caption ? <pre className="caption">{ep.caption}</pre> : <div className="row"><span className="muted grow">No post.txt yet.</span><button className="btn small" disabled={running || !ep.video} onClick={() => onRun('post')}>Make post pack</button></div>}
       </div>
@@ -323,13 +323,33 @@ function Publish({ ep, onChange, onRun, running }) {
         <div className="row">
           {[['tiktok', 'TikTok'], ['shorts', 'YouTube Shorts']].map(([k, l]) => {
             const on = (ep.publish || {})[k];
-            return <button key={k} className={`ptoggle ${on ? 'on' : ''}`} style={{ height: 28, padding: '0 12px', fontSize: 12 }} onClick={() => pub(k)} title={on ? 'click to undo' : `mark as posted on ${l}`}>{on ? `✓ ${l} · ${new Date(on).toLocaleDateString('en-GB')}` : l}</button>;
+            return <button key={k} className={`ptoggle ${on ? 'on' : ''}`} style={{ height: 30, padding: '0 12px', fontSize: 12 }} onClick={() => pub(k)} title={on ? 'click to undo' : `mark as posted on ${l}`}>{on && <Icon name="Check" size={13} />}{on ? `${l} · ${new Date(on).toLocaleDateString('en-GB')}` : l}</button>;
           })}
         </div>
         {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
       </div>
 
-      {ep.qa && <details className="fold sec"><summary>Full QA report</summary><pre className="qa">{ep.qa}</pre></details>}
+      {ep.qa && <QaReport text={ep.qa} />}
+    </div>
+  );
+}
+
+// qa.txt as key–value rows (⚠ = warning, ✗ = failure); the raw text stays one click away
+export function parseQa(text) {
+  return String(text || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const tone = /^✗/.test(l) ? 'bad' : /^⚠/.test(l) ? 'warn' : 'ok';
+    const t = l.replace(/^[⚠✗✓]\s*/, ''), i = t.indexOf(': ');
+    return i > 0 && i < 60 ? { k: t.slice(0, i), v: t.slice(i + 2), tone } : { k: t, v: '', tone };
+  });
+}
+function QaReport({ text }) {
+  const rows = parseQa(text), [copied, setCopied] = useState(false);
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ } };
+  return (
+    <div className="sec">
+      <div className="sec-head"><h3>QA report</h3><button className="btn small quiet" onClick={copy}><Icon name={copied ? 'Check' : 'Copy'} />{copied ? 'Copied' : 'Copy raw'}</button></div>
+      {rows.length ? <div className="qa-rows">{rows.map((r, i) => <div key={i} className={`qa-row ${r.tone}`}><Dot tone={r.tone} /><span className="qk">{r.k}</span><span className="qv num">{r.v}</span></div>)}</div> : null}
+      <details className="fold"><summary>Raw qa.txt</summary><pre className="qa">{text}</pre></details>
     </div>
   );
 }

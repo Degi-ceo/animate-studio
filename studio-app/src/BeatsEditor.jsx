@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Dot } from './ui.jsx';
+import { Dot, Icon } from './ui.jsx';
 
 // The script, beat by beat: a calm list (number, the spoken line, a scene · length hint, a red dot on a gate error)
 // and an inspector for the selected beat (its line, Scene / Cam / Mood / Action, everything else folded under
@@ -61,7 +61,7 @@ function GateLine({ check, all, general, onBeat }) {
   if (check.ok) return <div className="gate"><button style={{ cursor: 'default' }}><Dot tone="ok" />Gate passes<span className="faint">· schema, rules, word window</span></button></div>;
   return (
     <div className="gate">
-      <button onClick={() => setOpen(!open)} aria-expanded={open}><Dot tone="bad" /><b>{all.length} issue{all.length > 1 ? 's' : ''} from the gate</b><span className="faint">· fix before a voice take</span><span className="grow" /><span className="faint">{open ? '▾' : '▸'}</span></button>
+      <button onClick={() => setOpen(!open)} aria-expanded={open}><Dot tone="bad" /><b>{all.length} issue{all.length > 1 ? 's' : ''} from the gate</b><span className="faint">· fix before a voice take</span><span className="grow" /><Icon name={open ? 'ChevronDown' : 'ChevronRight'} className="faint" /></button>
       {open && (
         <ul>
           {general.map((e, k) => <li key={`g${k}`}><span style={{ minWidth: 52, color: 'var(--text)' }}>Script</span>{e.msg}</li>)}
@@ -78,16 +78,22 @@ function Inspector({ i, b, edit, C, issues, sp }) {
   const bad = (f) => issues.some((e) => e.at && e.at.field === f && (e.at.shot || 0) === j);
   const moreBad = issues.some((e) => e.at && (MORE_SHOT.includes(e.at.field) || ['music', 'sfx', 'pause'].includes(e.at.field)));
   const count = MORE_SHOT.filter((k) => (Array.isArray(s[k]) ? s[k].length : s[k])).length + (b.music ? 1 : 0) + ((b.sfx || []).length ? 1 : 0) + (tags.length ? 1 : 0) + (b.pause ? 1 : 0);
-  const [more, setMore] = useState(moreBad);
+  const [more, setMore] = useState(false);
   const setSay = (tg, tx) => edit((d) => { d.beats[i].say = joinTags(tg, tx); }, 'say');
   const set = (k) => (v) => edit((d) => { const sh = d.beats[i].shots ? d.beats[i].shots[j] : d.beats[i].shot; if (v === undefined || (Array.isArray(v) && !v.length)) delete sh[k]; else sh[k] = v; }, k);
   const field = (l, k, list, empty = '–') => <label className={`f ${bad(k) ? 'bad' : ''}`}><span>{l}</span><Sel value={s[k]} list={list} empty={empty} onChange={set(k)} /></label>;
 
   return (
     <aside className="inspector">
-      <div className="ins-head"><h3>Beat {i + 1}</h3><span className="muted small">{sp ? `${sp.at.toFixed(1)}–${sp.end.toFixed(1)} s` : 'not timed yet'}</span></div>
+      <div className="ins-head">
+        <div className="grow">
+          <span className="label">Beat {i + 1}{shots.length > 1 ? ` · Shot ${j + 1}/${shots.length}` : ''}</span>
+          <h3 className="ellipsis">{s.scene || 'No scene'}{s.action ? <span className="muted"> · {s.action}</span> : null}</h3>
+        </div>
+        <span className="ins-time num">{sp ? `${sp.at.toFixed(1)}–${sp.end.toFixed(1)}s` : 'not timed'}</span>
+      </div>
       <textarea rows={4} value={text} onChange={(e) => setSay(tags, e.target.value)} className={issues.some((e) => e.at && e.at.field === 'say') ? 'bad' : ''} aria-label="Spoken line" />
-      {tags.length > 0 && <div className="ftags">{tags.map((t, k) => <button key={k} className="ftag" title="Remove the emotion tag" onClick={() => setSay(tags.filter((_, x) => x !== k), text)}>[{t}] ✕</button>)}</div>}
+      {tags.length > 0 && <div className="ftags">{tags.map((t, k) => <button key={k} className="ftag" title="Remove the emotion tag" onClick={() => setSay(tags.filter((_, x) => x !== k), text)}>[{t}]<Icon name="X" size={12} /></button>)}</div>}
       {issues.length > 0 && <ul className="ins-errs">{issues.map((e, k) => <li key={k}><Dot tone="bad" />{clean(e.msg)}</li>)}</ul>}
 
       <div className="ins-sec">
@@ -105,7 +111,7 @@ function Inspector({ i, b, edit, C, issues, sp }) {
       </div>
 
       <button className="more-toggle" onClick={() => setMore(!more)} aria-expanded={more}>
-        <span>{more ? '▾' : '▸'}</span>More controls{count > 0 && <span className="n">({count})</span>}{moreBad && <Dot tone="bad" />}
+        <Icon name={more ? 'ChevronDown' : 'ChevronRight'} />More controls{count > 0 && <span className={`n num ${moreBad ? 'bad' : ''}`}>{count}</span>}{moreBad && <span className="err">has an issue</span>}
       </button>
       {more && (
         <div className="fgrid">
@@ -117,18 +123,18 @@ function Inspector({ i, b, edit, C, issues, sp }) {
           <label className={`f ${bad('music') ? 'bad' : ''}`}><span>Music</span><Sel value={b.music} list={C.music} empty="(keep)" onChange={(v) => edit((d) => { if (v) d.beats[i].music = v; else delete d.beats[i].music; }, 'music')} /></label>
           <div className={`f wide ${bad('fx') ? 'bad' : ''}`}><span>FX</span>
             <div className="chips">
-              {(s.fx || []).map((x, k) => <button key={k} className="chip" title="Remove" onClick={() => set('fx')((s.fx || []).filter((_, z) => z !== k))}>{x} ✕</button>)}
+              {(s.fx || []).map((x, k) => <button key={k} className="chip" title="Remove" onClick={() => set('fx')((s.fx || []).filter((_, z) => z !== k))}>{x}<Icon name="X" size={12} /></button>)}
               <Sel value="" list={(C.fx || []).filter((x) => !(s.fx || []).includes(x))} empty="+ fx" onChange={(v) => v && set('fx')([...(s.fx || []), v])} />
             </div>
           </div>
           <div className="f wide"><span>SFX</span>
             <div className="chips">
-              {(b.sfx || []).map((x, k) => <button key={k} className="chip" title="Remove" onClick={() => edit((d) => { d.beats[i].sfx.splice(k, 1); if (!d.beats[i].sfx.length) delete d.beats[i].sfx; }, 'sfx')}>{x} ✕</button>)}
+              {(b.sfx || []).map((x, k) => <button key={k} className="chip" title="Remove" onClick={() => edit((d) => { d.beats[i].sfx.splice(k, 1); if (!d.beats[i].sfx.length) delete d.beats[i].sfx; }, 'sfx')}>{x}<Icon name="X" size={12} /></button>)}
               <Sel value="" list={C.sfx} empty="+ sfx" onChange={(v) => v && edit((d) => { d.beats[i].sfx = [...(d.beats[i].sfx || []), v]; }, 'sfx')} />
             </div>
           </div>
           <label className="f"><span>Emotion tag</span><Sel value="" list={TAGS.filter((t) => !tags.includes(t))} empty="+ add" onChange={(v) => v && setSay([...tags, v], text)} /></label>
-          <div className="f"><span>Pause</span><label className="check" style={{ height: 32 }}><input type="checkbox" checked={!!b.pause} onChange={(e) => edit((d) => { if (e.target.checked) d.beats[i].pause = true; else delete d.beats[i].pause; }, 'pause')} />after this beat</label></div>
+          <div className="f"><span>Pause</span><label className="check" style={{ height: 38 }}><input type="checkbox" checked={!!b.pause} onChange={(e) => edit((d) => { if (e.target.checked) d.beats[i].pause = true; else delete d.beats[i].pause; }, 'pause')} />after this beat</label></div>
         </div>
       )}
     </aside>
