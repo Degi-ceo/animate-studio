@@ -132,6 +132,29 @@ function phase(s) {
   return 'working';
 }
 
+// where each film went out: episodes/publish-state.json { slug: { tiktok: ms|null, shorts: ms|null } } (kept in git)
+const PUBLISH = path.join(EPISODES, 'publish-state.json');
+const PLATFORMS = ['tiktok', 'shorts'];
+function publishOf(slug) { const all = readJSON(PUBLISH, {}) || {}; const p = all[slug] || {}; return { tiktok: p.tiktok || null, shorts: p.shorts || null }; }
+function setPublished(slug, platform, on) {
+  dirOf(slug);
+  if (!PLATFORMS.includes(platform)) throw Object.assign(new Error(`platform: ${PLATFORMS.join(' or ')}`), { status: 400 });
+  if (!fs.existsSync(dirOf(slug))) throw Object.assign(new Error('no such episode'), { status: 404 });
+  const all = readJSON(PUBLISH, {}) || {};
+  all[slug] = Object.assign({ tiktok: null, shorts: null }, all[slug] || {}, { [platform]: on ? Date.now() : null });
+  fs.writeFileSync(PUBLISH, JSON.stringify(all, null, 2) + '\n');
+  return all[slug];
+}
+// post.txt's paste block (caption + hashtags), for the one-click copy
+function caption(dir) {
+  const f = path.join(dir, 'post.txt');
+  if (!fs.existsSync(f)) return null;
+  const t = fs.readFileSync(f, 'utf8'), i = t.indexOf('--- copy & paste ---');
+  if (i >= 0) return t.slice(i + 20).trim();
+  const c = /^CAPTION: (.*)$/m.exec(t), h = /^HASHTAGS: (.*)$/m.exec(t);
+  return [c && c[1], h && h[1]].filter(Boolean).join('\n\n') || null;
+}
+
 function summary(slug) {
   const dir = dirOf(slug);
   if (!fs.existsSync(dir)) return null;
@@ -150,9 +173,12 @@ function summary(slug) {
     thumb: fs.existsSync(path.join(dir, 'shotsheet.jpg')) || video.status !== 'todo' ? `/api/episodes/${slug}/thumb.jpg?v=${Math.round(Math.max(mtime(path.join(dir, 'shotsheet.jpg')), video.at || 0))}` : null,
     voiced: fs.existsSync(path.join(dir, 'voice', 'vo.raw.mp3')) || fs.existsSync(path.join(dir, 'voice', 'vo.mp3')),
     ...facts(dir),
+    publish: publishOf(slug), caption: caption(dir),
+    shots: ((readJSON(path.join(dir, 'timeline.json'), {}) || {}).SHOTS || []).length,
     updated: Math.max(...st.map((x) => x.at || 0), mtime(path.join(dir, 'idea.json'))),
   };
   out.status = phase(out);
+  out.posted = !!(out.publish.tiktok || out.publish.shorts);
   return out;
 }
 
@@ -175,4 +201,4 @@ function detail(slug) {
   });
 }
 
-module.exports = { thumb, ROOT, EPISODES, STAGES, GATES, OUTPUT, dirOf, settings, saveSettings, stages, problems, summary, list, detail, readJSON };
+module.exports = { setPublished, publishOf, PLATFORMS, caption, thumb, ROOT, EPISODES, STAGES, GATES, OUTPUT, dirOf, settings, saveSettings, stages, problems, summary, list, detail, readJSON };

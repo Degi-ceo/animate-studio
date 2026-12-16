@@ -3,6 +3,7 @@
 // Covers: ideate (topic dedup, unique slugs, candidates file), auto-repair in write and plan (error → fix →
 // PASS, the fix request carries only the violations + current JSON), the hard gate before the voice,
 // episodes/missing-assets.json, post.txt, and --dry-run.
+process.env.ANIMATE_CONFIG = require('path').join(require('os').tmpdir(), `animate-test-config-${process.pid}.json`); // a local Settings choice never changes what the tests check
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');

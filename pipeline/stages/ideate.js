@@ -57,7 +57,9 @@ function systemPrompt() {
 }
 
 // -> { slug, idea, candidates }
-async function run({ root, topic = '', reserved = [], log = console.log, warn = console.warn }) {
+// into: an existing draft's slug → 5 MORE candidates are added to its ideas-candidates.json (idea.json stays)
+async function run({ root, topic = '', reserved = [], into = null, log = console.log, warn = console.warn }) {
+  if (into) return more({ root, slug: into, log, warn });
   const past = history(root);
   const request = `ALREADY MADE (never repeat any of these):\n${historyText(past)}\n\n${topic ? `TOPIC (required): ${topic}\n\n` : ''}Give the 5 candidates now.`;
   let judged = [];
@@ -85,6 +87,48 @@ async function run({ root, topic = '', reserved = [], log = console.log, warn = 
   return { slug, idea, candidates };
 }
 
+// 5 more candidates for a draft (before its voice): same judge, the old ones stay, the chosen one stays chosen
+async function more({ root, slug, log = console.log, warn = console.warn }) {
+  const dir = path.join(root, 'episodes', slug), file = path.join(dir, 'ideas-candidates.json');
+  if (!fs.existsSync(file)) throw Object.assign(new Error('no ideas-candidates.json for this episode'), { status: 404 });
+  if (fs.existsSync(path.join(dir, 'voice'))) throw Object.assign(new Error('this episode already has a voice: start a new one instead'), { status: 409 });
+  const db = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const past = history(root);
+  const have = db.candidates.map((c) => `- ${c.title}: ${c.premise}`).join('\n');
+  const request = `ALREADY MADE (never repeat any of these):\n${historyText(past)}\n\nALREADY PROPOSED FOR THIS SLOT (give different ones):\n${have}\n\n${db.topic ? `TOPIC (required): ${db.topic}\n\n` : ''}Give 5 NEW candidates now.`;
+  let judged = [];
+  await repairLoop({
+    system: systemPrompt(), request, maxRetries: 1, label: 'Claude is inventing 5 more candidates', log, warn, effort: 'high', maxTokens: 16000,
+    check: (json) => {
+      const list = json && json.candidates;
+      if (!Array.isArray(list) || !list.length) return ['reply with { "candidates": [ ...5 ideas... ] }'];
+      judged = judge(list, past).map((x) => (db.candidates.some((c) => jaccard(c.title, x.title) > 0.6) ? Object.assign(x, { valid: false, rejected_reason: 'already proposed' }) : x));
+      return judged.some((x) => x.valid) ? [] : ['every candidate was rejected: give 5 NEW candidates'];
+    },
+  });
+  const add = judged.map((x) => ({ title: x.title, premise: x.premise, hook: x.hook, twist: x.twist, loop: x.loop, hud_idea: x.hud_idea || '', sets_used: x.sets_used || [], language: x.language || 'en', scores: x.scores, total: x.total, why: x.why || '', valid: x.valid, chosen: false, rejected_reason: x.valid ? 'not picked yet' : x.rejected_reason, round: (db.rounds || 1) + 1 }));
+  db.candidates.push(...add); db.rounds = (db.rounds || 1) + 1;
+  fs.writeFileSync(file, JSON.stringify(db, null, 2));
+  log(`${slug}: +${add.length} candidates (${add.filter((c) => c.valid).length} usable), ${db.candidates.length} in all`);
+  return { slug, candidates: db.candidates };
+}
+
+// hook / twist of one candidate edited by hand before the script is written (the chosen one: idea.json too)
+function edit(root, slug, i, patch) {
+  const dir = path.join(root, 'episodes', slug), file = path.join(dir, 'ideas-candidates.json');
+  if (!fs.existsSync(file)) throw Object.assign(new Error('no ideas-candidates.json for this episode'), { status: 404 });
+  if (fs.existsSync(path.join(dir, 'voice'))) throw Object.assign(new Error('this episode already has a voice: the idea is fixed'), { status: 409 });
+  const db = JSON.parse(fs.readFileSync(file, 'utf8')), c = db.candidates[+i];
+  if (!c) throw Object.assign(new Error('no such candidate'), { status: 404 });
+  const clean = {};
+  for (const k of ['hook', 'twist']) if (patch && typeof patch[k] === 'string') { const v = patch[k].replace(/\s+/g, ' ').trim().slice(0, 300); if (!v) throw Object.assign(new Error(`${k} cannot be empty`), { status: 400 }); clean[k] = v; }
+  if (!Object.keys(clean).length) throw Object.assign(new Error('nothing to change: send hook and/or twist'), { status: 400 });
+  Object.assign(c, clean, { edited: true });
+  fs.writeFileSync(file, JSON.stringify(db, null, 2));
+  if (c.chosen) { const f = path.join(dir, 'idea.json'), idea = JSON.parse(fs.readFileSync(f, 'utf8')); Object.assign(idea, clean); fs.writeFileSync(f, JSON.stringify(idea, null, 2)); }
+  return c;
+}
+
 // swap idea.json for another candidate (only before any voice exists: nothing paid is thrown away)
 function select(root, slug, i) {
   const dir = path.join(root, 'episodes', slug);
@@ -95,11 +139,11 @@ function select(root, slug, i) {
   const c = db.candidates[+i];
   if (!c) throw Object.assign(new Error('no such candidate'), { status: 404 });
   db.candidates.forEach((x, k) => { x.chosen = k === +i; });
-  const idea = { slug, title: c.title, premise: c.premise, hook: c.hook, twist: c.twist, loop: c.loop, hud_idea: c.hud_idea, sets_used: c.sets_used, language: c.language || 'en', format: '9:16', scores: Object.assign({}, c.scores, { total: c.total }), picked: true };
+  const idea = { slug, title: c.title, premise: c.premise, hook: c.hook, twist: c.twist, loop: c.loop, hud_idea: c.hud_idea, sets_used: c.sets_used, language: c.language || 'en', format: '9:16', scores: Object.assign({}, c.scores, { total: c.total }), picked: true, edited: c.edited || undefined };
   fs.writeFileSync(path.join(dir, 'idea.json'), JSON.stringify(idea, null, 2));
   fs.writeFileSync(file, JSON.stringify(db, null, 2));
   for (const f of ['episode.json', 'blocked.json', 'post.txt', 'plan.json', 'plan.md', 'episode.before-plan.json']) fs.rmSync(path.join(dir, f), { force: true });
   return idea;
 }
 
-module.exports = { run, select, history, judge, jaccard, uniqueSlug, duplicateOf, CRITERIA };
+module.exports = { run, more, edit, select, history, judge, jaccard, uniqueSlug, duplicateOf, CRITERIA };

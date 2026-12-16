@@ -1,4 +1,5 @@
 // Unit tests for the pipeline's pure parts: voice tightening and the story rules.  node pipeline/test.js
+process.env.ANIMATE_CONFIG = require('path').join(require('os').tmpdir(), `animate-test-config-${process.pid}.json`); // a local Settings choice never changes what the tests check
 const assert = require('assert');
 const T = require('./lib/tighten');
 const R = require('./lib/rules');

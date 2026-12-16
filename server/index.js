@@ -10,6 +10,9 @@ const path = require('path');
 const S = require('./state');
 const COSTS = require('../pipeline/lib/costs');
 const J = require('./jobs');
+const SV = require('./services');
+const CFG = require('../pipeline/lib/config');
+const AU = require('./audio');
 
 // keys live in .env next to package.json (gitignored), never in the repo or the browser
 (function loadEnv() {
@@ -50,6 +53,13 @@ function serveFile(req, res, base, rel) {
   if (req.method === 'HEAD') return res.end();
   fs.createReadStream(f).pipe(res);
 }
+
+// raw bytes (audio uploads), capped
+const raw = (req, max) => new Promise((resolve, reject) => {
+  const parts = []; let n = 0;
+  req.on('data', (d) => { n += d.length; if (n > max) { reject(Object.assign(new Error('file too large (25 MB max)'), { status: 413 })); req.destroy(); } else parts.push(d); });
+  req.on('end', () => resolve(Buffer.concat(parts))); req.on('error', reject);
+});
 
 const routes = [];
 const route = (method, re, fn) => routes.push({ method, re, fn });
@@ -94,6 +104,40 @@ route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/episode$/, async (req, m) => {
   fs.writeFileSync(path.join(S.dirOf(m[1]), 'episode.json'), JSON.stringify(ep, null, 2));
   return S.detail(m[1]);
 });
+// live validation of an unsaved script (Beats Editor): every gate check, mapped to its beat, nothing written
+const WPS = 2.86; // spoken words per second after tightening (pipeline/lib/gate.js)
+function check(ep) {
+  require('../pipeline/catalog').reload();
+  const G = require('../pipeline/lib/gate'), list = G.script(JSON.parse(JSON.stringify(ep)));
+  const errors = list.map((msg) => { const m = /beats\[(\d+)\]/.exec(msg) || /\bbeat (\d+)\b/i.exec(msg); return { beat: m ? +m[1] : null, msg }; });
+  let words = 0; try { words = G.wordCount(ep); } catch (e) { words = 0; }
+  const range = G.range();
+  return { ok: !errors.length, errors, words, range, estSeconds: +(words / WPS).toFixed(1), inWindow: words >= range.min && words <= range.max };
+}
+route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/validate$/, async (req, m) => { S.dirOf(m[1]); const b = await body(req); if (!b || !Array.isArray(b.beats)) throw Object.assign(new Error('send the episode (with beats)'), { status: 400 }); return check(b); });
+// live preview of an unsaved script: re-score it against the recorded words into build/live/ (free, nothing saved)
+route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/live$/, async (req, m) => {
+  const dir = S.dirOf(m[1]), ep = await body(req);
+  const wf = path.join(dir, 'voice', 'words.json');
+  if (!fs.existsSync(wf)) throw Object.assign(new Error('no voice yet: the live preview needs the recorded words'), { status: 409 });
+  require('../pipeline/catalog').reload();
+  const E = require('../pipeline/lib/episode');
+  let errs; try { errs = ep && Array.isArray(ep.beats) ? E.validate(ep) : ['send the episode (with beats)']; } catch (e) { errs = [e.message]; }
+  if (errs.length) throw Object.assign(new Error(errs.slice(0, 4).join('\n')), { status: 422 });
+  const SC = require('../pipeline/stages/score');
+  const words = JSON.parse(fs.readFileSync(wf, 'utf8')).filter((w) => !w.type || w.type === 'word');
+  const tl = SC.build(E.normalize(JSON.parse(JSON.stringify(ep))), words);
+  const live = path.join(dir, 'build', 'live');
+  const ctx = { root: S.ROOT, studio: path.join(S.ROOT, 'studio'), dir: live, slug: m[1], opts: {}, file: (...p) => path.join(live, ...p), log: () => {}, warn: () => {} };
+  if (!fs.existsSync(path.join(live, 'build', 'engine'))) require('../pipeline/stages/render').stageStudio(ctx);
+  fs.writeFileSync(path.join(live, 'build', 'score.js'), SC.scoreJs(tl));
+  return { page: `/ep/${m[1]}/build/live/build/index.html?v=${Date.now()}`, beats: beatTimes(tl), DURATION: tl.DURATION, MUSIC: tl.MUSIC || [], SFX: tl.SFX || [], SHOTS: (tl.SHOTS || []).map((s) => ({ beat: s.beat, at: s.at, end: s.end, scene: s.scene, mood: s.mood, action: s.action, cam: s.cam })) };
+});
+function beatTimes(tl) {
+  const out = [];
+  for (const s of tl.SHOTS || []) { const b = out[s.beat] || (out[s.beat] = { beat: s.beat, at: s.at, end: s.end }); b.at = Math.min(b.at, s.at); b.end = Math.max(b.end, s.end); }
+  return out.filter(Boolean);
+}
 route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/run$/, async (req, m) => {
   const b = await body(req), set = S.settings(m[1]);
   return J.enqueue({ slug: m[1], from: b.from || 'write', to: b.to || 'qa', opts: { notes: b.notes ? String(b.notes).slice(0, 2000) : '', redo: !!b.redo, draft: 'draft' in b ? !!b.draft : set.draft } });
@@ -121,7 +165,7 @@ route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/produce$/, async (req, m) => {
   const range = RUN_STAGES.slice(RUN_STAGES.indexOf(from), RUN_STAGES.indexOf(to) + 1);
   const paid = range.filter((st) => COSTS.describe(st).paid);
   if (RUN_STAGES.indexOf(from) >= 0 && paid.length && b.paid !== true) throw Object.assign(new Error(`${paid.join(' + ')} can call paid APIs: confirm first (paid: true)`), { status: 402, paid });
-  return J.enqueue({ kind: 'produce', slug: m[1], from, to, opts: { draft: !!b.draft } });
+  return J.enqueue({ kind: 'produce', slug: m[1], from, to, opts: { draft: !!b.draft, redo: !!b.redo && b.paid === true } });
 });
 route('GET', /^\/api\/ideas$/, () => S.readJSON(path.join(S.ROOT, 'ideas.json'), []));
 route('POST', /^\/api\/ideas$/, async (req) => { const b = await body(req); return J.enqueue({ kind: 'ideas', opts: { n: Math.min(20, +b.n || 10), theme: b.theme ? String(b.theme).slice(0, 300) : '' } }); });
@@ -136,6 +180,10 @@ route('POST', /^\/api\/autopilot$/, async (req) => {
 });
 route('GET', /^\/api\/autopilot\/plan$/, (req) => { const q = new URL(req.url, 'http://x').searchParams; return COSTS.plan(q.get('mode') === 'auto' ? 'auto' : 'draft', Math.max(1, Math.min(10, +q.get('count') || 1))); });
 route('GET', /^\/api\/stages$/, () => ({ pipeline: COSTS.stages(), autopilot: { draft: COSTS.plan('draft').steps, auto: COSTS.plan('auto').steps } }));
+// Audio Manager (assets/audio): list, upload (raw body + x-filename, normalized by ffmpeg), revert to synth
+route('GET', /^\/api\/audio$/, () => AU.list());
+route('PUT', /^\/api\/audio\/(music|sfx)\/([a-z0-9_-]+)$/, async (req, m) => AU.upload(m[1], m[2], await raw(req, AU.MAX_BYTES), decodeURIComponent(String(req.headers['x-filename'] || ''))));
+route('DELETE', /^\/api\/audio\/(music|sfx)\/([a-z0-9_-]+)$/, (req, m) => AU.revert(m[1], m[2]));
 route('GET', /^\/api\/missing-assets$/, () => require('../pipeline/lib/missing').read(S.ROOT));
 route('GET', /^\/api\/episodes\/([a-z0-9-]+)\/candidates$/, (req, m) => S.readJSON(path.join(S.dirOf(m[1]), 'ideas-candidates.json')) || Promise.reject(Object.assign(new Error('no candidates for this episode'), { status: 404 })));
 route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/candidates\/(\d+)\/select$/, async (req, m) => {
@@ -144,6 +192,46 @@ route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/candidates\/(\d+)\/select$/, asyn
   const idea = require('../pipeline/stages/ideate').select(S.ROOT, m[1], +m[2]);
   return { idea, episode: S.detail(m[1]) };
 });
+// hand edits to a candidate's hook / twist before the script is written (the chosen one updates idea.json)
+route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/candidates\/(\d+)$/, async (req, m) => {
+  const b = await body(req); S.dirOf(m[1]);
+  if (J.list().some((x) => x.slug === m[1] && (x.status === 'queued' || x.status === 'running'))) throw Object.assign(new Error('this episode has a job in the queue'), { status: 409 });
+  return { candidate: require('../pipeline/stages/ideate').edit(S.ROOT, m[1], +m[2], b), episode: S.detail(m[1]) };
+});
+// 5 more candidates: calls Claude, so { confirm: true } is required (402 otherwise)
+route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/candidates\/more$/, async (req, m) => {
+  const b = await body(req), dir = S.dirOf(m[1]);
+  if (!fs.existsSync(path.join(dir, 'ideas-candidates.json'))) throw Object.assign(new Error('no candidates for this episode'), { status: 404 });
+  if (fs.existsSync(path.join(dir, 'voice'))) throw Object.assign(new Error('this episode already has a voice'), { status: 409 });
+  if (b.confirm !== true) throw Object.assign(new Error('5 more candidates call Claude (PAID): confirm first (confirm: true)'), { status: 402, plan: { claude: { calls: { min: 1, max: 2 } }, elevenlabs: null } });
+  return J.enqueue({ kind: 'more', slug: m[1], opts: {} });
+});
+// publishing tracker: TikTok ✓ / Shorts ✓ per episode, kept in episodes/publish-state.json
+route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/publish$/, async (req, m) => {
+  const b = await body(req);
+  const out = S.setPublished(m[1], String(b.platform || ''), !!b.on);
+  J.emit('episode', { slug: m[1] });
+  return { slug: m[1], publish: out };
+});
+// studio health: keys (yes/no only), the ElevenLabs character quota (cached 5 min, safe fallback), missing assets,
+// drafts waiting for a candidate pick
+route('GET', /^\/api\/health$/, async (req) => {
+  const fresh = new URL(req.url, 'http://x').searchParams.get('fresh') === '1';
+  const miss = require('../pipeline/lib/missing').read(S.ROOT) || {};
+  const assets = Object.entries(miss.assets || {}).map(([name, a]) => ({ name, count: a.count || 0, episodes: a.episodes || [] })).sort((a, b) => b.count - a.count);
+  const eps = S.list();
+  return {
+    keys: SV.keys(), quota: await SV.quota({ fresh }), config: CFG.read(), target: CFG.target(),
+    missing: { count: assets.length, uses: assets.reduce((n, a) => n + a.count, 0), top: assets.slice(0, 3) },
+    pending: eps.filter((e) => e.candidates && !e.voiced).map((e) => ({ slug: e.slug, title: e.title, blocked: !!e.blocked })),
+    episodes: { total: eps.length, ready: eps.filter((e) => e.status === 'ready').length, posted: eps.filter((e) => e.posted).length },
+  };
+});
+// local Settings (studio.config.json: default voice, tempo, length target). Never holds or shows a key.
+route('GET', /^\/api\/settings$/, () => ({ config: CFG.read(), targets: Object.values(CFG.TARGETS), keys: SV.keys() }));
+route('PUT', /^\/api\/settings$/, async (req) => { const b = await body(req); return { config: CFG.save(b), targets: Object.values(CFG.TARGETS) }; });
+route('GET', /^\/api\/settings\/voices$/, () => SV.voices());
+route('POST', /^\/api\/settings\/test$/, async (req) => { const b = await body(req); return SV.test(String(b.service || '')); });
 route('GET', /^\/api\/jobs$/, () => J.list());
 route('POST', /^\/api\/jobs\/(\d+)\/cancel$/, (req, m) => J.cancel(m[1]) || Promise.reject(Object.assign(new Error('no such job'), { status: 404 })));
 // the plugin library: manifests for the Library screen, and a preview page that draws any one plugin
@@ -163,7 +251,7 @@ route('POST', /^\/api\/library\/preview$/, () => { stagePreview(); return { ok: 
 route('GET', /^\/api\/config$/, () => ({
   stages: S.STAGES, gates: S.GATES, costs: COSTS.stages(),
   keys: { anthropic: !!process.env.ANTHROPIC_API_KEY, elevenlabs: !!process.env.ELEVENLABS_API_KEY },
-  catalog: (() => { const C = require('../pipeline/catalog'); C.reload(); const k = (x) => (Array.isArray(x) ? x : Object.keys(x || {})); return { scenes: k(C.SCENES), moods: k(C.MOODS), actions: k(C.ACTIONS), motions: k(C.MOTIONS), cams: k(C.CAMS), camMoves: k(C.CAM_MOVES), fx: k(C.FX), transitions: k(C.TRANSITIONS), times: k(C.TIMES), music: k(C.MUSIC) }; })(),
+  catalog: (() => { const C = require('../pipeline/catalog'); C.reload(); const k = (x) => (Array.isArray(x) ? x : Object.keys(x || {})); return { scenes: k(C.SCENES), moods: k(C.MOODS), actions: k(C.ACTIONS), motions: k(C.MOTIONS), cams: k(C.CAMS), camMoves: k(C.CAM_MOVES), fx: k(C.FX), transitions: k(C.TRANSITIONS), times: k(C.TIMES), music: k(C.MUSIC), props: k(C.PROPS), objects: k(C.OBJECTS), sfx: k(C.SFX) }; })(),
 }));
 
 function events(req, res) {
@@ -180,6 +268,7 @@ const server = http.createServer(async (req, res) => {
     if (url === '/api/events') return events(req, res);
     if (url.startsWith('/lib-preview/')) return serveFile(req, res, PREVIEW, url.slice('/lib-preview/'.length));
     { const m = /^\/api\/episodes\/([a-z0-9-]+)\/thumb\.jpg$/.exec(url); if (m) { const f = S.thumb(m[1]); if (!f) return send(res, 404, { error: 'no shot sheet or film yet' }); return serveFile(req, res, path.dirname(f), 'thumb.jpg'); } }
+    { const m = /^\/api\/audio\/(music|sfx)\/([a-z0-9_-]+)\/file$/.exec(url); if (m) { const f = AU.fileFor(m[1], m[2]); if (!f) return send(res, 404, { error: 'synthesized: no file' }); return serveFile(req, res, path.dirname(f), path.basename(f)); } }
     if (url.startsWith('/ep/')) { const [, , slug, ...rest] = url.split('/'); return serveFile(req, res, S.dirOf(slug), rest.join('/')); }
     if (url.startsWith('/api/')) {
       for (const r of routes) { const m = r.method === req.method && r.re.exec(url); if (m) return send(res, 200, await r.fn(req, m)); }

@@ -44,3 +44,6 @@ export const STEP_LABEL = { ideate: 'Idea', write: 'Script', check: 'Gate', voic
 export const PAID_STEPS = new Set(['ideate', 'write', 'voice', 'plan']);
 export const mmss = (s) => (s == null ? '–' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`);
 export const ACTIVE = (j) => j && (j.status === 'running' || j.status === 'queued');
+
+// the Settings drawer is mounted once (main.jsx); anything can open it (the API pills, the health card)
+export const openSettings = () => window.dispatchEvent(new Event('open-settings'));

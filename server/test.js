@@ -1,7 +1,9 @@
 // Smoke test of the studio server: API shape, stage states, file serving with ranges, path safety,
 // validation of hand edits, and a real (fast) job through the queue: the qa stage of an example episode.
 //   node server/test.js
+process.env.ANIMATE_CONFIG = require('path').join(require('os').tmpdir(), `animate-test-config-${process.pid}.json`); // a local Settings choice never changes what the tests check
 const assert = require('assert');
+delete process.env.ANTHROPIC_API_KEY; delete process.env.ELEVENLABS_API_KEY; // no key → no request can leave this test
 const fs = require('fs');
 const path = require('path');
 const { server } = require('./index');
@@ -123,6 +125,132 @@ const S = require('./state');
   ok('length under 61 s is a WARN only (never a stop); other ⚠ still stop');
   fs.writeFileSync(path.join(S.dirOf(ep.slug), 'qa.txt'), keep);
   fs.writeFileSync(path.join(S.dirOf(ep.slug), 'studio.json'), JSON.stringify(before, null, 2));
+
+  // ── Sprint B: health, quota, settings, publish tracking, candidate edits (all mocked: no network) ──
+  const SV = require('./services');
+  let calls = 0; SV.setFetch(async () => { calls++; throw new Error('network is off in tests'); });
+  const put = (u, b) => json(u, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  const post = (u, b) => json(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}) });
+  let [hs, h] = await json('/api/health');
+  assert.strictEqual(hs, 200); assert.strictEqual(h.quota.available, false); assert(/no ElevenLabs key/.test(h.quota.reason));
+  assert(h.missing.count >= 0 && Array.isArray(h.pending) && h.target.id === '61'); assert.strictEqual(calls, 0, 'no key: no request');
+  const [, vo] = await json('/api/settings/voices'); assert(!vo.available && vo.voices.length === 1);
+  const [, t1] = await post('/api/settings/test', { service: 'claude' }); assert(!t1.ok && /no Anthropic key/.test(t1.detail));
+  // with a (fake) key the quota is read through the swapped fetch, and a failure falls back safely
+  process.env.ELEVENLABS_API_KEY = 'test-not-a-key';
+  SV.setFetch(async (url, o) => { calls++; assert(/\/v1\/user\/subscription$/.test(url) && o.headers['xi-api-key']); return { ok: true, json: async () => ({ character_count: 2500, character_limit: 10000, next_character_count_reset_unix: 1767225600, tier: 'starter' }) }; });
+  [, h] = await json('/api/health?fresh=1'); assert.deepStrictEqual([h.quota.available, h.quota.left, h.quota.limit], [true, 7500, 10000]);
+  const [, t2] = await post('/api/settings/test', { service: 'elevenlabs' }); assert(t2.ok && /7,500 of 10,000/.test(t2.detail));
+  SV.setFetch(async () => ({ ok: false, status: 401, json: async () => ({ detail: { message: 'invalid api key' } }) }));
+  [, h] = await json('/api/health?fresh=1'); assert(!h.quota.available && /invalid api key/.test(h.quota.reason));
+  delete process.env.ELEVENLABS_API_KEY; SV.setFetch(async () => { throw new Error('network is off in tests'); });
+  ok('health & quota: no key → fallback, mocked subscription → characters left, API error → safe fallback (0 real requests)');
+
+  // settings: saved to the scratch config, bad values dropped, the gate follows the length target
+  const G = require('../pipeline/lib/gate');
+  let [ss, st1] = await put('/api/settings', { voiceId: 'AbCdEf1234567890', voiceName: 'Test', tempo: 1.07, target: '50' });
+  assert.strictEqual(ss, 200); assert.deepStrictEqual([st1.config.voiceId, st1.config.tempo, st1.config.target], ['AbCdEf1234567890', 1.07, '50']);
+  assert.deepStrictEqual(G.WORDS, { min: 140, max: 160 });
+  [, st1] = await put('/api/settings', { tempo: 9, target: '99', voiceId: 'bad id!', apiKey: 'sk-should-never-be-stored' });
+  assert.deepStrictEqual([st1.config.tempo, st1.config.target, st1.config.voiceId], [1.07, '50', 'AbCdEf1234567890']);
+  assert(!/sk-should/.test(fs.readFileSync(process.env.ANIMATE_CONFIG, 'utf8')), 'no key is ever written');
+  await put('/api/settings', { target: '61', tempo: 1, voiceId: null });
+  assert.deepStrictEqual(G.WORDS, { min: 180, max: 205 });
+  ok('settings: voice / tempo / length target saved (studio.config.json), bad values and keys dropped, gate follows the target');
+
+  // publishing tracker: TikTok / Shorts toggles persist in episodes/publish-state.json
+  const PUB = path.join(S.EPISODES, 'publish-state.json'), pubKeep = fs.existsSync(PUB) ? fs.readFileSync(PUB) : null;
+  try {
+    let [ps, pr1] = await put(`/api/episodes/${ep.slug}/publish`, { platform: 'tiktok', on: true });
+    assert.strictEqual(ps, 200); assert(pr1.publish.tiktok > 0 && !pr1.publish.shorts);
+    const [, sum] = await json(`/api/episodes/${ep.slug}`); assert(sum.posted && sum.publish.tiktok);
+    [, pr1] = await put(`/api/episodes/${ep.slug}/publish`, { platform: 'tiktok', on: false }); assert(!pr1.publish.tiktok);
+    [ps] = await put(`/api/episodes/${ep.slug}/publish`, { platform: 'myspace', on: true }); assert.strictEqual(ps, 400);
+  } finally { if (pubKeep) fs.writeFileSync(PUB, pubKeep); else fs.rmSync(PUB, { force: true }); }
+  ok('publish tracking: TikTok ✓ / Shorts ✓ saved per episode, unknown platform → 400');
+
+  // candidates: edit hook + twist (chosen → idea.json), 5 more needs a confirmation (402), voice locks the idea
+  const CD = path.join(S.EPISODES, 'zz-test-cands');
+  fs.mkdirSync(CD, { recursive: true });
+  try {
+    const cands = [0, 1, 2].map((i) => ({ title: `Idea ${i}`, premise: `p${i}`, hook: `h${i}`, twist: `t${i}`, scores: { hook: 8, fit: 8, escalation: 8, loop: 8 }, total: 32, valid: true, chosen: i === 1 }));
+    fs.writeFileSync(path.join(CD, 'ideas-candidates.json'), JSON.stringify({ slug: 'zz-test-cands', candidates: cands }));
+    fs.writeFileSync(path.join(CD, 'idea.json'), JSON.stringify({ slug: 'zz-test-cands', title: 'Idea 1', premise: 'p1', hook: 'h1', twist: 't1' }));
+    let [cs, ce] = await put('/api/episodes/zz-test-cands/candidates/1', { hook: '  New   hook  ', twist: 'New twist' });
+    assert.strictEqual(cs, 200); assert.strictEqual(ce.candidate.hook, 'New hook');
+    const idea = JSON.parse(fs.readFileSync(path.join(CD, 'idea.json'), 'utf8')); assert.deepStrictEqual([idea.hook, idea.twist], ['New hook', 'New twist']);
+    [cs] = await put('/api/episodes/zz-test-cands/candidates/0', { hook: 'other' }); assert.strictEqual(cs, 200);
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(CD, 'idea.json'), 'utf8')).hook, 'New hook', 'an unchosen edit leaves idea.json');
+    [cs] = await put('/api/episodes/zz-test-cands/candidates/0', { hook: '   ' }); assert.strictEqual(cs, 400);
+    [cs] = await put('/api/episodes/zz-test-cands/candidates/9', { hook: 'x' }); assert.strictEqual(cs, 404);
+    const [ms, mb] = await post('/api/episodes/zz-test-cands/candidates/more', {}); assert.strictEqual(ms, 402); assert(/confirm/.test(mb.error));
+    assert(!J.list().some((x) => x.kind === 'more'), 'nothing was queued');
+    fs.mkdirSync(path.join(CD, 'voice'));
+    [cs] = await put('/api/episodes/zz-test-cands/candidates/1', { hook: 'late' }); assert.strictEqual(cs, 409);
+  } finally { fs.rmSync(CD, { recursive: true, force: true }); }
+  ok('candidates: hook/twist edits (chosen → idea.json), empty → 400, “5 more” needs confirm (402), a voice locks the idea');
+
+  {
+  // Episode Studio: live validation of an unsaved script and the live canvas from it (both free, nothing saved)
+  assert(cfg.catalog.props.length && cfg.catalog.sfx.includes('whoosh'), 'props + sfx in the catalogue for the dropdowns');
+  const vs = S.list().find((e) => fs.existsSync(path.join(S.dirOf(e.slug), 'voice', 'words.json')) && fs.existsSync(path.join(S.dirOf(e.slug), 'episode.json')));
+  assert(vs, 'a voiced episode exists');
+  const EPF = path.join(S.dirOf(vs.slug), 'episode.json'), orig = fs.readFileSync(EPF, 'utf8');
+  const draftEp = JSON.parse(orig);
+  let [vst, v] = await post(`/api/episodes/${vs.slug}/validate`, draftEp);
+  assert.strictEqual(vst, 200); assert(v.words > 0 && v.range.min && v.estSeconds > 0 && typeof v.inWindow === 'boolean');
+  const broken = JSON.parse(orig), sh0 = broken.beats[1].shot || broken.beats[1].shots[0]; sh0.mood = 'zzz-mood';
+  [vst, v] = await post(`/api/episodes/${vs.slug}/validate`, broken);
+  const hit = v.errors.find((e) => /zzz-mood/.test(e.msg));
+  assert(!v.ok && hit && hit.beat === 1, 'the error is mapped to its beat');
+  [vst] = await post(`/api/episodes/${vs.slug}/validate`, { title: 'x' }); assert.strictEqual(vst, 400);
+  const [ls, lv] = await post(`/api/episodes/${vs.slug}/live`, draftEp);
+  assert.strictEqual(ls, 200); assert(lv.page.includes('/build/live/build/index.html') && lv.beats.length && lv.DURATION > 0 && Array.isArray(lv.MUSIC));
+  assert.strictEqual((await get(lv.page)).status, 200); assert.strictEqual((await get(lv.page.replace(/index\.html.*$/, 'score.js'))).status, 200);
+  const [ls2] = await post(`/api/episodes/${vs.slug}/live`, { beats: 'nope' }); assert.strictEqual(ls2, 422);
+  assert.strictEqual(fs.readFileSync(EPF, 'utf8'), orig, 'validate and live never write episode.json');
+  fs.rmSync(path.join(S.dirOf(vs.slug), 'build', 'live'), { recursive: true, force: true });
+  const [pp] = await post(`/api/episodes/${vs.slug}/produce`, { from: 'voice', to: 'voice', redo: true }); assert.strictEqual(pp, 402, 'a fresh take needs paid: true');
+  ok(`episode studio: validate (${v.errors.length} beat-mapped issues on a broken draft, 400 without beats), live canvas page (422 on a bad draft), nothing saved`);
+  }
+  // Audio Manager on a temp copy of assets/audio: upload → normalized (44.1 kHz, silence trimmed, -1 dBFS peak) +
+  // SOURCES.md row, list sources, serve the file, revert to synth; bad names / types / bytes refused
+  {
+    const { execFileSync } = require('child_process'), os = require('os');
+    const T = fs.mkdtempSync(path.join(os.tmpdir(), 'audio-test-')), AD = path.join(T, 'audio');
+    fs.mkdirSync(path.join(AD, 'sfx'), { recursive: true }); fs.mkdirSync(path.join(AD, 'music'));
+    fs.copyFileSync(path.join(S.ROOT, 'assets/audio/SOURCES.md'), path.join(AD, 'SOURCES.md'));
+    fs.copyFileSync(path.join(S.ROOT, 'assets/audio/sfx/pop.wav'), path.join(AD, 'sfx/pop.wav'));
+    const keepDir = process.env.ANIMATE_AUDIO_DIR; process.env.ANIMATE_AUDIO_DIR = AD;
+    const AU = require('./audio');
+    try {
+      const tone = path.join(T, 'tone.wav'); // 0.5 s of silence, then a 1 s sine at -10 dB, 48 kHz
+      execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=mono:d=0.5', '-f', 'lavfi', '-i', 'sine=f=440:d=1:sample_rate=48000', '-filter_complex', '[1]volume=-10dB[s];[0][s]concat=n=2:v=0:a=1', tone]);
+      const up = (kind, name, buf, fn) => json(`/api/audio/${kind}/${name}`, { method: 'PUT', headers: { 'x-filename': encodeURIComponent(fn) }, body: buf });
+      let [as, ab] = await json('/api/audio');
+      assert.strictEqual(as, 200); assert.strictEqual(ab.music.length, 6); assert.strictEqual(ab.sfx.length, 21);
+      assert.strictEqual(ab.sfx.find((x) => x.name === 'pop').source, 'cc0'); assert.strictEqual(ab.sfx.find((x) => x.name === 'boing').source, 'synth');
+      let [us, ub] = await up('sfx', 'boing', fs.readFileSync(tone), 'my boing.wav');
+      assert.strictEqual(us, 200, JSON.stringify(ub));
+      const pr = AU.probe(path.join(AD, 'sfx/boing.wav'));
+      assert.strictEqual(pr.rate, 44100); assert(Math.abs(pr.duration - 1) < 0.05, `leading silence trimmed (${pr.duration} s)`);
+      assert(Math.abs(AU.peak(path.join(AD, 'sfx/boing.wav')) + 1) <= 0.3, 'peak at -1 dBFS');
+      assert(/\| `sfx\/boing\.wav` \| my boing\.wav \|/.test(fs.readFileSync(path.join(AD, 'SOURCES.md'), 'utf8')), 'SOURCES.md row');
+      [us] = await up('music', 'tense', fs.readFileSync(tone), 't.wav'); assert.strictEqual(us, 200);
+      assert(fs.existsSync(path.join(AD, 'music/tense.mp3')) && AU.probe(path.join(AD, 'music/tense.mp3')).codec === 'mp3', 'music → mp3');
+      [, ab] = await json('/api/audio'); assert.strictEqual(ab.sfx.find((x) => x.name === 'boing').source, 'custom');
+      assert.strictEqual((await get('/api/audio/sfx/boing/file')).status, 200); assert.strictEqual((await get('/api/audio/sfx/zap/file')).status, 404);
+      [us] = await up('sfx', 'nope', fs.readFileSync(tone), 'a.wav'); assert.strictEqual(us, 400);
+      [us] = await up('sfx', 'zap', fs.readFileSync(tone), 'a.ogg'); assert.strictEqual(us, 415);
+      [us] = await up('sfx', 'zap', Buffer.from('not audio at all'), 'a.wav'); assert.strictEqual(us, 422);
+      assert(!fs.existsSync(path.join(AD, 'sfx/zap.wav')), 'a refused upload leaves nothing');
+      let [rs] = await json('/api/audio/sfx/boing', { method: 'DELETE' }); assert.strictEqual(rs, 200);
+      assert(!fs.existsSync(path.join(AD, 'sfx/boing.wav')) && !/sfx\/boing/.test(fs.readFileSync(path.join(AD, 'SOURCES.md'), 'utf8')), 'file and row gone');
+      [rs] = await json('/api/audio/sfx/boing', { method: 'DELETE' }); assert.strictEqual(rs, 404);
+    } finally { if (keepDir) process.env.ANIMATE_AUDIO_DIR = keepDir; else delete process.env.ANIMATE_AUDIO_DIR; fs.rmSync(T, { recursive: true, force: true }); }
+    ok('audio manager: upload normalized (44.1 kHz, silence trimmed, −1 dBFS, music → mp3) + SOURCES.md, revert to synth, 400/415/422 refused');
+  }
+  assert.strictEqual(calls, 2, 'only the two mocked quota reads');
 
   server.close(); console.log('all good'); process.exit(0);
 })().catch((e) => { console.error('✗', e.message); process.exit(1); });

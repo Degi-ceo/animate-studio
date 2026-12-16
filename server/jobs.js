@@ -20,6 +20,7 @@ const pub = (j) => ({ id: j.id, kind: j.kind, slug: j.slug, slugs: j.slugs || []
 function stepsOf(j) {
   if (j.kind === 'autopilot') return COSTS.MODES[j.opts.mode === 'auto' ? 'auto' : 'draft'].slice();
   if (j.kind === 'produce') return RUN_STAGES.slice(RUN_STAGES.indexOf(j.from), RUN_STAGES.indexOf(j.to) + 1);
+  if (j.kind === 'more') return ['ideate'];
   if (j.kind === 'pipeline') return S.STAGES.slice(S.STAGES.indexOf(j.from), S.STAGES.indexOf(j.to) + 1);
   return [];
 }
@@ -124,10 +125,20 @@ async function runAutopilot(j) {
 // gets its plan, the shot sheet and post.txt come at the end
 async function runProduce(j) {
   S.saveSettings(j.slug, { paused: null });
-  const code = await exec(j, ['run', j.slug, '--from', j.from, '--to', j.to, ...(j.opts.draft ? ['--draft'] : [])]);
+  const redo = j.opts.redo ? ({ write: ['--rewrite'], voice: ['--revoice'], plan: ['--replan'] })[j.from] || [] : []; // a paid fresh take, confirmed in the UI
+  const code = await exec(j, ['run', j.slug, '--from', j.from, '--to', j.to, ...(j.opts.draft ? ['--draft'] : []), ...redo]);
   if (j.stage && !j.doneSteps.includes(j.stage) && code === 0) j.doneSteps.push(j.stage);
   emit('episode', { slug: j.slug });
   if (code !== 0) throw new Error(j.log.slice(-8).find((l) => l.startsWith('✗')) || `stopped at ${j.stage || j.from} (exit ${code})`);
+  return 'done';
+}
+
+// 5 more candidate ideas for a draft (Claude: the route asks for a confirmation first)
+async function runMore(j) {
+  const code = await exec(j, ['more', j.slug]);
+  if (code === 0 && !j.doneSteps.includes('ideate')) j.doneSteps.push('ideate');
+  emit('episode', { slug: j.slug });
+  if (code !== 0) throw new Error(j.log.slice(-6).find((l) => l.startsWith('✗')) || 'more candidates failed');
   return 'done';
 }
 
@@ -136,8 +147,8 @@ async function pump() {
   const j = jobs.find((x) => x.status === 'queued');
   if (!j) return;
   running = j; j.status = 'running'; emit('job', pub(j));
-  if (j.kind === 'autopilot') j.stage = 'ideate';
-  try { j.status = await (j.kind === 'ideas' ? runIdeas(j) : j.kind === 'autopilot' ? runAutopilot(j) : j.kind === 'produce' ? runProduce(j) : runPipeline(j)); }
+  if (j.kind === 'autopilot' || j.kind === 'more') j.stage = 'ideate';
+  try { j.status = await (j.kind === 'ideas' ? runIdeas(j) : j.kind === 'autopilot' ? runAutopilot(j) : j.kind === 'produce' ? runProduce(j) : j.kind === 'more' ? runMore(j) : runPipeline(j)); }
   catch (e) { j.status = j.cancelled ? 'cancelled' : 'failed'; j.error = e.message; line(j, `✗ ${e.message}`); }
   j.stage = j.status === 'done' ? null : j.stage;
   running = null;
@@ -151,6 +162,7 @@ function enqueue({ kind = 'pipeline', slug = null, from = 'write', to = 'qa', op
     if (!fs.existsSync(S.dirOf(slug))) throw Object.assign(new Error('no such episode'), { status: 404 });
     if (jobs.some((x) => x.slug === slug && (x.status === 'queued' || x.status === 'running'))) throw Object.assign(new Error('this episode already has a job in the queue'), { status: 409 });
   }
+  if (kind === 'more' && jobs.some((x) => x.slug === slug && (x.status === 'queued' || x.status === 'running'))) throw Object.assign(new Error('this episode already has a job in the queue'), { status: 409 });
   if (kind === 'pipeline') {
     if (!S.STAGES.includes(from) || !S.STAGES.includes(to) || S.STAGES.indexOf(from) > S.STAGES.indexOf(to)) throw Object.assign(new Error('bad stage range'), { status: 400 });
     if (!fs.existsSync(S.dirOf(slug))) throw Object.assign(new Error('no such episode'), { status: 404 });
@@ -172,4 +184,4 @@ function cancel(id) {
   return pub(j);
 }
 
-module.exports = { track, stepsOf, enqueue, cancel, list: () => jobs.map(pub), get: (id) => { const j = jobs.find((x) => x.id === +id); return j ? pub(j) : null; }, on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };
+module.exports = { emit, track, stepsOf, enqueue, cancel, list: () => jobs.map(pub), get: (id) => { const j = jobs.find((x) => x.id === +id); return j ? pub(j) : null; }, on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };
