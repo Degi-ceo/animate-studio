@@ -1,10 +1,14 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { Seg, Menu } from './ui.jsx';
+import { issuesByBeat } from './BeatsEditor.jsx';
 
 // The pinned 9:16 phone: Live Canvas (the film drawn in the browser by the same code the renderer uses, from the
-// UNSAVED script when the editor changed it) or the Final MP4. Safe-zone overlays, a CapCut-style mini-timeline.
+// UNSAVED script when the editor changed it) or the Final MP4. Safe-zone overlays and a mini-timeline: smooth
+// proportional beat blocks (details in a hover tooltip), with thin music and sfx lanes underneath.
 // Two iframes swap when a fresh live page is ready, so an edit never blanks the screen.
 export const SAFE = ['off', 'tiktok', 'shorts'];
-const SAFE_LABEL = { off: 'Off', tiktok: 'TikTok', shorts: 'Shorts' };
+const SAFE_LABEL = { off: 'Off', tiktok: 'TT', shorts: 'YT' };
+const SAFE_TITLE = { off: 'No overlay', tiktok: 'TikTok UI', shorts: 'YouTube Shorts UI' };
 const MOOD_HUE = { bouncy: 45, sneaky: 270, tense: 0, sleepy: 220, sad: 205, heroic: 30, silence: 0 };
 
 // per-beat time spans from the timeline's shots (a beat lasts from its first shot to its last shot's end)
@@ -14,7 +18,8 @@ export function beatSpans(shots) {
   return out.filter(Boolean);
 }
 
-export default function StudioPreview({ ref, slug, page, audio, video, tl, mode, setMode, safe, setSafe, activeBeat, onBeat, status, land }) {
+export default function StudioPreview({ ref, slug, page, audio, video, tl, mode, setMode, safe, setSafe, activeBeat, onBeat, status, land, check }) {
+  const [tip, setTip] = useState(null);
   const frames = [useRef(null), useRef(null)], au = useRef(null), vid = useRef(null), raf = useRef(0), lastT = useRef(-1), scale = useRef(0.5);
   const [slots, setSlots] = useState([null, null]), [shown, setShown] = useState(0), [loaded, setLoaded] = useState([false, false]);
   const [ready, setReady] = useState(false), [t, setT] = useState(0), [playing, setPlaying] = useState(false), [err, setErr] = useState(null);
@@ -91,59 +96,58 @@ export default function StudioPreview({ ref, slug, page, audio, video, tl, mode,
   const music = tl && tl.MUSIC ? tl.MUSIC.map((m, i) => ({ ...m, end: i < tl.MUSIC.length - 1 ? tl.MUSIC[i + 1].t : D })) : [];
   const pct = (x) => `${(100 * x) / D}%`;
   const hasLive = !!page, hasVideo = !!video;
+  const bad = new Set(Object.keys(issuesByBeat(check).by).map(Number));
+  const tipAt = (e) => { const r = e.currentTarget.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), at = x * D; const k = beats.findIndex((b) => at >= b.at && at < b.end); setTip({ x: x * 100, at, k }); };
 
   return (
     <div className="studio-preview">
-      <div className="sp-bar">
-        <div className="seg small">
-          <button className={mode === 'live' ? 'on' : ''} disabled={!hasLive} onClick={() => setMode('live')} title="Drawn in the browser from the current (unsaved) script">Live Canvas</button>
-          <button className={mode === 'final' ? 'on' : ''} disabled={!hasVideo} onClick={() => setMode('final')} title="The rendered MP4">Final MP4</button>
-        </div>
+      <div className="pv-bar">
+        <Seg label="Source" value={mode} onChange={setMode} items={[['live', 'Canvas', !hasLive, 'Drawn in the browser from the current (unsaved) script'], ['final', 'MP4', !hasVideo, 'The rendered MP4']]} />
         <span className="grow" />
-        <span className="hlabel">Safe zones</span>
-        <div className="seg small">{SAFE.map((s) => <button key={s} className={safe === s ? 'on' : ''} onClick={() => setSafe(s)}>{SAFE_LABEL[s]}</button>)}</div>
+        <span className="label" title="Where the platform UI covers the video (S)">Safe</span>
+        <Seg label="Safe zones" value={safe} onChange={setSafe} items={SAFE.map((s) => [s, SAFE_LABEL[s], false, SAFE_TITLE[s]])} />
+        <Menu label="?" className="small icon quiet" title="Keyboard shortcuts" width={220}>
+          <div className="keys"><kbd>Space</kbd><span>play / pause</span><span><kbd>←</kbd> <kbd>→</kbd></span><span>previous / next beat</span><kbd>S</kbd><span>cycle safe zones</span><kbd>⌘/Ctrl S</kbd><span>save</span></div>
+        </Menu>
       </div>
 
       <div className={`phone ${land ? 'land' : ''}`}>
         <div className="phone-screen">
           {mode === 'live' && slots.map((src, i) => src && <iframe key={i} ref={frames[i]} src={src} title={`live ${i}`} className={i === shown ? 'on' : ''} onLoad={() => setLoaded((l) => { const n = [...l]; n[i] = true; return n; })} />)}
           {mode === 'final' && hasVideo && <video ref={vid} src={video} playsInline onEnded={() => setPlaying(false)} onLoadedMetadata={(e) => { e.target.currentTime = want.current; }} />}
-          {mode === 'live' && !hasLive && <div className="loading">{status || 'The live canvas needs the recorded voice (words.json).'}</div>}
-          {mode === 'live' && hasLive && !ready && <div className="loading">Loading the studio…</div>}
+          {mode === 'live' && !hasLive && <div className="loading">{status || 'The live canvas needs a recorded voice.'}</div>}
+          {mode === 'live' && hasLive && !ready && <div className="loading">Loading…</div>}
           {safe !== 'off' && <SafeZones kind={safe} />}
           {status && ready && <div className="sp-status">{status}</div>}
         </div>
       </div>
       {audio && <audio ref={au} src={audio} preload="auto" onEnded={() => setPlaying(false)} />}
-      {err && <div className="err small">{err}</div>}
+      {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
 
       <div className="transport">
-        <button className="play" onClick={toggle} disabled={mode === 'live' ? !ready || !audio : !hasVideo} title="Space">{playing ? '❚❚' : '▶'}</button>
-        <span className="mono small">{t.toFixed(1)} / {D.toFixed(1)} s</span>
+        <button className="play" onClick={toggle} disabled={mode === 'live' ? !ready || !audio : !hasVideo} title="Play / pause (Space)">{playing ? '❚❚' : '▶'}</button>
+        <span className="time">{mmss1(t)} <span>/ {mmss1(D)}</span></span>
         <span className="grow" />
-        <span className="muted small">{cur >= 0 ? `beat ${cur + 1}/${beats.length}` : ''}</span>
+        <span className="muted small">{cur >= 0 ? `Beat ${cur + 1} of ${beats.length}` : ''}</span>
       </div>
 
-      <div className="mini-tl" onMouseDown={(e) => { if (e.target.closest('.tl-beat')) return; const r = e.currentTarget.getBoundingClientRect(); seek(((e.clientX - r.left) / r.width) * D); }}>
-        <div className="tl-row beats">
-          {beats.map((b, i) => (
-            <button key={i} className={`tl-beat ${i === activeBeat ? 'on' : ''} ${i === cur ? 'cur' : ''}`} style={{ left: pct(b.at), width: pct(b.end - b.at) }}
-              title={`Beat ${i + 1} · ${b.at.toFixed(1)}–${b.end.toFixed(1)} s`} onClick={() => { onBeat && onBeat(i); seek(b.at + Math.min(0.35, (b.end - b.at) / 2)); }}>{(b.end - b.at) / D > 0.024 ? i + 1 : ''}</button>
-          ))}
+      <div className="mini-tl" onMouseMove={tipAt} onMouseLeave={() => setTip(null)}
+        onMouseDown={(e) => { const r = e.currentTarget.getBoundingClientRect(), at = ((e.clientX - r.left) / r.width) * D; const k = beats.findIndex((b) => at >= b.at && at < b.end); if (k >= 0 && onBeat) onBeat(k, true); seek(at); }}>
+        <div className="tl-beats">
+          {beats.map((b, i) => <span key={i} className={`tl-beat ${i === activeBeat ? 'on' : ''} ${i === cur ? 'cur' : ''} ${bad.has(i) ? 'err' : ''}`} style={{ left: pct(b.at), width: pct(b.end - b.at) }} />)}
         </div>
-        <div className="tl-row music">
-          {music.map((m, i) => <span key={i} className={`tl-music ${m.mood}`} style={{ left: pct(m.t), width: pct(m.end - m.t), '--h': MOOD_HUE[m.mood] ?? 200 }} title={`music: ${m.mood} from ${m.t.toFixed(1)} s`}>{m.mood !== 'silence' ? m.mood : ''}</span>)}
-        </div>
-        <div className="tl-row sfx">
-          {(tl && tl.SFX ? tl.SFX : []).map((s, i) => <i key={i} className="tl-sfx" style={{ left: pct(s.t) }} title={`${s.name} @ ${s.t.toFixed(2)} s`} />)}
-        </div>
+        <div className="tl-lane">{music.map((m, i) => <span key={i} className={`tl-music ${m.mood}`} style={{ left: pct(m.t), width: pct(m.end - m.t), '--h': MOOD_HUE[m.mood] ?? 200 }} />)}</div>
+        <div className="tl-lane">{(tl && tl.SFX ? tl.SFX : []).map((s, i) => <i key={i} className="tl-sfx" style={{ left: pct(s.t) }} />)}</div>
         <div className="tl-head" style={{ left: pct(t) }} />
+        {tip && <div className="tl-tip" style={{ left: `${Math.max(12, Math.min(88, tip.x))}%` }}>{tip.k >= 0 ? <>Beat {tip.k + 1} <span>· {beats[tip.k].at.toFixed(1)}–{beats[tip.k].end.toFixed(1)} s</span></> : <span>{tip.at.toFixed(1)} s</span>}{musicAt(music, tip.at) ? <span> · ♪ {musicAt(music, tip.at)}</span> : null}{sfxNear(tl, tip.at, D) ? <span> · {sfxNear(tl, tip.at, D)}</span> : null}</div>}
       </div>
-      <div className="tl-legend small muted"><span><i className="lg lg-beat" />beats</span><span><i className="lg lg-music" />music mood</span><span><i className="lg lg-sfx" />sfx</span></div>
-      <div className="keys-hint small muted"><kbd>Space</kbd> play <kbd>←</kbd><kbd>→</kbd> beat <kbd>S</kbd> safe zones <kbd>⌘/Ctrl S</kbd> save</div>
     </div>
   );
 }
+
+const mmss1 = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+const musicAt = (music, at) => { const m = music.find((x) => at >= x.t && at < x.end); return m && m.mood !== 'silence' ? m.mood : null; };
+const sfxNear = (tl, at, D) => { const s = tl && tl.SFX ? tl.SFX.find((x) => Math.abs(x.t - at) < D / 120) : null; return s ? s.name : null; };
 
 // where the platform's own UI covers the video (approximate, 1080×1920): keep faces and text out of the tint
 function SafeZones({ kind }) {

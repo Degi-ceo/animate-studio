@@ -2,34 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, useData, useEvents, STAGE_LABEL, STATUS_LABEL, ago, FORMATS } from './api.js';
 import Modal from './Modal.jsx';
 import StudioPreview, { SAFE, beatSpans } from './StudioPreview.jsx';
-import BeatsEditor, { WordsBar } from './BeatsEditor.jsx';
+import BeatsEditor from './BeatsEditor.jsx';
 import { Candidates } from './Command.jsx';
+import { Dot, PaidTag, Tabs, Menu, MenuItem, MenuSep } from './ui.jsx';
 
-// Episode Studio: the script on the left (beats, shotsheet, candidates), the pinned phone preview on the right.
-// Edits are checked live by the pipeline's own gate and drawn live from the unsaved script; nothing paid runs
-// without a confirmation.
+// Episode Studio: one top bar (title, word target, save, run a stage, the main action), three tabs on the left
+// (Beats with an inspector, Shotsheet, Publish & QA) and the pinned 9:16 preview on the right. Edits are checked
+// live by the pipeline's own gate and drawn live from the unsaved script; nothing paid runs without a confirmation.
 const GATE_LABEL = { script: 'Script', voice: 'Voiceover', storyboard: 'Storyboard', publish: 'Publish' };
 const BAR = ['check', 'write', 'voice', 'plan', 'score', 'sound', 'render', 'qa', 'shotsheet', 'post'];
 const BAR_LABEL = { check: 'Check', write: 'Write', voice: 'Voice', plan: 'Plan', score: 'Score', sound: 'Sound', render: 'Render', qa: 'QA', shotsheet: 'Shotsheet', post: 'Post' };
 const PAID = { write: 'Claude', voice: 'ElevenLabs', plan: 'Claude' };
+const MORE = { cands: 'Candidates', plan: 'Direction', log: 'Log', settings: 'Episode settings' };
 const clone = (x) => JSON.parse(JSON.stringify(x));
-
-export function Stages({ stages, small, job }) {
-  return (
-    <div className={`stages ${small ? 'small' : ''}`}>
-      {stages.map((s) => {
-        const live = job && job.stage === s.id && job.status === 'running';
-        return (
-          <div key={s.id} className={`stage ${s.status} ${live ? 'live' : ''}`} title={`${STAGE_LABEL[s.id]}: ${STATUS_LABEL[s.status]}`}>
-            <span>{STAGE_LABEL[s.id]}</span>
-            {!small && live && job.progress && <i style={{ width: `${(100 * job.progress.done) / job.progress.total}%` }} />}
-            {s.gate && <em className="gate" title="gate after this stage">◆</em>}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 export default function Episode({ slug }) {
   const [ep, reload, error] = useData(`/api/episodes/${slug}`);
@@ -78,20 +63,21 @@ export default function Episode({ slug }) {
   const tlFor = mode === 'final' || !live ? savedView : { DURATION: live.DURATION, MUSIC: live.MUSIC, SFX: live.SFX, SHOTS: live.SHOTS, beats: live.beats };
   const beatRef = useRef(0); beatRef.current = beat;
   const jumpTo = (i, quiet) => { setBeat(i); if (quiet) return; const sp = (mode === 'final' && savedTl ? beatSpans(savedTl.SHOTS) : spans)[i]; if (sp && pv.current) { pv.current.pause(); pv.current.seek(sp.at + Math.min(0.35, (sp.end - sp.at) / 2)); } };
-
   jumpRef.current = jumpTo;
+
+  const flash = (m) => { setToast(m); setTimeout(() => setToast(null), 2500); };
   const save = async (then) => {
     if (!draft) return; setSaving(true); setErr(null);
     try {
       await api.put(`/api/episodes/${slug}/episode`, draft);
       setDirty(false); setSayChanged(false); validate(draft); reload();
-      setToast('Saved: episode.json'); setTimeout(() => setToast(null), 2500);
+      flash('Saved episode.json');
       if (then) await then();
     } catch (e) { setErr(e.message); } finally { setSaving(false); }
   };
-  const produce = (from, to, paid) => api.post(`/api/episodes/${slug}/produce`, { from, to, ...(paid ? { paid: true, redo: true } : {}) }).then(() => { reload(); setTab((t) => t); }, (e) => setErr(e.message));
+  const produce = (from, to, paid) => api.post(`/api/episodes/${slug}/produce`, { from, to, ...(paid ? { paid: true, redo: true } : {}) }).then(() => reload(), (e) => setErr(e.message));
   const runStage = (st) => {
-    if (st === 'check') return validate(draft || ep.episode).then(() => { setTab('beats'); setToast('Checked against the gate (schema + rules + word window)'); setTimeout(() => setToast(null), 2500); });
+    if (st === 'check') return validate(draft || ep.episode).then(() => { setTab('beats'); flash('Checked against the gate: schema, rules, word window'); });
     if (PAID[st]) return setAsk({ st, through: true });
     return produce(st, st);
   };
@@ -111,82 +97,91 @@ export default function Episode({ slug }) {
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   });
 
-  if (error) return <main><div className="err">{error}</div></main>;
-  if (!ep) return <main className="muted">Loading…</main>;
+  if (error) return <main className="page"><div className="err">{error}</div></main>;
+  if (!ep) return <main className="page muted">Loading…</main>;
   const running = job && (job.status === 'running' || job.status === 'queued');
   const act = async (fn) => { setErr(null); try { await fn(); reload(); } catch (e) { setErr(e.message); } };
   const run = (from, to = 'qa', extra = {}) => act(() => api.post(`/api/episodes/${slug}/run`, { from, to, ...extra }));
   const p = ep.paused;
   const target = settings && settings.targets && settings.config ? settings.targets[settings.config.target] : null;
-  const TABS = [['beats', 'Beats Editor'], ['sheet', 'Shotsheet'], ...(ep.candidates || ep.blocked ? [['cands', ep.blocked ? 'Candidates / Blocked' : 'Candidates']] : []), ['plan', 'Direction'], ['log', 'Log'], ['settings', 'Episode settings']];
   const land = (draft && draft.format === '16:9') || (savedTl && savedTl.format === '16:9');
+  const more = { ...MORE, ...(ep.blocked ? { cands: ep.candidates ? 'Candidates & gate report' : 'Gate report' } : {}) };
+  if (!ep.candidates && !ep.blocked) delete more.cands;
+  const pct = running && job.progress && job.progress.total ? (100 * job.progress.done) / job.progress.total : null;
+
+  // the one main action: a free rebuild, or a paid re-record once the spoken words changed
+  const primary = !draft ? null
+    : ep.voiced && !sayChanged ? <button className="btn primary" disabled={saving || running} onClick={() => save(() => produce('score', 'post'))} title="Save, then score → sound → render → QA → shotsheet → post. No paid calls.">Rebuild</button>
+      : <button className="btn primary" disabled={saving || running} onClick={() => setAsk({ st: 'voice', through: true, save: true })} title="Save, then record a new ElevenLabs take">{ep.voiced ? 'Save & re-record' : 'Save & record voice'} <PaidTag /></button>;
 
   return (
-    <main className="episode studio">
-      <div className="ep-head">
-        <div className="grow"><a href="#/" className="small muted">← Episodes</a><h1>{ep.title}</h1><p className="muted">{ep.premise}</p></div>
-        <div className="actions">
-          {dirty && <span className="badge warn">unsaved</span>}
-          {running ? <button className="ghost" onClick={() => act(() => api.post(`/api/jobs/${job.id}/cancel`))}>Stop job</button> : null}
-          <button className="ghost" disabled={!dirty || saving} onClick={() => save()} title="Ctrl/Cmd+S">Save</button>
-          {sayChanged && ep.voiced
-            ? <button className="btn paid" disabled={saving || running} onClick={() => setAsk({ st: 'voice', through: true, save: true })}>Save &amp; re-record <span className="cost-tag claude">PAID</span></button>
-            : <button className="btn free" disabled={saving || running || !ep.voiced} onClick={() => save(() => produce('score', 'post'))} title="score → sound → render → qa → shotsheet → post">Save &amp; rebuild <span className="cost-tag free">FREE</span></button>}
-        </div>
-      </div>
-
-      <StageBar ep={ep} job={job} check={check} onRun={runStage} disabled={running} />
-      {running && <div className="status small">{job.status === 'queued' ? 'Queued…' : `${BAR_LABEL[job.stage] || job.stage || ''}${job.progress ? `: ${job.progress.done}/${job.progress.total} frames` : '…'}`} <span className="muted">{log[log.length - 1]}</span></div>}
+    <main className="studio">
+      <header className="topbar">
+        <a href="#/" className="back" title="Back to episodes">←<span className="t ellipsis">{ep.title}</span></a>
+        <WordsPill check={check} target={target} />
+        <span className="grow" />
+        {running && <span className="jobline"><Dot tone="live" />{job.status === 'queued' ? 'Queued' : `${BAR_LABEL[job.stage] || job.stage || 'Starting'}${pct != null ? ` ${Math.round(pct)}%` : '…'}`}<button className="btn small quiet" onClick={() => act(() => api.post(`/api/jobs/${job.id}/cancel`))}>Stop</button></span>}
+        {dirty && <span className="stat" title="Ctrl/Cmd+S saves"><Dot tone="warn" />Unsaved</span>}
+        <button className="btn" disabled={!dirty || saving} onClick={() => save()} title="Ctrl/Cmd+S">Save</button>
+        <RunStage ep={ep} check={check} job={job} running={running} onRun={runStage} />
+        {primary}
+      </header>
+      {running && <div className={`progress ${pct == null ? 'indet' : ''}`}><i style={pct != null ? { width: `${pct}%` } : null} /></div>}
 
       {p && !running && (
-        <div className={`banner ${p.kind === 'gate' ? 'gate' : 'warn'}`}>
-          {p.kind === 'gate' && p.gate !== 'publish' && <div><b>⏸ Gate: {GATE_LABEL[p.gate]}</b>. Check {p.gate === 'script' ? 'the script' : p.gate === 'voice' ? 'the voiceover in the preview' : 'the live preview'}, then continue or fix it with a note.</div>}
-          {p.kind === 'gate' && p.gate === 'publish' && <div><b>✓ Film ready, QA passed.</b> Watch it and approve it for publishing.</div>}
-          {p.kind === 'problems' && <div><b>⚠ Stopped after {STAGE_LABEL[p.stage]}: problems found</b><ul>{p.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul></div>}
-          {p.kind === 'error' && <div><b>✗ {STAGE_LABEL[p.stage]} failed</b><ul>{p.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul></div>}
-          <div className="row">
-            {p.kind !== 'error' && <button onClick={() => act(() => api.post(`/api/episodes/${slug}/approve`))}>{p.next ? `Approve and continue (${STAGE_LABEL[p.next]})` : 'Approve for publishing'}</button>}
-            {['write', 'plan'].includes(p.stage) || p.gate === 'storyboard' || p.gate === 'script' ? (
-              <>
-                <input placeholder="Note for the fix, e.g. “stronger hook, more cat”" value={note} onChange={(e) => setNote(e.target.value)} />
-                <button className="ghost" disabled={!note.trim()} onClick={() => { const from = p.gate === 'script' || p.stage === 'write' ? 'write' : 'plan'; run(from, 'qa', { redo: true, notes: note }); setNote(''); }}>Fix with note</button>
-              </>
-            ) : <button className="ghost" onClick={() => run(p.stage, 'qa', { redo: p.stage === 'voice' })}>Redo stage</button>}
+        <div className="notice">
+          <Dot tone={p.kind === 'error' ? 'bad' : p.kind === 'problems' ? 'warn' : p.gate === 'publish' ? 'ok' : 'warn'} />
+          <div className="msg">
+            {p.kind === 'gate' && p.gate !== 'publish' && <><b>Paused at the {GATE_LABEL[p.gate].toLowerCase()} gate.</b> <span className="muted">Check {p.gate === 'script' ? 'the script' : p.gate === 'voice' ? 'the voiceover' : 'the preview'}, then continue or fix it with a note.</span></>}
+            {p.kind === 'gate' && p.gate === 'publish' && <><b>Film ready, QA passed.</b> <span className="muted">Watch it and approve it for publishing.</span></>}
+            {p.kind === 'problems' && <><b>Stopped after {STAGE_LABEL[p.stage]}: problems found</b><ul>{p.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul></>}
+            {p.kind === 'error' && <><b>{STAGE_LABEL[p.stage]} failed</b><ul>{p.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul></>}
           </div>
+          {['write', 'plan'].includes(p.stage) || p.gate === 'storyboard' || p.gate === 'script' ? (
+            <>
+              <input placeholder="Note for a fix, e.g. stronger hook" value={note} onChange={(e) => setNote(e.target.value)} />
+              <button className="btn" disabled={!note.trim()} onClick={() => { const from = p.gate === 'script' || p.stage === 'write' ? 'write' : 'plan'; run(from, 'qa', { redo: true, notes: note }); setNote(''); }}>Fix with note</button>
+            </>
+          ) : <button className="btn" onClick={() => run(p.stage, 'qa', { redo: p.stage === 'voice' })}>Redo stage</button>}
+          {p.kind !== 'error' && <button className="btn" onClick={() => act(() => api.post(`/api/episodes/${slug}/approve`))}>{p.next ? `Approve · ${STAGE_LABEL[p.next]}` : 'Approve for publishing'}</button>}
         </div>
       )}
-      {err && <div className="err">{err}</div>}
+      {err && <div className="err ep-err">{err}</div>}
       {toast && <div className="toast">{toast}</div>}
 
       <div className="studio-cols">
         <section className="studio-left">
-          <nav className="tabs">{TABS.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</nav>
-          {tab === 'beats' && (draft
-            ? <>
-                <WordsBar check={check} settingsTarget={target} />
-                <div className={`check-line ${check ? (check.ok ? 'ok' : 'bad') : ''}`}>
-                  {!check ? 'Checking…' : check.ok ? '✓ Gate passes: schema, rules, word window' : `✗ ${check.errors.length} issue${check.errors.length > 1 ? 's' : ''} from the gate (lib/gate.js): fix them before a voice take`}
-                  <span className="grow" /><span className="muted small">{draft.beats.length} beats · Ctrl/Cmd+S saves</span>
-                </div>
-                <BeatsEditor draft={draft} edit={edit} cat={cfg && cfg.catalog} check={check} activeBeat={beat} onBeat={(i) => jumpTo(i)} spans={spans} />
-              </>
-            : <div className="card muted">No script yet.{ep.idea && <pre>{JSON.stringify(ep.idea, null, 2)}</pre>}</div>)}
-          {tab === 'sheet' && <Shotsheet ep={ep} tl={savedTl} beat={beat} onShot={(s) => { setBeat(s.beat); if (pv.current) { pv.current.pause(); pv.current.seek(s.at + Math.min(0.3, (s.end - s.at) / 2)); } }} onMake={() => produce('shotsheet', 'shotsheet')} running={running} />}
-          {tab === 'cands' && (
-            <div className="cands-tab">
-              {ep.blocked && <Blocked b={ep.blocked} />}
-              {ep.candidates && <div className="card"><h3>Idea candidates</h3><Candidates slug={slug} inline onChange={reload} busy={running} /></div>}
-            </div>
-          )}
-          {tab === 'plan' && <div className="card"><Md text={ep.plan || 'No director’s plan (stage skipped or not run yet).'} />{ep.shotlist && <details><summary>Shot list, second by second</summary><Md text={ep.shotlist} /></details>}</div>}
-          {tab === 'log' && <pre className="log">{log.join('\n') || 'No jobs in this server session.'}</pre>}
-          {tab === 'settings' && <EpisodeSettings ep={ep} onSaved={reload} run={run} cfg={cfg} />}
+          <div className="tabbar">
+            <Tabs items={[['beats', 'Beats'], ['sheet', 'Shotsheet'], ['publish', 'Publish & QA']]} value={tab} onChange={setTab} />
+            <Menu label={<>{more[tab] || 'More'} ▾</>} align="left" className={`small quiet ${more[tab] ? 'open' : ''}`}>
+              {Object.entries(more).map(([k, l]) => <MenuItem key={k} on={tab === k} onClick={() => setTab(k)}>{l}</MenuItem>)}
+            </Menu>
+            <span className="grow" />
+            {draft && <span className="muted small">{draft.beats.length} beats</span>}
+          </div>
+          <div className="tab-body">
+            {tab === 'beats' && (draft
+              ? <BeatsEditor draft={draft} edit={edit} cat={cfg && cfg.catalog} check={check} activeBeat={beat} onBeat={(i) => jumpTo(i)} spans={spans} />
+              : <div className="muted">No script yet.{ep.idea && <pre className="qa" style={{ marginTop: 12 }}>{JSON.stringify(ep.idea, null, 2)}</pre>}</div>)}
+            {tab === 'sheet' && <Shotsheet ep={ep} tl={savedTl} beat={beat} onShot={(s) => { setBeat(s.beat); if (pv.current) { pv.current.pause(); pv.current.seek(s.at + Math.min(0.3, (s.end - s.at) / 2)); } }} onMake={() => produce('shotsheet', 'shotsheet')} running={running} />}
+            {tab === 'publish' && <Publish ep={ep} onChange={reload} onRun={(st) => produce(st, st)} running={running} />}
+            {tab === 'cands' && (
+              <div className="narrow">
+                {ep.blocked && <BlockedReport b={ep.blocked} />}
+                {ep.candidates && <Candidates slug={slug} inline onChange={reload} busy={running} />}
+              </div>
+            )}
+            {tab === 'plan' && <div className="narrow"><Md text={ep.plan || 'No director’s plan yet.'} />{ep.shotlist && <details className="fold" style={{ marginTop: 16 }}><summary>Shot list, second by second</summary><Md text={ep.shotlist} /></details>}</div>}
+            {tab === 'log' && <pre className="log tall">{log.join('\n') || 'No jobs in this server session.'}</pre>}
+            {tab === 'settings' && <EpisodeSettings ep={ep} onSaved={reload} run={run} cfg={cfg} />}
+          </div>
         </section>
 
         <aside className="studio-right">
-          <StudioPreview ref={pv} slug={slug} page={live && live.page} audio={ep.audio} video={ep.video && `${ep.video}?v=${ep.stages.find((s) => s.id === 'render').at}`} tl={tlFor}
-            mode={mode || 'live'} setMode={setMode} safe={safe} setSafe={setSafe} activeBeat={beat} onBeat={(i, quiet) => jumpTo(i, quiet)} status={liveMsg} land={land} />
-          <QaPack ep={ep} />
+          <div className="sticky">
+            <StudioPreview ref={pv} slug={slug} page={live && live.page} audio={ep.audio} video={ep.video && `${ep.video}?v=${ep.stages.find((s) => s.id === 'render').at}`} tl={tlFor}
+              mode={mode || 'live'} setMode={setMode} safe={safe} setSafe={setSafe} activeBeat={beat} onBeat={(i, quiet) => jumpTo(i, quiet)} status={liveMsg} land={land} check={check} />
+          </div>
         </aside>
       </div>
 
@@ -199,26 +194,38 @@ export default function Episode({ slug }) {
   );
 }
 
-// the line, stage by stage: FREE runs on a click, PAID asks first (and sends paid: true)
-function StageBar({ ep, job, check, onRun, disabled }) {
+// 141/180–205w · ~49s, with a 2 px meter: the window shaded, the count filled
+function WordsPill({ check, target }) {
+  const c = check || {}, r = c.range || (target && target.words) || { min: 180, max: 205 }, w = c.words || 0;
+  const hi = Math.max(r.max * 1.15, w + 5), pos = (x) => `${Math.min(100, (100 * x) / hi)}%`;
+  const state = !check ? 'idle' : c.inWindow ? 'good' : w < r.min ? 'under' : 'over';
+  const hint = state === 'good' ? 'in the word window' : state === 'under' ? `add ${r.min - w} words` : state === 'over' ? `cut ${w - r.max} words` : 'checking…';
+  return (
+    <span className={`wpill ${state}`} title={`${target ? `${target.label} · ` : ''}${hint} · counted live from the draft (~2.86 words/s after tightening)`}>
+      <span className="top"><b>{w}</b>/{r.min}–{r.max}w · ~{c.estSeconds != null ? Math.round(c.estSeconds) : '–'}s</span>
+      <span className="meter"><span className="win" style={{ left: pos(r.min), width: `calc(${pos(r.max)} - ${pos(r.min)})` }} /><i style={{ width: pos(w) }} /></span>
+    </span>
+  );
+}
+
+// every stage in one dropdown: FREE runs on a click, PAID asks first (and sends paid: true)
+function RunStage({ ep, check, job, running, onRun }) {
   const st = Object.fromEntries(ep.stages.map((s) => [s.id, s.status]));
   st.check = check ? (check.ok ? 'done' : 'bad') : 'todo';
   st.shotsheet = ep.shotsheet ? 'done' : 'todo';
   st.post = ep.post ? 'done' : 'todo';
+  const tone = { done: 'ok', stale: 'warn', bad: 'bad', todo: 'muted', skipped: 'muted' };
   return (
-    <div className="stagebar">
+    <Menu label="Run stage ▾" width={250}>
       {BAR.map((id) => {
-        const paid = PAID[id], live = job && job.status === 'running' && job.stage === id;
+        const live = job && job.status === 'running' && job.stage === id;
         return (
-          <button key={id} className={`sb ${st[id] || 'todo'} ${paid ? 'paid' : 'free'} ${live ? 'live' : ''}`} disabled={disabled && id !== 'check'} onClick={() => onRun(id)}
-            title={`${BAR_LABEL[id]}: ${STATUS_LABEL[st[id]] || (st[id] === 'bad' ? 'gate fails' : st[id])} · ${paid ? `PAID (${paid}): asks first` : 'FREE: runs now'}`}>
-            <span className="sb-name">{BAR_LABEL[id]}</span>
-            <span className={`sb-cost ${paid ? 'paid' : 'free'}`}>{paid ? 'PAID' : 'FREE'}</span>
-            {live && job.progress && <i style={{ width: `${(100 * job.progress.done) / job.progress.total}%` }} />}
-          </button>
+          <MenuItem key={id} dot={live ? 'live' : tone[st[id]] || 'muted'} paid={!!PAID[id]} disabled={running && id !== 'check'} onClick={() => onRun(id)}
+            hint={!PAID[id] ? (STATUS_LABEL[st[id]] || (st[id] === 'bad' ? 'fails' : '')) : null}
+            title={`${BAR_LABEL[id]}: ${PAID[id] ? `calls ${PAID[id]}, asks first` : 'free, runs now'}`}>{BAR_LABEL[id]}</MenuItem>
         );
       })}
-    </div>
+    </Menu>
   );
 }
 
@@ -226,16 +233,16 @@ function PaidAsk({ ask, ep, draft, cfg, onClose, onRun }) {
   const [through, setThrough] = useState(ask.through);
   const chars = draft ? draft.beats.reduce((n, b) => n + String(b.say || '').replace(/\[[^\]]*\]/g, '').length + 1, 0) : 0;
   const what = (cfg && cfg.costs ? cfg.costs.find((c) => c.id === ask.st) : null) || {};
-  const cost = ask.st === 'voice' ? `ElevenLabs: ≈ ${chars} TTS characters + ≈ ${Math.round(chars / 15 + 10)} s speech-to-text` : 'Claude: 1–3 calls (auto-repair up to 2)';
-  const replaces = { write: 'episode.json (a fresh script)', voice: 'voice/vo.raw.mp3 + words.raw.json (a fresh take)', plan: 'plan.json (a fresh second-by-second plan)' }[ask.st];
+  const cost = ask.st === 'voice' ? `≈ ${chars} TTS chars + ≈ ${Math.round(chars / 15 + 10)} s STT` : '1–3 calls (auto-repair up to 2)';
+  const replaces = { write: 'episode.json', voice: 'vo.raw.mp3 + words.raw.json', plan: 'plan.json' }[ask.st];
   return (
-    <Modal title={`${BAR_LABEL[ask.st]}: confirm the paid call`} tone="paid" onClose={onClose}
-      actions={<><button className="ghost" onClick={onClose}>Cancel</button><button className="btn paid" onClick={() => onRun(through)}>Yes, run {BAR_LABEL[ask.st]} (PAID)</button></>}>
-      {ask.save && <p>Your edits change the spoken words, so the take no longer matches the script. Saving and re-recording makes a new take.</p>}
-      <div className="estimate"><div><span className="muted small">Calls</span><b>{cost}</b></div><div><span className="muted small">Replaces</span><b>{replaces}</b></div></div>
-      <p className="muted small">{what.what}</p>
-      {ask.st === 'voice' && ep.blocked && <p className="err small">blocked.json exists: the gate will refuse the voice take until the script passes.</p>}
-      <label className="block"><input type="checkbox" checked={through} onChange={(e) => setThrough(e.target.checked)} /> then continue through the FREE stages to post.txt (score, sound, render, qa, shotsheet, post)</label>
+    <Modal title={`${BAR_LABEL[ask.st]} · confirm the paid call`} onClose={onClose}
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" onClick={() => onRun(through)}>Run {BAR_LABEL[ask.st]} <PaidTag /></button></>}>
+      {ask.save && <p>{ep.voiced ? 'The spoken words changed, so the take no longer matches the script. This saves and records a new take.' : 'This saves the script and records the first take.'}</p>}
+      <div className="facts"><div><span className="label">{PAID[ask.st]}</span><b>{cost}</b></div><div><span className="label">Replaces</span><b>{replaces}</b></div></div>
+      {what.what && <p className="note">{what.what}</p>}
+      {ask.st === 'voice' && ep.blocked && <p className="err">blocked.json exists: the gate refuses the voice take until the script passes.</p>}
+      <label className="check" style={{ marginTop: 12 }}><input type="checkbox" checked={through} onChange={(e) => setThrough(e.target.checked)} />Then run the free stages to post.txt</label>
     </Modal>
   );
 }
@@ -244,17 +251,17 @@ function PaidAsk({ ask, ep, draft, cfg, onClose, onRun }) {
 function Shotsheet({ ep, tl, beat, onShot, onMake, running }) {
   const [W, setW] = useState(0);
   useEffect(() => { if (!ep.shotsheet) return; const im = new Image(); im.onload = () => setW(im.naturalWidth); im.src = ep.shotsheet; }, [ep.shotsheet]);
-  if (!ep.shotsheet || !tl) return <div className="card muted">No shotsheet yet. <button className="btn free small" disabled={running} onClick={onMake}>Make shotsheet <span className="cost-tag free">FREE</span></button></div>;
+  if (!ep.shotsheet || !tl) return <div className="empty">No shotsheet yet.<div style={{ marginTop: 12 }}><button className="btn" disabled={running} onClick={onMake}>Make shotsheet</button></div></div>;
   const land = tl.format === '16:9', cellW = Math.floor(W / 8), cw = cellW - 6, ch = Math.round(land ? (cw * 9) / 16 : (cw * 16) / 9), cellH = ch + 40;
   const show = land ? 200 : 118, k = W ? show / cw : 0;
   return (
     <div className="shotsheet">
-      <div className="small muted">{tl.SHOTS.length} shots · click a frame to seek the preview and select its beat · <a href={ep.shotsheet} target="_blank" rel="noreferrer">open full sheet</a></div>
+      <div className="row"><span className="muted small grow">{tl.SHOTS.length} shots · click one to seek</span><a className="btn small quiet" href={ep.shotsheet} target="_blank" rel="noreferrer">Open full sheet ↗</a></div>
       <div className="ss-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${show}px, 1fr))` }}>
         {tl.SHOTS.map((s, i) => (
           <button key={i} className={`ss-cell ${s.beat === beat ? 'on' : ''}`} onClick={() => onShot(s)} title={`${s.scene} · ${s.mood} · ${s.action}`}>
             <div className="ss-img" style={W ? { width: show, height: ch * k, backgroundImage: `url(${ep.shotsheet})`, backgroundSize: `${W * k}px auto`, backgroundPosition: `-${((i % 8) * cellW + 3) * k}px -${(Math.floor(i / 8) * cellH + 37) * k}px` } : { width: show, height: show * (land ? 9 / 16 : 16 / 9) }} />
-            <div className="ss-meta"><b>#{i + 1}</b><span>beat {s.beat + 1}</span><span className="mono">{s.at.toFixed(1)} s</span></div>
+            <div className="ss-meta"><b>{i + 1}</b><span>beat {s.beat + 1}</span><span>{s.at.toFixed(1)}s</span></div>
           </button>
         ))}
       </div>
@@ -262,12 +269,12 @@ function Shotsheet({ ep, tl, beat, onShot, onMake, running }) {
   );
 }
 
-function Blocked({ b }) {
+function BlockedReport({ b }) {
   return (
-    <div className="card blocked-card">
-      <h3>⛔ Blocked by the gate{b.stage ? ` at ${b.stage}` : ''}</h3>
-      <p className="muted small">blocked.json stops the voice take until the script passes. Fix the script in the Beats Editor (never delete the file by hand).{b.attempts ? ` ${b.attempts} attempts.` : ''}</p>
-      <ul>{(b.errors || b.reasons || []).map((e, i) => <li key={i} className="small">{typeof e === 'string' ? e : JSON.stringify(e)}</li>)}</ul>
+    <div className="blocked" style={{ borderTop: 0, paddingTop: 0, marginBottom: 24 }}>
+      <div className="row"><Dot tone="bad" /><b>Blocked by the gate{b.stage ? ` at ${b.stage}` : ''}</b>{b.attempts ? <span className="muted small">· {b.attempts} attempts</span> : null}</div>
+      <p className="muted small" style={{ marginTop: 4 }}>blocked.json stops the voice take until the script passes. Fix the script in Beats.</p>
+      <ul>{(b.errors || b.reasons || []).map((e, i) => <li key={i}>{typeof e === 'string' ? e : JSON.stringify(e)}</li>)}</ul>
     </div>
   );
 }
@@ -282,26 +289,47 @@ export function qaFacts(qa) {
     lengthWarn: /⚠ length:/.test(qa), glitch: /⚠ \d+ glitch/.test(qa),
   };
 }
-function QaPack({ ep }) {
-  const f = qaFacts(ep.qa), [copied, setCopied] = useState(false);
-  const copy = async () => { try { await navigator.clipboard.writeText(ep.caption || ''); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch (e) { setCopied(false); } };
-  const tile = (l, v, ok, hint) => <div className={`qa-tile ${ok === true ? 'ok' : ok === false ? 'warn' : ''}`}><span className="hlabel">{l}</span><b>{v ?? '–'}</b>{hint && <small>{hint}</small>}</div>;
+
+// Publish & QA: the numbers in one flat strip, the caption, the MP4, where it is posted, the full report
+function Publish({ ep, onChange, onRun, running }) {
+  const f = qaFacts(ep.qa), [copied, setCopied] = useState(false), [err, setErr] = useState(null);
+  const copy = async () => { try { await navigator.clipboard.writeText(ep.caption || ''); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch (e) { setErr('Copy failed: the browser blocked the clipboard'); } };
+  const pub = async (platform) => { setErr(null); try { await api.put(`/api/episodes/${ep.slug}/publish`, { platform, on: !(ep.publish || {})[platform] }); onChange(); } catch (x) { setErr(x.message); } };
+  const mp4 = ep.video && !/-draft\.mp4$/.test(ep.video) ? ep.video : null;
+  const m = (k, v, ok, hint) => <div className="metric"><span className="k">{ok != null && <Dot tone={ok ? 'ok' : 'warn'} />}{k}</span><b>{v ?? '–'}</b><small>{hint}</small></div>;
   return (
-    <div className="card qa-pack">
-      <div className="section-head"><h3>QA &amp; Publish Pack</h3><span className="grow" />{ep.video && <a className="btn ghost small" href={ep.video} download>⬇ Download MP4</a>}</div>
+    <div className="narrow" style={{ maxWidth: 880 }}>
       {f ? (
-        <div className="qa-tiles">
-          {tile('Duration', f.duration ? `${f.duration} s` : null, f.duration ? +f.duration >= 61 : null, f.lengthWarn ? 'under 61 s (warn)' : '61 s+')}
-          {tile('Loudness', f.lufs ? `${f.lufs} LUFS` : null, f.lufs ? Math.abs(+f.lufs + 14) <= 1 : null, 'target −14')}
-          {tile('True peak', f.peak ? `${f.peak} dB` : null, f.peak ? +f.peak <= -1.5 : null, '≤ −1.5 dBTP')}
-          {tile('Loop', f.loop ? `${f.loop} s` : null, f.loop ? +f.loop <= 0.2 : null, '≤ 0.2 s after last word')}
-          {tile('Rules', f.rules, f.rules ? f.rules === 'OK' : null, f.glitch ? 'glitches found' : f.shots ? `${f.shots} shots` : '')}
+        <div className="metrics">
+          {m('Duration', f.duration ? `${f.duration} s` : null, f.duration ? +f.duration >= 61 : null, f.lengthWarn ? 'under 61 s' : 'target 61 s+')}
+          {m('Loudness', f.lufs ? `${f.lufs} LUFS` : null, f.lufs ? Math.abs(+f.lufs + 14) <= 1 : null, 'target −14')}
+          {m('True peak', f.peak ? `${f.peak} dB` : null, f.peak ? +f.peak <= -1.5 : null, '≤ −1.5 dBTP')}
+          {m('Loop', f.loop ? `${f.loop} s` : null, f.loop ? +f.loop <= 0.2 : null, 'after last word')}
+          {m('Rules', f.rules, f.rules ? f.rules === 'OK' : null, f.glitch ? 'glitches found' : f.shots ? `${f.shots} shots` : '')}
         </div>
-      ) : <p className="muted small">No qa.txt yet: run QA (FREE).</p>}
-      <div className="post-prev">
-        <div className="section-head"><span className="hlabel">post.txt</span><span className="grow" /><button className="ghost small" disabled={!ep.caption} onClick={copy}>{copied ? '✓ Copied' : '⧉ Copy caption & hashtags'}</button></div>
-        {ep.caption ? <pre className="caption">{ep.caption}</pre> : <p className="muted small">No post.txt yet: run Post (FREE).</p>}
+      ) : <div className="row"><span className="muted grow">No QA report yet.</span><button className="btn small" disabled={running || !ep.video} onClick={() => onRun('qa')}>Run QA</button></div>}
+
+      <div className="sec">
+        <div className="sec-head">
+          <h3>Post caption</h3>
+          <button className="btn small" disabled={!ep.caption} onClick={copy}>{copied ? '✓ Copied' : 'Copy caption'}</button>
+          {mp4 ? <a className="btn small" href={mp4} download>Download MP4</a> : <button className="btn small" disabled>Download MP4</button>}
+        </div>
+        {ep.caption ? <pre className="caption">{ep.caption}</pre> : <div className="row"><span className="muted grow">No post.txt yet.</span><button className="btn small" disabled={running || !ep.video} onClick={() => onRun('post')}>Make post pack</button></div>}
       </div>
+
+      <div className="sec">
+        <div className="sec-head"><h3>Posted on</h3></div>
+        <div className="row">
+          {[['tiktok', 'TikTok'], ['shorts', 'YouTube Shorts']].map(([k, l]) => {
+            const on = (ep.publish || {})[k];
+            return <button key={k} className={`ptoggle ${on ? 'on' : ''}`} style={{ height: 28, padding: '0 12px', fontSize: 12 }} onClick={() => pub(k)} title={on ? 'click to undo' : `mark as posted on ${l}`}>{on ? `✓ ${l} · ${new Date(on).toLocaleDateString('en-GB')}` : l}</button>;
+          })}
+        </div>
+        {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
+      </div>
+
+      {ep.qa && <details className="fold sec"><summary>Full QA report</summary><pre className="qa">{ep.qa}</pre></details>}
     </div>
   );
 }
@@ -310,18 +338,15 @@ function EpisodeSettings({ ep, onSaved, run, cfg }) {
   const s = ep.settings, fmt = (ep.episode && ep.episode.format) || (ep.idea && ep.idea.format) || '9:16';
   const save = (patch) => api.put(`/api/episodes/${ep.slug}/settings`, patch).then(onSaved);
   return (
-    <div className="card">
-      <h3>Frame</h3>
-      {FORMATS.map(([f, l]) => <label key={f} className="block"><input type="radio" name="fmt" checked={fmt === f} onChange={() => save({ format: f })} /> {l}</label>)}
-      <p className="muted small">The same script renders in either frame: the camera re-frames every shot. Changing it rebuilds from the Edit stage.</p>
-      <h3>Gates (where the autopilot stops)</h3>
-      {Object.keys(GATE_LABEL).map((g) => <label key={g} className="block"><input type="checkbox" checked={!!s.gates[g]} onChange={(e) => save({ gates: { [g]: e.target.checked } })} /> {GATE_LABEL[g]}</label>)}
-      <p className="muted small">The autopilot always stops when it finds a problem: script errors, an animation glitch, wrong loudness, a failed stage.</p>
-      <label className="block"><input type="checkbox" checked={!!s.draft} onChange={(e) => save({ draft: e.target.checked })} /> Draft render (half resolution, ~4× faster)</label>
-      <h3>Run manually</h3>
-      <div className="row wrap">{(cfg ? cfg.stages : []).map((st) => <button key={st} className="ghost small" onClick={() => run(st, st)}>{STAGE_LABEL[st]}</button>)}</div>
-      <p className="muted small">Paid stages (Script, Voiceover, Direction) keep their existing take here; a fresh take goes through the stage bar and its confirmation.</p>
-      <p className="muted small">Last change: {ago(ep.updated)}</p>
+    <div className="settings-list narrow">
+      <div className="set"><span className="label" title="The camera re-frames every shot; changing it rebuilds from the Edit stage">Frame</span>
+        {FORMATS.map(([f, l]) => <label key={f} className="check"><input type="radio" name="fmt" checked={fmt === f} onChange={() => save({ format: f })} />{l}</label>)}</div>
+      <div className="set"><span className="label" title="The autopilot always stops on a problem too">Stop at gates</span>
+        {Object.keys(GATE_LABEL).map((g) => <label key={g} className="check"><input type="checkbox" checked={!!s.gates[g]} onChange={(e) => save({ gates: { [g]: e.target.checked } })} />{GATE_LABEL[g]}</label>)}</div>
+      <div className="set"><span className="label">Render</span><label className="check"><input type="checkbox" checked={!!s.draft} onChange={(e) => save({ draft: e.target.checked })} />Draft (half resolution, ~4× faster)</label></div>
+      <div className="set"><span className="label" title="Paid stages keep their existing take here; a fresh take goes through Run stage and its confirmation">Rerun, keep takes</span>
+        <div className="row wrap">{(cfg ? cfg.stages : []).map((st) => <button key={st} className="btn small" onClick={() => run(st, st)}>{STAGE_LABEL[st]}</button>)}</div></div>
+      <p className="muted small" style={{ marginTop: 12 }}>Last change {ago(ep.updated)}</p>
     </div>
   );
 }
