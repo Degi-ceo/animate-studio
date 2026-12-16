@@ -1,7 +1,7 @@
 // the production line on screen: a stepper per job, the live log, and the gate report when a script is refused
 import { useEffect, useRef, useState } from 'react';
 import { api, useData, useEvents, STEP_LABEL, PAID_STEPS, ACTIVE, ago } from './api.js';
-import { Dot } from './ui.jsx';
+import { Dot, Icon } from './ui.jsx';
 
 export function useJobs() {
   const [jobs, reload, , setJobs] = useData('/api/jobs');
@@ -173,11 +173,11 @@ export function JobDock({ jobs }) {
         <button className="btn quiet small" style={{ padding: 0, color: 'var(--text)' }} onClick={() => setOpen(!open)} aria-expanded={open}><b className="ellipsis" style={{ fontWeight: 500 }}>{TITLE(last)}</b></button>
         <span className={`meter ${last.status === 'failed' ? 'bad' : ''}`}><i style={{ width: `${pct}%` }} /></span>
         <span className="muted small">{ACTIVE(last) ? <>{last.status === 'queued' ? 'queued' : stage || 'starting'}{last.progress && last.progress.total ? ` ${Math.round(100 * p)}%` : ''} · step {Math.min(done + 1, steps.length || 1)}/{steps.length || 1}</> : `failed${stage ? ` at ${stage}` : ''}`}</span>
-        {eta != null && <span className="muted small mono">ETA {fmt(eta)}</span>}
+        {eta != null && <span className="muted small num">ETA {fmt(eta)}</span>}
         <span className="grow" />
         {queued > 0 && <span className="muted small">+{queued} queued</span>}
         <button className="btn small quiet" onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Details'}</button>
-        {!ACTIVE(last) && <button className="x" title="Dismiss" onClick={() => { setDismissed(last.id); setOpen(false); }}>✕</button>}
+        {!ACTIVE(last) && <button className="x" title="Dismiss" onClick={() => { setDismissed(last.id); setOpen(false); }}><Icon name="X" /></button>}
       </div>
       {open && <div className="dock-body"><JobCard job={last} /></div>}
     </aside>

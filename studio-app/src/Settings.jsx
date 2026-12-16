@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import Modal from './Modal.jsx';
-import { Dot } from './ui.jsx';
+import { Dot, Icon } from './ui.jsx';
 import { CHARS_PER_EPISODE } from './Command.jsx';
 
 export default function SettingsDrawer() {
@@ -25,7 +25,7 @@ function Settings({ onClose }) {
   const c = s.config, list = (voices && voices.voices) || [];
   const voiceId = c.voiceId || (list[0] && list[0].id) || '';
   return (
-    <Modal title="Settings" drawer onClose={onClose} actions={<><span className="muted small grow">{saved ? '✓ Saved' : 'Saved on change · keys stay in .env'}</span><button onClick={onClose}>Done</button></>}>
+    <Modal title="Settings" drawer onClose={onClose} actions={<><span className="muted small grow">{saved ? <><Icon name="Check" size={13} /> Saved</> : 'Saved on change · keys stay in .env'}</span><button onClick={onClose}>Done</button></>}>
       {err && <div className="err small">{err}</div>}
       <section className="set-sec">
         <h4>API connections</h4>
@@ -36,7 +36,7 @@ function Settings({ onClose }) {
               <span className="who"><Dot tone={has ? 'ok' : 'bad'} />{name}</span>
               <span className="muted small grow">{has ? `${env} set` : `add ${env} to .env`}</span>
               <button className="btn small" disabled={t && t.busy} onClick={() => test(id)} title="Free: no tokens, no characters">{t && t.busy ? 'Testing…' : 'Test'}</button>
-              {t && !t.busy && <div className={`test-res ${t.ok ? 'ok' : 'bad'}`}>{t.ok ? '✓' : '✗'} {t.detail}</div>}
+              {t && !t.busy && <div className={`test-res ${t.ok ? 'ok' : 'bad'}`}><Icon name={t.ok ? 'Check' : 'X'} size={13} /> {t.detail}</div>}
             </div>
           );
         })}
@@ -47,7 +47,7 @@ function Settings({ onClose }) {
           <div className="kv">
             <span>ElevenLabs characters left</span><b>{h.quota.available ? `${h.quota.left.toLocaleString('en')} · ≈ ${Math.floor(h.quota.left / CHARS_PER_EPISODE)} episodes` : h.quota.reason || '–'}</b>
             {h.quota.available && <><span>Used this period</span><b>{h.quota.used.toLocaleString('en')} / {h.quota.limit.toLocaleString('en')}{h.quota.resetAt ? ` · resets ${new Date(h.quota.resetAt).toLocaleDateString('en-GB')}` : ''}</b></>}
-            <span>Missing assets</span><b><a href="#/assets" onClick={onClose}>{h.missing.count} props · {h.missing.uses} asks ›</a></b>
+            <span>Missing assets</span><b><a href="#/assets" onClick={onClose}>{h.missing.count} props · {h.missing.uses} asks</a></b>
             <span>Episodes</span><b>{h.episodes.ready} ready · {h.episodes.posted} posted · {h.episodes.total} total</b>
           </div>
           <div style={{ marginTop: 10 }}><button className="btn small quiet" onClick={() => api.get('/api/health?fresh=1').then(setH)}>Refresh quota</button></div>

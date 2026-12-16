@@ -1,6 +1,14 @@
 // Small shared building blocks: a status dot, the PAID tag, segmented tabs and a popover menu.
 // Everything is flat: one panel colour, 1 px lines, one accent for paid actions.
 import { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, Circle, Clapperboard, Copy, Download, ExternalLink, FileText, Film, Keyboard, LayoutGrid, ListOrdered, MoreHorizontal, Music, Pause, PenLine, Play, Plus, RefreshCw, RotateCcw, Search, Settings, Sparkles, Square, Upload, X, Wand2, AudioLines, Mic } from 'lucide-react';
+const L = { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, Circle, Clapperboard, Copy, Download, ExternalLink, FileText, Film, Keyboard, LayoutGrid, ListOrdered, MoreHorizontal, Music, Pause, PenLine, Play, Plus, RefreshCw, RotateCcw, Search, Settings, Sparkles, Square, Upload, X, Wand2, AudioLines, Mic };
+
+// one icon set (Lucide) at one size and stroke everywhere: <Icon name="Play" />
+export function Icon({ name, size = 16, className = '', ...rest }) {
+  const C = L[name] || L.Circle;
+  return <C size={size} strokeWidth={1.75} className={`ico ${className}`} aria-hidden="true" {...rest} />;
+}
 
 export const Dot = ({ tone = 'faint', title }) => <i className={`dot ${tone}`} title={title} />;
 export const PaidTag = ({ title = 'Calls a paid API (Claude and/or ElevenLabs) after a confirmation' }) => <span className="paid-tag" title={title}>PAID</span>;
