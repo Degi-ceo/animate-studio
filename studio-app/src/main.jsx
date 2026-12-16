@@ -15,18 +15,18 @@ function App() {
   const [jobs] = useJobs();
   const ep = /^#\/ep\/([a-z0-9-]+)/.exec(hash), assets = /^#\/(assets|library)/.test(hash), queue = /^#\/queue/.test(hash);
   const running = jobs.filter(ACTIVE).length;
-  const NAV = [['#/', 'Studio / Episodes', '▦', !ep && !assets && !queue || !!ep], ['#/assets', 'Audio & Assets', '♫', assets], ['#/queue', 'Queue / Logs', '≡', queue, running]];
+  const NAV = [['#/', 'Episodes', '▦', !ep && !assets && !queue || !!ep], ['#/assets', 'Audio & Assets', '♫', assets], ['#/queue', 'Queue & Logs', '≡', queue, running]];
+  const last = jobs[jobs.length - 1], dock = !queue && (running > 0 || (last && last.status === 'failed'));
   return (
     <div className="shell">
       <nav className="side">
-        <a href="#/" className="brand"><span className="logo">●</span><span>Animate<b>Studio</b></span></a>
-        {NAV.map(([href, label, icon, on, n]) => <a key={href} href={href} className={`nav ${on ? 'on' : ''}`}><span className="ico">{icon}</span>{label}{n ? <span className="count">{n}</span> : null}</a>)}
+        <a href="#/" className="brand"><span className="logo" /><span>Animate Studio</span></a>
+        {NAV.map(([href, label, icon, on, n]) => <a key={href} href={href} className={`nav ${on ? 'on' : ''}`}><span className="ico">{icon}</span><span className="lbl">{label}</span>{n ? <span className="count"><i className="dot live" />{n}</span> : null}</a>)}
         <div className="grow" />
-        <button className="nav settings-link" onClick={openSettings}><span className="ico">⚙</span>Settings</button>
-        <div className="legend small" title="FREE: no API at all · PAID: calls Claude and/or ElevenLabs"><span><i className="dot free" />FREE · no API</span><span><i className="dot paid" />PAID · API</span></div>
+        <button className="nav" onClick={openSettings}><span className="ico">⚙</span><span className="lbl">Settings</span></button>
       </nav>
-      <div className="content">
-        {ep ? <div className="page"><Episode slug={ep[1]} key={ep[1]} /></div> : assets ? <Assets /> : queue ? <QueuePage jobs={jobs} /> : <Command jobs={jobs} />}
+      <div className={`content ${dock ? 'with-dock' : ''}`}>
+        {ep ? <Episode slug={ep[1]} key={ep[1]} /> : assets ? <Assets /> : queue ? <QueuePage jobs={jobs} /> : <Command jobs={jobs} />}
       </div>
       {!queue && <JobDock jobs={jobs} />}
       <SettingsDrawer />
