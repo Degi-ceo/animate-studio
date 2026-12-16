@@ -4,13 +4,23 @@ import { Icon, Dot, useCopy } from '../ui.jsx';
 import { qaFacts, parseQa } from './util.js';
 
 // Tier 3: the luminous QA & Publish pack. Real qa.txt numbers (Duration, Loudness, True Peak, Loop Gap, Rules),
-// where it is posted (the publish endpoint), the MP4, and post.txt to copy (edit the copy freely; the file on disk
-// is rewritten by the post stage). The full report as key–value rows, the raw text one click away.
+// where it is posted (the publish endpoint), the MP4, and post.txt: edit the caption and hashtags and Save
+// (PUT /post → post.json + a rebuilt post.txt; a later post stage keeps the edit), or just copy it. The full report as key–value rows, the raw text one click away.
 const tone = (ok) => (ok == null ? 'text-white' : ok ? 'text-emerald-400' : 'text-amber-300');
 export default function QaPack({ ep, onChange, onRun, running, packRef, gateIssues }) {
   const f = qaFacts(ep.qa), [copied, copy] = useCopy(), [rawCopied, copyRaw] = useCopy(), [err, setErr] = useState(null);
   const [post, setPost] = useState(ep.caption || '');
   useEffect(() => { setPost(ep.caption || ''); }, [ep.caption]);
+  const [saving, setSaving] = useState(false), [saved, setSaved] = useState(false);
+  const dirty = post.trim() !== (ep.caption || '').trim();
+  const save = async () => {
+    // hashtags are the #words; the caption is everything else
+    const tags = post.match(/#[\p{L}\p{N}_]+/gu) || [];
+    const caption = post.replace(/#[\p{L}\p{N}_]+/gu, ' ').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+    setErr(null); setSaving(true);
+    try { await api.put(`/api/episodes/${ep.slug}/post`, { caption, hashtags: tags }); setSaved(true); setTimeout(() => setSaved(false), 2500); onChange(); }
+    catch (x) { setErr(x.message); } finally { setSaving(false); }
+  };
   const pub = async (platform) => { setErr(null); try { await api.put(`/api/episodes/${ep.slug}/publish`, { platform, on: !(ep.publish || {})[platform] }); onChange(); } catch (x) { setErr(x.message); } };
   const mp4 = ep.video && !/-draft\.mp4$/.test(ep.video) ? ep.video : null;
   const file = mp4 ? mp4.split('/').pop().split('?')[0] : null;
@@ -56,14 +66,17 @@ export default function QaPack({ ep, onChange, onRun, running, packRef, gateIssu
 
       <div className="relative z-10 space-y-2">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-mono text-[11px] text-slate-400">post.txt{post !== (ep.caption || '') ? ' · edited copy' : ''}</span>
+          <span className="font-mono text-[11px] text-slate-400 flex items-center gap-2">post.txt{dirty ? <span className="text-amber-300">· unsaved edit</span> : saved ? <span data-post-saved className="text-emerald-300 flex items-center gap-1"><Icon name="Check" size={12} />Saved to post.txt</span> : null}</span>
           {ep.caption ? (
+            <div className="flex items-center gap-3">
+            {dirty && <button className="btn emerald small" disabled={saving || !post.trim()} onClick={save}><Icon name="Save" size={13} />{saving ? 'Saving…' : 'Save'}</button>}
             <button onClick={() => copy(post)} className="text-xs text-cyan-300 hover:text-cyan-200 font-semibold flex items-center gap-1.5 transition">
               <Icon name={copied ? 'Check' : 'Copy'} size={14} className={copied ? 'text-emerald-400' : ''} />{copied ? 'Copied!' : 'Copy caption & hashtags'}
             </button>
+            </div>
           ) : <button className="btn small" disabled={running || !ep.video} onClick={() => onRun('post')}>Make post pack</button>}
         </div>
-        <textarea rows={3} value={post} onChange={(e) => setPost(e.target.value)} placeholder="No post.txt yet." className="w-full !rounded-2xl !bg-[#080A14]/85 !p-3.5 focus:!border-cyan-400 resize-none" />
+        <textarea rows={3} aria-label="post.txt caption and hashtags" value={post} onChange={(e) => setPost(e.target.value)} placeholder="No post.txt yet." className="w-full !rounded-2xl !bg-[#080A14]/85 !p-3.5 focus:!border-cyan-400 resize-none" />
       </div>
       {err && <div className="err relative z-10">{err}</div>}
 

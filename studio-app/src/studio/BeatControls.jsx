@@ -13,7 +13,11 @@ const offSm = 'bg-[#080A14] border-white/[0.08] text-slate-400 hover:text-white'
 export default function BeatControls({ i, b, n, edit, C, issues, sp, music, focus, onFocused }) {
   const shots = shotsOf(b), [j, setJ] = useState(0), s = shots[Math.min(j, shots.length - 1)] || {};
   const { tags, text } = splitTags(b.say);
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState(false), [q, setQ] = useState('');
+  // a quick filter for the big catalogue: the chosen option always stays visible
+  const big = (C.scenes || []).length + (C.actions || []).length > 24, ql = q.trim().toLowerCase();
+  const vis = (list, cur) => (ql ? (list || []).filter((x) => x.toLowerCase().includes(ql) || x === cur) : list || []);
+  const none = (list, cur) => ql && !(list || []).some((x) => x !== cur && x.toLowerCase().includes(ql));
   const say = useRef(null), root = useRef(null);
   const ms = musicStyle(music);
   const bad = (f) => issues.some((e) => e.at && e.at.field === f && (e.at.shot || 0) === j);
@@ -36,14 +40,14 @@ export default function BeatControls({ i, b, n, edit, C, issues, sp, music, focu
   const toggleFx = (x) => { const cur = s.fx || []; set('fx')(cur.includes(x) ? cur.filter((y) => y !== x) : [...cur, x]); };
   const toggleSfx = (x) => edit((d) => { const cur = d.beats[i].sfx || []; const nx = cur.includes(x) ? cur.filter((y) => y !== x) : [...cur, x]; if (nx.length) d.beats[i].sfx = nx; else delete d.beats[i].sfx; }, 'sfx');
   const setMusic = (m) => edit((d) => { if (m && m !== b.music) d.beats[i].music = m; else delete d.beats[i].music; }, 'music');
-  const L = ({ children, f }) => <label className={`text-[11px] font-semibold uppercase tracking-wider block mb-2 ${f && bad(f) ? 'text-rose-300' : 'text-slate-400'}`}>{children}{f && bad(f) && <span className="ml-1.5 normal-case tracking-normal font-mono text-rose-400">· issue</span>}</label>;
+  const L = ({ children, f, tight }) => <label className={`text-[11px] font-semibold uppercase tracking-wider block ${tight ? '' : 'mb-2'} ${f && bad(f) ? 'text-rose-300' : 'text-slate-400'}`}>{children}{f && bad(f) && <span className="ml-1.5 normal-case tracking-normal font-mono text-rose-400">· issue</span>}</label>;
 
   return (
     <div ref={root} className="p-6 flex flex-col justify-between gap-5 min-w-0">
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className={`font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-gradient-to-r ${ms.gradient} text-white shadow-md`}>BEAT {String(i + 1).padStart(2, '0')}</span>
+            <span data-active-beat={i} className={`font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-gradient-to-r ${ms.gradient} text-white shadow-md`}>BEAT {String(i + 1).padStart(2, '0')}</span>
             <span className="font-mono text-xs text-slate-300">{sp ? `${sp.at.toFixed(1)}s – ${sp.end.toFixed(1)}s${sp.est ? ' (est.)' : ''}` : 'not timed'}</span>
             <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] border ${ms.pill}`} title={b.music ? 'set on this beat' : 'carried over from an earlier beat'}>♪ {music}</span>
             <span className="font-mono text-[10px] text-slate-500">{i + 1}/{n}</span>
@@ -88,9 +92,19 @@ export default function BeatControls({ i, b, n, edit, C, issues, sp, music, focu
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
           <div className="md:col-span-7" data-field="scene">
-            <L f="scene">Scene</L>
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <L f="scene" tight>Scene</L>
+              {big && (
+                <label className="relative flex items-center">
+                  <Icon name="Search" size={12} className="absolute left-2.5 text-slate-500 pointer-events-none" />
+                  <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape' && q) { e.stopPropagation(); setQ(''); } }}
+                    aria-label="Filter catalogue" title="Filters scenes, moods and actions" placeholder="filter…" className="!h-7 !w-[150px] !pl-7 !pr-6 !py-0 !rounded-lg !text-[11px] font-mono" />
+                  {q && <button onClick={() => setQ('')} aria-label="Clear filter" className="absolute right-1.5 text-slate-500 hover:text-white"><Icon name="X" size={12} /></button>}
+                </label>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1.5">
-              {(C.scenes || []).map((sc) => {
+              {vis(C.scenes, s.scene).map((sc) => {
                 const on = s.scene === sc, col = sceneColor(sc);
                 return (
                   <button key={sc} onClick={() => set('scene')(sc)} className={`px-3 py-1.5 rounded-xl text-xs border flex items-center gap-1.5 transition ${on ? `${col.active} font-semibold` : off}`}>
@@ -98,6 +112,7 @@ export default function BeatControls({ i, b, n, edit, C, issues, sp, music, focu
                   </button>
                 );
               })}
+              {none(C.scenes, s.scene) && <span className="px-2 py-1.5 font-mono text-[11px] text-slate-500">no match</span>}
               {s.scene && !(C.scenes || []).includes(s.scene) && <span className="px-3 py-1.5 rounded-xl text-xs border border-rose-400/50 text-rose-200">{s.scene} (not in catalogue)</span>}
             </div>
           </div>
@@ -116,18 +131,20 @@ export default function BeatControls({ i, b, n, edit, C, issues, sp, music, focu
           <div data-field="mood">
             <L f="mood">Mood</L>
             <div className="flex flex-wrap gap-1.5">
-              {(C.moods || []).map((m) => {
+              {vis(C.moods, s.mood).map((m) => {
                 const mc = moodColor(m), on = s.mood === m;
                 return <button key={m} onClick={() => set('mood')(m)} className={`px-2.5 py-1.5 rounded-xl text-xs border flex items-center gap-1.5 transition ${on ? `${mc.active} font-semibold` : off}`}><span className="w-2 h-2 rounded-full" style={{ backgroundColor: mc.dot }} /><span>{m}</span></button>;
               })}
+              {none(C.moods, s.mood) && <span className="px-2 py-1.5 font-mono text-[11px] text-slate-500">no match</span>}
             </div>
           </div>
           <div data-field="action">
             <L f="action">Action</L>
             <div className="flex flex-wrap gap-1.5">
-              {(C.actions || []).map((a) => (
+              {vis(C.actions, s.action).map((a) => (
                 <button key={a} onClick={() => set('action')(a)} className={`px-2.5 py-1.5 rounded-xl font-mono text-[11px] border transition ${s.action === a ? 'bg-gradient-to-r from-indigo-500/30 to-violet-500/30 border-violet-400 text-white font-semibold shadow-[0_0_12px_rgba(139,92,246,0.3)]' : off}`}>{a}</button>
               ))}
+              {none(C.actions, s.action) && <span className="px-2 py-1.5 font-mono text-[11px] text-slate-500">no match</span>}
             </div>
           </div>
         </div>

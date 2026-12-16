@@ -53,7 +53,7 @@ export default function Timeline({ D, spans, draft, music, sfx, active, bad, onP
               const on = i === active, ms = musicStyle(music.find((m) => b.at >= m.t - 0.01 && b.at < m.end)?.mood || 'bouncy');
               const s0 = (draft && draft.beats[i] && shotsOf(draft.beats[i])[0]) || {};
               return (
-                <button key={i} title={`Beat ${i + 1} · ${b.at.toFixed(1)}–${b.end.toFixed(1)} s · ${s0.scene || ''}`} onMouseDown={(e) => { e.stopPropagation(); onPick(i); }}
+                <button key={i} data-tl-beat={i} title={`Beat ${i + 1} · ${b.at.toFixed(1)}–${b.end.toFixed(1)} s · ${s0.scene || ''}`} onMouseDown={(e) => { e.stopPropagation(); onPick(i); }}
                   style={{ left: `calc(${pct(b.at)} + 1px)`, width: `calc(${pct(b.end - b.at)} - 3px)`, boxShadow: on ? `0 0 20px ${ms.glow}` : undefined }}
                   className={`absolute top-0 h-10 px-1.5 rounded-xl border text-left transition flex flex-col justify-center overflow-hidden ${on ? `bg-gradient-to-br ${ms.gradient} text-white border-white/60 font-bold z-10` : bad.has(i) ? 'bg-rose-500/[0.18] border-rose-400/50 text-rose-200 hover:bg-rose-500/25' : 'bg-white/[0.05] border-white/[0.08] text-slate-200 hover:bg-white/[0.11] hover:border-white/25'}`}>
                   <span className="flex items-center justify-between gap-1">

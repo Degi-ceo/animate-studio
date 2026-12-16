@@ -1,5 +1,6 @@
 // post.txt: the publishing pack of a finished episode (title, caption, hashtags, duration, loudness, QA,
-// paths to the MP4 and the shot sheet).
+// paths to the MP4 and the shot sheet). Caption + hashtags come from post.json (edited in the studio) when it
+// exists, else from episode.json's post.
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -22,7 +23,7 @@ function build(ctx) {
   const video = [ctx.file(`${ctx.slug}.mp4`), ctx.file(`${ctx.slug}-draft.mp4`)].find((f) => fs.existsSync(f)) || null;
   const sheet = ['shotsheet.jpg', 'shotsheet.png'].map((f) => ctx.file(f)).find((f) => fs.existsSync(f)) || null;
   const qa = fs.existsSync(ctx.file('qa.txt')) ? fs.readFileSync(ctx.file('qa.txt'), 'utf8') : '';
-  const q = qaStatus(qa), post = ep.post || {};
+  const q = qaStatus(qa), post = readJSON(ctx.file('post.json')) || ep.post || {}; // post.json: the studio's edit wins
   const tags = (post.hashtags && post.hashtags.length ? post.hashtags : ['#storytime', '#relatable', '#animation']).map((h) => (h.startsWith('#') ? h : '#' + h));
   const caption = post.caption || idea.hook || ep.premise || '';
   const rel = (f) => (f ? path.relative(ctx.root, f) : '(missing)');

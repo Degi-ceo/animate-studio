@@ -213,7 +213,7 @@ function Card({ e, busy, onCands, onChange, showToast }) {
           <div className="flex gap-1.5">
             {[['tiktok', 'TT', 'TikTok'], ['shorts', 'YT', 'YouTube Shorts']].map(([k, l, name]) => {
               const on = e.publish && e.publish[k];
-              return <button key={k} disabled={draft} onClick={() => pub(k)} title={on ? `Posted on ${name} ${new Date(on).toLocaleDateString('en-GB')} · click to undo` : draft ? 'Render first' : `Mark as posted on ${name}`}
+              return <button key={k} aria-pressed={!!on} aria-label={`${name} posted`} disabled={draft} onClick={() => pub(k)} title={on ? `Posted on ${name} ${new Date(on).toLocaleDateString('en-GB')} · click to undo` : draft ? 'Render first' : `Mark as posted on ${name}`}
                 className={`px-2.5 py-0.5 rounded-lg font-mono text-[10px] font-semibold border transition disabled:opacity-35 ${on ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200 shadow-[0_0_10px_rgba(16,185,129,0.25)]' : 'bg-[#080A14] border-white/[0.09] text-slate-400 hover:text-white'}`}>{l}</button>;
             })}
           </div>

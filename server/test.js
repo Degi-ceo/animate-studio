@@ -169,6 +169,30 @@ const S = require('./state');
   } finally { if (pubKeep) fs.writeFileSync(PUB, pubKeep); else fs.rmSync(PUB, { force: true }); }
   ok('publish tracking: TikTok ✓ / Shorts ✓ saved per episode, unknown platform → 400');
 
+  // post.txt edits: PUT /post → post.json + a rebuilt post.txt; episode.json untouched, no stage goes stale
+  const PD = path.join(S.EPISODES, 'zz-test-post');
+  fs.mkdirSync(PD, { recursive: true });
+  try {
+    fs.writeFileSync(path.join(PD, 'idea.json'), JSON.stringify({ slug: 'zz-test-post', title: 'Post test', hook: 'old hook' }));
+    fs.writeFileSync(path.join(PD, 'episode.json'), JSON.stringify({ title: 'Post test', post: { caption: 'from the script', hashtags: ['#old'] } }));
+    const st0 = S.stages('zz-test-post').map((x) => x.status).join();
+    const epBefore = fs.readFileSync(path.join(PD, 'episode.json'), 'utf8');
+    let [ps, pr] = await put('/api/episodes/zz-test-post/post', { caption: '  my new caption 💀 ', hashtags: ['storytime', '#relatable'] });
+    assert.strictEqual(ps, 200); assert.strictEqual(pr.caption, 'my new caption 💀\n\n#storytime #relatable');
+    const txt = fs.readFileSync(path.join(PD, 'post.txt'), 'utf8');
+    assert(/^CAPTION: my new caption 💀$/m.test(txt) && /^HASHTAGS: #storytime #relatable$/m.test(txt));
+    assert.strictEqual(fs.readFileSync(path.join(PD, 'episode.json'), 'utf8'), epBefore, 'episode.json untouched');
+    assert.strictEqual(S.stages('zz-test-post').map((x) => x.status).join(), st0, 'no stage goes stale');
+    // a later post stage keeps the edit
+    require('../pipeline/lib/post').build({ root: S.ROOT, slug: 'zz-test-post', file: (...q) => path.join(PD, ...q) });
+    assert(/^CAPTION: my new caption 💀$/m.test(fs.readFileSync(path.join(PD, 'post.txt'), 'utf8')));
+    for (const bad of [{ caption: '' }, { caption: 'x'.repeat(2201) }, { caption: 'ok', hashtags: 'nope' }, { caption: 'ok', hashtags: ['#a b'] }, { caption: 'ok', hashtags: Array(31).fill('#a') }]) {
+      [ps] = await put('/api/episodes/zz-test-post/post', bad); assert.strictEqual(ps, 400, JSON.stringify(bad).slice(0, 40));
+    }
+    [ps] = await put('/api/episodes/zz-no-such-ep/post', { caption: 'x' }); assert.strictEqual(ps, 404);
+  } finally { fs.rmSync(PD, { recursive: true, force: true }); }
+  ok('post.txt edits: saved to post.json + rebuilt post.txt, episode.json untouched (no stale stages), kept by the post stage, bad input → 400');
+
   // candidates: edit hook + twist (chosen → idea.json), 5 more needs a confirmation (402), voice locks the idea
   const CD = path.join(S.EPISODES, 'zz-test-cands');
   fs.mkdirSync(CD, { recursive: true });

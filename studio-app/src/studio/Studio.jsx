@@ -213,7 +213,7 @@ function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct
           {dirty && <span className="hidden lg:flex items-center gap-1.5 text-[11px] text-amber-300" title="Ctrl/Cmd+S saves"><Dot tone="warn" />Unsaved</span>}
           <button onClick={onSave} disabled={!dirty || saving} title="Save episode.json (Ctrl/Cmd+S)" className="btn">Save</button>
           <RunStage ep={ep} check={check} job={job} running={running} onRun={onRunStage} />
-          <Menu label={<><span className="hidden xl:inline">More</span><Icon name="ChevronDown" size={14} /></>} className="btn quiet" width={210} title="Direction, log, settings, candidates">
+          <Menu label={<><Icon name="MoreHorizontal" size={15} className="xl:hidden" /><span className="hidden xl:inline">More</span><Icon name="ChevronDown" size={14} className="hidden xl:inline" /></>} className="btn quiet" width={210} title="Direction, log, settings, candidates">
             <MenuItem onClick={() => onMore('plan')}><Icon name="FileText" size={14} />Direction · plan &amp; shots</MenuItem>
             <MenuItem onClick={() => onMore('log')}><Icon name="ListOrdered" size={14} />Log</MenuItem>
             <MenuItem onClick={() => onMore('settings')}><Icon name="Settings" size={14} />Episode settings</MenuItem>

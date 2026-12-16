@@ -78,7 +78,7 @@ function Shotsheet({ ep, tl, beat, onShot, onMake, running }) {
         {tl.SHOTS.map((s, i) => {
           const on = s.beat === beat;
           return (
-            <button key={i} onClick={() => onShot(s)} title={`${s.scene} · ${s.mood} · ${s.action}`} className={`text-left rounded-2xl p-1.5 border transition ${on ? 'border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_18px_rgba(34,211,238,0.3)]' : 'border-white/[0.08] bg-[#080A14]/70 hover:border-white/25'}`}>
+            <button key={i} data-sheet-cell={i} onClick={() => onShot(s)} title={`${s.scene} · ${s.mood} · ${s.action}`} className={`text-left rounded-2xl p-1.5 border transition ${on ? 'border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_18px_rgba(34,211,238,0.3)]' : 'border-white/[0.08] bg-[#080A14]/70 hover:border-white/25'}`}>
               <div className="rounded-xl bg-black bg-no-repeat" style={W ? { width: show, height: ch * k, backgroundImage: `url(${ep.shotsheet})`, backgroundSize: `${W * k}px auto`, backgroundPosition: `-${((i % 8) * cellW + 3) * k}px -${(Math.floor(i / 8) * cellH + 37) * k}px` } : { width: show, height: show * (land ? 9 / 16 : 16 / 9) }} />
               <div className="flex justify-between gap-1 mt-1.5 px-0.5 font-mono text-[10px]"><b className={on ? 'text-cyan-300' : 'text-white'}>{i + 1}</b><span className="text-slate-500">b{s.beat + 1}</span><span className="text-slate-400">{s.at.toFixed(1)}s</span></div>
             </button>
