@@ -101,7 +101,7 @@ export default function Stage({ ref, page, audio, video, tl, mode, setMode, safe
         </div>
       </div>
 
-      <div className={`relative z-10 ${land ? 'w-full aspect-video rounded-2xl' : 'w-[224px] aspect-[9/16] rounded-[24px]'} overflow-hidden border-2 border-white/15 bg-black transition-shadow duration-500`}
+      <div className={`relative z-10 ${land ? 'w-full aspect-video rounded-2xl' : 'w-[288px] aspect-[9/16] rounded-[24px]'} overflow-hidden border-2 border-white/15 bg-black transition-shadow duration-500`}
         style={{ boxShadow: `0 24px 60px rgba(0,0,0,0.85), 0 0 36px ${style.glow}` }}>
         {mode === 'live' && slots.map((src, i) => src && <iframe key={i} ref={frames[i]} src={src} title={`live ${i}`} className={`absolute inset-0 w-full h-full border-0 bg-black ${i === shown ? 'opacity-100 z-[1]' : 'opacity-0'}`} onLoad={() => setLoaded((l) => { const n = [...l]; n[i] = true; return n; })} />)}
         {mode === 'final' && hasVideo && <video ref={vid} src={video} playsInline className="absolute inset-0 w-full h-full z-[1] bg-black" onEnded={() => setPlaying(false)} onLoadedMetadata={(e) => { e.target.currentTime = want.current; }} />}

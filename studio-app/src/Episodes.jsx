@@ -36,7 +36,7 @@ export default function Episodes({ jobs }) {
   const pending = health ? health.pending : [];
 
   return (
-    <div className="max-w-[1240px] mx-auto px-6 pt-8 pb-32 space-y-7">
+    <div className="max-w-[1240px] mx-auto px-6 pt-8 pb-40 space-y-7">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-indigo-100 to-cyan-200 bg-clip-text text-transparent">Episodes</h1>

@@ -134,7 +134,7 @@ export default function Studio({ slug }) {
         onRebuild={() => save(() => produce('score', 'post'))} onRevoice={() => setAsk({ st: 'voice', through: true, save: true })}
         onStop={() => act(() => api.post(`/api/jobs/${job.id}/cancel`))} />
 
-      <main className="max-w-[1240px] w-full mx-auto px-6 pt-6 pb-32 space-y-6">
+      <main className="max-w-[1240px] w-full mx-auto px-6 pt-6 pb-40 space-y-6">
         {p && !running && <GateNotice p={p} note={note} setNote={setNote} run={run} approve={() => act(() => api.post(`/api/episodes/${slug}/approve`))} />}
         {err && <div className="err">{err}</div>}
 
@@ -147,7 +147,7 @@ export default function Studio({ slug }) {
           </section>
         ) : (
           <>
-            <section className="glass-panel rounded-3xl border border-white/[0.10] overflow-hidden grid grid-cols-1 lg:grid-cols-[360px_1fr]">
+            <section className="glass-panel rounded-3xl border border-white/[0.10] overflow-hidden grid grid-cols-1 lg:grid-cols-[400px_1fr]">
               <Stage ref={pv} page={live && live.page} audio={ep.audio} video={ep.video && `${ep.video}?v=${ep.stages.find((s) => s.id === 'render').at}`} tl={tlFor}
                 mode={mode || 'live'} setMode={setMode} safe={safe} setSafe={setSafe} activeBeat={i} onBeat={(k, quiet) => jumpTo(k, quiet)} status={liveMsg} land={land} style={ms} onPlaying={setPlaying}
                 onPrev={() => jumpTo(Math.max(0, i - 1))} onNext={() => jumpTo(Math.min(draft.beats.length - 1, i + 1))} />

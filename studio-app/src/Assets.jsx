@@ -72,7 +72,7 @@ export default function Assets() {
   const TABS = [['music', 'Music', audio ? audio.music.length : null], ['sfx', 'SFX', audio ? audio.sfx.length : null], ['catalogue', 'Catalogue'], ['missing', 'Missing', rows.length], ['plugins', 'Plugins']];
 
   return (
-    <div className="max-w-[1040px] mx-auto px-6 pt-8 pb-32 space-y-6">
+    <div className="max-w-[1040px] mx-auto px-6 pt-8 pb-40 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-violet-200 bg-clip-text text-transparent">Audio &amp; Assets</h1>
