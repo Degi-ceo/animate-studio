@@ -40,7 +40,8 @@ const body = (req) => new Promise((resolve, reject) => {
 function serveFile(req, res, base, rel) {
   const f = path.resolve(base, '.' + path.posix.normalize('/' + decodeURIComponent(rel)));
   if (!f.startsWith(base + path.sep) && f !== base) return send(res, 403, { error: 'forbidden' });
-  let st; try { st = fs.statSync(f); } catch (e) { return send(res, 404, { error: 'not found' }); }
+  // the engine probes an optional brand kit next to every page: a missing one is "no brand", not an error
+  let st; try { st = fs.statSync(f); } catch (e) { return path.basename(f) === 'brand.json' ? send(res, 200, null) : send(res, 404, { error: 'not found' }); }
   if (st.isDirectory()) return serveFile(req, res, base, path.posix.join(rel, 'index.html'));
   const type = TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream';
   const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
@@ -212,6 +213,24 @@ route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/publish$/, async (req, m) => {
   const out = S.setPublished(m[1], String(b.platform || ''), !!b.on);
   J.emit('episode', { slug: m[1] });
   return { slug: m[1], publish: out };
+});
+// post.txt edits from the QA pack: kept in post.json (episode.json is untouched, so no stage goes stale) and
+// post.txt is rebuilt right away (free: ffprobe only); a later post stage keeps the edit
+route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/post$/, async (req, m) => {
+  const dir = S.dirOf(m[1]);
+  if (!fs.existsSync(dir)) throw Object.assign(new Error('no such episode'), { status: 404 });
+  const b = await body(req);
+  const caption = typeof b.caption === 'string' ? b.caption.trim() : '';
+  if (!caption || caption.length > 2200) throw Object.assign(new Error('caption: 1-2200 characters'), { status: 400 });
+  if (b.hashtags != null && !Array.isArray(b.hashtags)) throw Object.assign(new Error('hashtags: a list of strings'), { status: 400 });
+  const raw = b.hashtags || [];
+  if (raw.length > 30 || raw.some((h) => typeof h !== 'string')) throw Object.assign(new Error('hashtags: up to 30 strings'), { status: 400 });
+  const hashtags = raw.map((h) => h.trim().replace(/^#*/, '')).filter((h) => /^[\p{L}\p{N}_]{1,60}$/u.test(h)).map((h) => '#' + h);
+  if (hashtags.length !== raw.filter((h) => h.trim()).length) throw Object.assign(new Error('hashtags: letters, digits and _ only'), { status: 400 });
+  fs.writeFileSync(path.join(dir, 'post.json'), JSON.stringify({ caption, hashtags, updated: new Date().toISOString() }, null, 2) + '\n');
+  require('../pipeline/lib/post').build({ root: S.ROOT, slug: m[1], file: (...p) => path.join(dir, ...p) });
+  J.emit('episode', { slug: m[1] });
+  return { slug: m[1], caption: S.caption(dir), post: { caption, hashtags } };
 });
 // studio health: keys (yes/no only), the ElevenLabs character quota (cached 5 min, safe fallback), missing assets,
 // drafts waiting for a candidate pick
