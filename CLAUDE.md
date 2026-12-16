@@ -43,16 +43,19 @@ studio/                   the renderer (runs in the browser)
   engine/                 vendored toolkit: render.js (stills, sheet, video, mux), audio/, video/
   engine/video/chars.js   LEGACY: only used by `render.js cast`. Do not edit it for episode work.
 server/, studio-app/      the local web app (API + UI); `npm test` runs server/test.js
-                          UI (English; 3 graphite surfaces, Inter + JetBrains Mono, Lucide icons, mustard accent
-                          for the main CTA/playhead/selection, status = dots, amber PAID tag only on paid actions;
-                          primitives incl. <Icon> in studio-app/src/ui.jsx; the studio collapses the sidebar to a rail): Episodes (56 px bar: filters, search, sort,
-                          status → Settings, + New Episode drawer = Autopilot / Manual idea), Episode Studio
-                          (#/ep/<slug>: one top bar with word pill, Save, Run stage ▾, Rebuild / Save & re-record;
-                          tabs Beats (list + inspector, live gate POST /validate) | Shotsheet | Publish & QA, More ▾;
-                          9:16 Live Canvas from the unsaved draft POST /live), Audio & Assets tabs (server/audio.js:
-                          upload → ffmpeg-normalized sample + SOURCES.md row, revert to synth), Queue & Logs, a job
-                          dock only while a job runs or failed, Settings drawer (studio.config.json). Paid ranges need
-                          confirm/paid: true (POST /api/autopilot, /produce, /candidates/more), else 402
+                          UI (English; React + Vite + Tailwind v4, "prism" look: #07080F base, glass panels, mood-reactive
+                          aurora, cyan playhead, emerald QA, amber PAID; colours in studio-app/src/theme.js, primitives
+                          incl. <Icon>, Pills, Menu, SpectrumBars in ui.jsx; no sidebar, one floating dock: Episodes ·
+                          Studio · Audio · Queue · live SSE job pill · + New · Settings): Episodes bento (#/: filters,
+                          search, pending-candidates banner, hero + Quick Autopilot, library cards with TT/YT toggles),
+                          Studio top to bottom (#/ep/<slug>, src/studio/: top bar with word pill, Save, Run stage ▾,
+                          More ▾ drawer, Rebuild / Re-voice PAID; tier 1 9:16 stage (Live Canvas POST /live) + beat
+                          controls with gate issues (POST /validate); tier 2 multi-track timeline; tier 3 Script & Beats
+                          (| Shotsheet) and the QA & Publish pack), Audio & Assets hub (#/assets, server/audio.js: upload
+                          → ffmpeg-normalized sample + SOURCES.md row, revert to synth; catalogue, missing, plugins),
+                          Queue & Logs, New Episode drawer, Settings drawer (studio.config.json). Every paid action goes
+                          through PaidConfirm; paid ranges need confirm/paid: true (POST /api/autopilot, /produce,
+                          /candidates/more), else 402
 assets/audio/             optional samples: music/<mood>, sfx/<name> (see its README)
 ```
 

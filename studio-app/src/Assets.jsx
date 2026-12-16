@@ -1,13 +1,14 @@
-// Audio & Assets: the samples the sound stage prefers over its synthesized sounds (upload or drop anywhere on the
+// Audio & Assets hub: the samples the sound stage prefers over its synthesized sounds (upload or drop anywhere on the
 // window, or onto a row to replace that sound; normalized by the server; revert to synth), the catalogue the
 // writer may use, what stories are still missing (missing-assets.json) and the plugin library.
 import { useEffect, useRef, useState } from 'react';
 import { useData } from './api.js';
 import Modal from './Modal.jsx';
 import Library from './Library.jsx';
-import { Dot, Tabs, Icon } from './ui.jsx';
+import { Dot, Icon, SpectrumBars } from './ui.jsx';
+import { musicStyle } from './theme.js';
 
-const SRC = { cc0: ['CC0 sample', 'ok'], custom: ['Custom', 'warn'], synth: ['Synth', 'muted'] };
+const SRC = { cc0: ['CC0', 'bg-emerald-500/[0.18] border-emerald-400/40 text-emerald-200'], custom: ['Custom', 'bg-cyan-500/[0.18] border-cyan-400/40 text-cyan-200'], synth: ['Synth', 'bg-violet-500/[0.18] border-violet-400/40 text-violet-200'] };
 const fmtLen = (s) => (s == null ? '' : s >= 10 ? `${Math.round(s)} s` : `${s.toFixed(2)} s`);
 const NORMALIZE = 'Normalized on the server: 44.1 kHz, leading silence under −50 dB trimmed, peak −1 dBFS; music → MP3 192 kbps, sfx → 16-bit WAV; SOURCES.md updated';
 
@@ -68,92 +69,120 @@ export default function Assets() {
   const rows = Object.entries((mis && mis.assets) || {}).sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0]));
   const C = (cfg && cfg.catalog) || {};
   const rowProps = { pos, playing, play, busy, over, setOver, dropped, setRevert };
+  const TABS = [['music', 'Music', audio ? audio.music.length : null], ['sfx', 'SFX', audio ? audio.sfx.length : null], ['catalogue', 'Catalogue'], ['missing', 'Missing', rows.length], ['plugins', 'Plugins']];
 
   return (
-    <main className="assets">
-      <header className="topbar">
-        <h1>Audio &amp; Assets</h1>
-        <Tabs items={[['music', 'Music', audio ? audio.music.length : null], ['sfx', 'Sound Effects', audio ? audio.sfx.length : null], ['catalogue', 'Catalogue'], ['missing', 'Missing Assets', rows.length], ['plugins', 'Plugins']]} value={tab} onChange={setTab} />
-        <span className="grow" />
-        <label className="btn primary btn-file" title={`${NORMALIZE}. Or drop a file anywhere on this page, or onto a row to replace that sound.`}><Icon name="Upload" />Upload audio<input type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" onChange={(e) => { dropped(e.target.files[0]); e.target.value = ''; }} /></label>
-      </header>
-      <audio ref={player} onEnded={() => { setPlaying(null); setPos(0); }} onTimeUpdate={(e) => setPos(e.target.duration ? e.target.currentTime / e.target.duration : 0)} />
-
-      <div className="page page-narrow">
-        {msg && <div className="hub-msg" title={msg.ok ? NORMALIZE : ''}><Dot tone={msg.ok ? 'ok' : 'bad'} />{msg.text}<button className="x" onClick={() => setMsg(null)} aria-label="Dismiss"><Icon name="X" /></button></div>}
-        {(tab === 'music' || tab === 'sfx') && (!audio ? <div className="muted">Loading…</div> : <SoundTable list={audio[tab]} {...rowProps} />)}
-        {tab === 'catalogue' && (
-          <div>
-            {[['Scenes', C.scenes], ['Actions', C.actions], ['Moods', C.moods], ['Props', C.props], ['Objects', C.objects], ['Effects', C.fx]].map(([l, xs]) => (
-              <div key={l} className="cat-row"><span className="label">{l}<i>{(xs || []).length}</i></span><div className="chips">{(xs || []).map((x) => <span key={x}>{x}</span>)}</div></div>
+    <div className="max-w-[1040px] mx-auto px-6 pt-8 pb-32 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-violet-200 bg-clip-text text-transparent">Audio &amp; Assets</h1>
+          <p className="text-xs text-slate-400 mt-0.5" title={NORMALIZE}>Drop MP3/WAV anywhere (or onto a row) to auto-normalize via FFmpeg (44.1 kHz, peak −1 dBFS)</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex p-1 rounded-full bg-[#111528]/90 border border-white/[0.10] text-xs" role="tablist">
+            {TABS.map(([k, l, n]) => (
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-3.5 py-1 rounded-full transition ${tab === k ? 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-semibold' : k === 'plugins' ? 'text-slate-500 hover:text-white' : 'text-slate-400 hover:text-white'}`}>
+                {l}{n != null ? ` (${n})` : ''}
+              </button>
             ))}
           </div>
-        )}
-        {tab === 'missing' && (!rows.length ? <div className="empty">Nothing missing: every story fits the catalogue.</div> : (
-          <>
-            <table className="table"><thead><tr><th>Asked for</th><th>Count</th><th>Episodes</th></tr></thead>
-              <tbody>{rows.map(([name, r]) => <tr key={name}><td>{name}</td><td className="num">{r.count}</td><td className="muted small">{(r.episodes || []).join(', ')}</td></tr>)}</tbody></table>
-            {mis && mis.updated && <p className="faint small" style={{ marginTop: 12 }}>Updated {new Date(mis.updated).toLocaleString()}</p>}
-          </>
-        ))}
-        {tab === 'plugins' && <Library />}
+          <label className="btn cyan cursor-pointer" title={`${NORMALIZE}. Or drop a file anywhere on this page, or onto a row to replace that sound.`}>
+            <Icon name="Upload" size={14} />Upload<input type="file" className="hidden" accept=".mp3,.wav,audio/mpeg,audio/wav" onChange={(e) => { dropped(e.target.files[0]); e.target.value = ''; }} />
+          </label>
+        </div>
       </div>
+      <audio ref={player} onEnded={() => { setPlaying(null); setPos(0); }} onTimeUpdate={(e) => setPos(e.target.duration ? e.target.currentTime / e.target.duration : 0)} />
 
-      {dragging && <div className="drop-overlay"><div>Drop audio to upload · or onto a row to replace it</div></div>}
+      {msg && (
+        <div data-hub-msg title={msg.ok ? NORMALIZE : ''} className={`px-4 py-3 rounded-2xl border flex items-center gap-2.5 text-xs ${msg.ok ? 'bg-emerald-500/[0.10] border-emerald-400/35 text-emerald-100' : 'bg-rose-500/[0.12] border-rose-400/40 text-rose-100'}`}>
+          <Icon name={msg.ok ? 'CheckCircle2' : 'AlertTriangle'} size={16} className={msg.ok ? 'text-emerald-400' : 'text-rose-400'} /><span className="flex-1 font-mono text-[11px]">{msg.text}</span>
+          <button className="text-slate-400 hover:text-white" onClick={() => setMsg(null)} aria-label="Dismiss"><Icon name="X" size={14} /></button>
+        </div>
+      )}
+
+      {(tab === 'music' || tab === 'sfx') && (!audio ? <div className="text-xs text-slate-400">Loading…</div> : <SoundList list={audio[tab]} {...rowProps} />)}
+      {tab === 'catalogue' && (
+        <div className="glass-panel rounded-3xl border border-white/[0.10] divide-y divide-white/[0.06]">
+          {[['Scenes', C.scenes, 'text-violet-200 border-violet-400/30 bg-violet-500/10'], ['Actions', C.actions, 'text-sky-200 border-sky-400/30 bg-sky-500/10'], ['Moods', C.moods, 'text-fuchsia-200 border-fuchsia-400/30 bg-fuchsia-500/10'], ['Props', C.props, 'text-amber-200 border-amber-400/30 bg-amber-500/10'], ['Objects', C.objects, 'text-teal-200 border-teal-400/30 bg-teal-500/10'], ['Effects', C.fx, 'text-rose-200 border-rose-400/30 bg-rose-500/10'], ['Sound effects', C.sfx, 'text-amber-200 border-amber-400/30 bg-amber-500/10'], ['Music moods', C.music, 'text-cyan-200 border-cyan-400/30 bg-cyan-500/10']].map(([l, xs, cls]) => (
+            <div key={l} className="px-6 py-4 grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-3">
+              <div className="text-xs font-semibold text-white">{l}<span className="ml-2 font-mono text-[10px] text-slate-500">{(xs || []).length}</span></div>
+              <div className="flex flex-wrap gap-1.5">{(xs || []).map((x) => <span key={x} className={`px-2.5 py-0.5 rounded-lg font-mono text-[11px] border ${cls}`}>{x}</span>)}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      {tab === 'missing' && (!rows.length ? <div className="glass-panel rounded-3xl border border-white/[0.10] p-10 text-center text-sm text-slate-400">Nothing missing: every story fits the catalogue.</div> : (
+        <>
+          <div className="glass-panel rounded-3xl border border-white/[0.10] overflow-hidden divide-y divide-white/[0.06]">
+            {rows.map(([name, r]) => (
+              <div key={name} className="px-6 py-4 flex items-center justify-between gap-4 hover:bg-white/[0.02]">
+                <div className="min-w-0"><div className="text-sm font-semibold text-white">{name}</div><div className="font-mono text-[11px] text-slate-400 mt-0.5 truncate">{(r.episodes || []).join(', ')}</div></div>
+                <span className="px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/40 font-mono text-xs font-semibold text-violet-200">{r.count}×</span>
+              </div>
+            ))}
+          </div>
+          {mis && mis.updated && <p className="font-mono text-[11px] text-slate-500">missing-assets.json · updated {new Date(mis.updated).toLocaleString('en-GB')}</p>}
+        </>
+      ))}
+      {tab === 'plugins' && <Library />}
+
+      {dragging && <div className="fixed inset-0 z-50 bg-[#07080F]/80 backdrop-blur-md grid place-items-center pointer-events-none"><div className="px-8 py-6 rounded-3xl border-2 border-dashed border-cyan-400/60 bg-cyan-500/10 text-cyan-100 text-sm font-semibold shadow-[0_0_40px_rgba(34,211,238,0.3)]">Drop audio to upload · or onto a row to replace it</div></div>}
 
       {pending && (
         <Modal title="Which sound does this replace?" onClose={() => setPending(null)}
-          actions={<><button onClick={() => setPending(null)}>Cancel</button><button className="primary" disabled={!pending.name || !!busy} onClick={() => send(pending.kind, pending.name, pending.file)}>Upload</button></>}>
-          <p><b>{pending.file.name}</b> <span className="muted small">{(pending.file.size / 1024).toFixed(0)} KB</span></p>
-          <div className="row">
+          actions={<><button className="btn" onClick={() => setPending(null)}>Cancel</button><button className="btn cyan" disabled={!pending.name || !!busy} onClick={() => send(pending.kind, pending.name, pending.file)}><Icon name="Upload" size={14} />Upload</button></>}>
+          <p className="text-xs"><b className="text-white">{pending.file.name}</b> <span className="font-mono text-slate-400">{(pending.file.size / 1024).toFixed(0)} KB</span></p>
+          <div className="row mt-3">
             <select value={pending.kind} onChange={(e) => setPending({ ...pending, kind: e.target.value, name: '' })}><option value="sfx">Sound effect</option><option value="music">Music mood</option></select>
             <select className="grow" value={pending.name} onChange={(e) => setPending({ ...pending, name: e.target.value })}><option value="">Choose…</option>{(audio ? audio[pending.kind] : []).map((x) => <option key={x.name} value={x.name}>{x.name} ({SRC[x.source][0]})</option>)}</select>
           </div>
-          <p className="note" style={{ marginTop: 12 }}>Only CC0 or royalty-free sounds you may use commercially. Replaces the current file; Revert to synth brings the synthesized sound back.</p>
+          <p className="note">Only CC0 or royalty-free sounds you may use commercially. Replaces the current file; Revert to synth brings the synthesized sound back.</p>
         </Modal>
       )}
       {revert && (
-        <Modal title={`Revert ${revert.kind}/${revert.name} to synth?`} onClose={() => setRevert(null)}
-          actions={<><button onClick={() => setRevert(null)}>Cancel</button><button className="primary" onClick={doRevert}>Revert to synth</button></>}>
-          <p>Deletes <code>assets/audio/{revert.kind}/{revert.file}</code> and its SOURCES.md row. The next sound stage synthesizes “{revert.name}” in code.</p>
+        <Modal title={`Revert ${revert.kind}/${revert.name} to synth?`} tone="rose" onClose={() => setRevert(null)}
+          actions={<><button className="btn" onClick={() => setRevert(null)}>Cancel</button><button className="btn danger" onClick={doRevert}><Icon name="RotateCcw" size={14} />Revert to synth</button></>}>
+          <p className="text-xs">Deletes <code>assets/audio/{revert.kind}/{revert.file}</code> and its SOURCES.md row. The next sound stage synthesizes “{revert.name}” in code.</p>
         </Modal>
       )}
-    </main>
+    </div>
   );
 }
 
-function SoundTable({ list, pos, playing, play, busy, over, setOver, dropped, setRevert }) {
-  const longest = Math.max(1, ...list.map((x) => x.duration || 0));
+function SoundList({ list, pos, playing, play, busy, over, setOver, dropped, setRevert }) {
   return (
-    <table className="table sounds">
-      <thead><tr><th style={{ width: 52 }} /><th>Sound</th><th>Used for</th><th>Source</th><th style={{ width: 200 }}>Length</th><th /></tr></thead>
-      <tbody>
-        {list.map((x) => {
-          const id = `${x.kind}/${x.name}`, [label, tone] = SRC[x.source], on = playing === id;
-          const w = x.duration ? Math.max(4, (100 * x.duration) / longest) : 0;
-          return (
-            <tr key={id} className={`${over === id ? 'over' : ''} ${busy === id ? 'busy' : ''} ${on ? 'playing' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(id); }} onDragLeave={() => setOver(null)}
-              onDrop={(e) => { e.preventDefault(); e.nativeEvent.__rowDrop = true; setOver(null); dropped(e.dataTransfer.files[0], x); }}>
-              <td><button className={`playbtn ${on ? 'on' : ''}`} disabled={!x.url} title={x.url ? (on ? 'Stop' : 'Play') : 'Synthesized in code: no file to play'} onClick={() => play(x)}><Icon name={on ? 'Square' : 'Play'} size={14} fill="currentColor" /></button></td>
-              <td><b className="snd-name">{x.name}</b>{x.file && <div className="sub num">{x.file}</div>}</td>
-              <td className="muted small">{x.usedFor}</td>
-              <td><span className="stat"><Dot tone={tone} />{label}</span>{(x.credit || x.original) && <div className="sub">{x.credit ? x.credit.author : x.original}</div>}</td>
-              <td>
-                {busy === id ? <span className="muted small">normalizing…</span> : x.file ? (
-                  <div className="lenbar" title={x.rate ? `${x.rate / 1000} kHz` : ''}>
-                    <span className="track"><i style={{ width: `${w}%` }}>{on && <b style={{ width: `${pos * 100}%` }} />}</i></span>
-                    <span className="num">{fmtLen(x.duration)}</span>
-                  </div>
-                ) : <span className="faint small">synth</span>}
-              </td>
-              <td className="acts">
-                <label className="btn small icon quiet btn-file" title="Replace: upload a file (or drop one on this row)"><Icon name="Upload" /><input type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" onChange={(e) => { dropped(e.target.files[0], x); e.target.value = ''; }} /></label>
-                {x.source === 'custom' && <button className="btn small icon quiet" title="Revert to synth" onClick={() => setRevert(x)}><Icon name="RotateCcw" /></button>}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div className="glass-panel rounded-3xl border border-white/[0.10] overflow-hidden divide-y divide-white/[0.06]">
+      {list.map((x) => {
+        const id = `${x.kind}/${x.name}`, [label, cls] = SRC[x.source], on = playing === id;
+        const color = x.kind === 'music' ? musicStyle(x.name).bar : '#22D3EE';
+        return (
+          <div key={id} data-sound={id} onDragOver={(e) => { e.preventDefault(); setOver(id); }} onDragLeave={() => setOver(null)}
+            onDrop={(e) => { e.preventDefault(); e.nativeEvent.__rowDrop = true; setOver(null); dropped(e.dataTransfer.files[0], x); }}
+            className={`relative px-5 py-4 flex items-center justify-between gap-4 transition ${over === id ? 'bg-cyan-500/[0.14] outline outline-2 outline-dashed outline-cyan-400/60 -outline-offset-4' : on ? 'bg-gradient-to-r from-cyan-500/[0.12] via-violet-500/[0.08] to-transparent' : 'hover:bg-white/[0.03]'}`}>
+            {on && x.duration ? <span className="absolute left-0 bottom-0 h-[2px] bg-cyan-400 shadow-[0_0_8px_#22D3EE]" style={{ width: `${pos * 100}%` }} /> : null}
+            <div className="flex items-center gap-4 min-w-0">
+              <button onClick={() => play(x)} disabled={!x.url} title={x.url ? (on ? 'Stop' : 'Play') : 'Synthesized in code: no file to play'}
+                className={`w-9 h-9 rounded-full flex items-center justify-center border transition shrink-0 disabled:opacity-35 ${on ? 'bg-cyan-400 border-cyan-300 text-[#07080F] shadow-[0_0_18px_rgba(34,211,238,0.6)]' : 'bg-[#080A14] border-white/[0.12] text-white hover:border-violet-400'}`}>
+                {on ? <Icon name="Pause" size={14} fill="currentColor" /> : <Icon name="Play" size={14} fill="currentColor" className="ml-0.5" />}
+              </button>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2"><span className="text-sm font-semibold text-white">{x.name}</span>{x.file && <span className="font-mono text-[10px] text-slate-500 truncate">{x.file}</span>}</div>
+                <div className="text-xs text-slate-400 truncate" title={x.credit ? `${x.credit.author}${x.credit.license ? ` · ${x.credit.license}` : ''}` : x.original || ''}>{x.usedFor}{x.credit ? ` · ${x.credit.author}` : x.original ? ` · ${x.original}` : ''}</div>
+              </div>
+            </div>
+            <div className="hidden md:flex items-center gap-3"><SpectrumBars active={on} color={color} count={12} height={18} /></div>
+            <div className="flex items-center gap-3.5 shrink-0">
+              <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-semibold border hidden sm:inline ${cls}`} title={x.rate ? `${x.rate / 1000} kHz` : ''}>{busy === id ? 'normalizing…' : `${label}${x.file ? ` · ${fmtLen(x.duration)}` : ''}`}</span>
+              <div className="flex items-center gap-1.5">
+                <label className="px-3 py-1.5 rounded-xl bg-[#080A14] border border-white/[0.10] hover:border-cyan-400 text-xs text-white transition cursor-pointer" title="Replace: upload a file (or drop one on this row)">
+                  Replace<input type="file" className="hidden" accept=".mp3,.wav,audio/mpeg,audio/wav" onChange={(e) => { dropped(e.target.files[0], x); e.target.value = ''; }} />
+                </label>
+                {x.source === 'custom' && <button onClick={() => setRevert(x)} title="Revert to synth" className="p-1.5 rounded-xl bg-[#080A14] border border-white/[0.10] hover:border-rose-400 text-slate-400 hover:text-rose-300 transition"><Icon name="RotateCcw" size={14} /></button>}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
