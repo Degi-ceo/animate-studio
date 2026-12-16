@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, useData } from './api.js';
+import { Tabs, Seg } from './ui.jsx';
 
 // The plugin library (studio/library/**): every set, mood, action, motion, effect, overlay and prop, with its
 // manifest and a live, looping preview in either frame. A new plugin file shows up here on reload.
@@ -37,30 +38,26 @@ export default function Library() {
   const cur = items.find((e) => e.name === sel) || items[0];
   return (
     <div className="library">
-      <div className="row wrap tabs">
-        {KINDS.map(([k, l]) => <button key={k} className={k === kind ? 'on' : ''} onClick={() => { setKind(k); setSel(null); }}>{l} <span className="muted small">{(lib.kinds[k] || []).filter((e) => !e.manifest.hidden).length}</span></button>)}
-      </div>
+      <Tabs items={KINDS.map(([k, l]) => [k, l, (lib.kinds[k] || []).filter((e) => !e.manifest.hidden).length])} value={kind} onChange={(k) => { setKind(k); setSel(null); }} />
       <div className="libgrid">
         <div className="cards">
           {items.map((e) => (
             <button key={e.name} className={`libcard ${cur && e.name === cur.name ? 'on' : ''}`} onClick={() => setSel(e.name)}>
               <b>{e.name}</b>
-              {e.manifest.describe && e.manifest.describe !== e.name && <span className="small">{e.manifest.describe}</span>}
-              <span className="small muted">
+              {e.manifest.describe && e.manifest.describe !== e.name && <span className="small muted">{e.manifest.describe}</span>}
+              <span className="small faint">
                 {kind === 'set' && e.manifest.wideSafe ? '16:9 ready · ' : ''}{e.manifest.layer ? `${e.manifest.layer} · ` : ''}{(e.manifest.tags || []).join(', ')}{(e.manifest.tags || []).length ? ' · ' : ''}<span className="mono">{e.file}</span>
               </span>
             </button>
           ))}
         </div>
-        <div className="card side">
+        <div className="lib-side">
           {cur && <>
-            <div className="row"><h3>{cur.name}</h3><span className="grow" />
-              {['9:16', '16:9'].map((f) => <button key={f} className={`ghost small ${format === f ? 'on' : ''}`} onClick={() => setFormat(f)}>{f}</button>)}
-            </div>
+            <div className="row"><h3 className="grow">{cur.name}</h3><Seg items={[['9:16', '9:16'], ['16:9', '16:9']]} value={format} onChange={setFormat} label="Frame" /></div>
             {page && <LivePreview page={page} kind={kind} name={cur.name} format={format} />}
             <pre className="small mono manifest">{JSON.stringify(cur.manifest, null, 2)}</pre>
           </>}
-          <p className="muted small">Add a plugin: drop a file into <span className="mono">studio/library/{kind === 'fx' ? 'fx' : kind + 's'}/</span> (see docs/LIBRARY.md). It appears here, in the script editor and in the writer's prompt without any other change.</p>
+          <p className="faint small">Add a plugin: drop a file into <span className="mono">studio/library/{kind === 'fx' ? 'fx' : kind + 's'}/</span> (see docs/LIBRARY.md). It appears here, in the script editor and in the writer's prompt without any other change.</p>
         </div>
       </div>
     </div>

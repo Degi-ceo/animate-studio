@@ -1,6 +1,7 @@
 // the production line on screen: a stepper per job, the live log, and the gate report when a script is refused
 import { useEffect, useRef, useState } from 'react';
 import { api, useData, useEvents, STEP_LABEL, PAID_STEPS, ACTIVE, ago } from './api.js';
+import { Dot } from './ui.jsx';
 
 export function useJobs() {
   const [jobs, reload, , setJobs] = useData('/api/jobs');
@@ -11,18 +12,18 @@ export function useJobs() {
   return [jobs || [], reload];
 }
 
-export function Stepper({ job, compact }) {
+export function Stepper({ job }) {
   const done = new Set(job.done || []);
   return (
-    <ol className={`stepper ${compact ? 'compact' : ''}`}>
+    <ol className="stepper">
       {(job.steps || []).map((st) => {
         const live = job.stage === st && ACTIVE(job), failed = job.stage === st && job.status === 'failed';
         const state = done.has(st) && !live ? 'done' : live ? 'live' : failed ? 'failed' : 'todo';
         const pct = live && job.progress && job.progress.total ? Math.round((100 * job.progress.done) / job.progress.total) : null;
         return (
-          <li key={st} className={`step ${state} ${PAID_STEPS.has(st) ? 'paid' : 'free'}`} title={`${STEP_LABEL[st] || st}: ${PAID_STEPS.has(st) ? 'PAID' : 'FREE'}`}>
-            <span className="dot">{state === 'done' ? '✓' : state === 'failed' ? '✗' : ''}</span>
-            <span className="lbl">{STEP_LABEL[st] || st}{pct != null ? ` ${pct}%` : ''}</span>
+          <li key={st} className={`step ${state}`} title={`${STEP_LABEL[st] || st}${PAID_STEPS.has(st) ? ' · paid' : ''}`}>
+            <Dot tone={state === 'done' ? 'ok' : state === 'live' ? 'live' : state === 'failed' ? 'bad' : 'muted'} />
+            {STEP_LABEL[st] || st}{pct != null ? ` ${pct}%` : ''}
           </li>
         );
       })}
@@ -37,7 +38,7 @@ export function Blocked({ slug }) {
   const b = d.blocked;
   return (
     <div className="blocked">
-      <div className="blocked-head"><span className="badge bad">BLOCKED</span> <b>{d.title}</b> <span className="muted">· gate: {b.stage}{b.attempts ? ` · ${b.attempts} attempts` : ''} · nothing was sent to ElevenLabs</span></div>
+      <div className="row"><Dot tone="bad" /><b>Blocked by the gate</b><span className="muted small">{d.title} · {b.stage}{b.attempts ? ` · ${b.attempts} attempts` : ''} · nothing sent to ElevenLabs</span></div>
       <ul>{(b.errors || []).slice(0, 12).map((e, i) => <li key={i}>{e}</li>)}</ul>
       {(b.errors || []).length > 12 && <div className="muted small">…and {(b.errors || []).length - 12} more in blocked.json</div>}
     </div>
@@ -80,7 +81,7 @@ function Log({ lines, tall }) {
   );
 }
 
-// tier 1: every stage with its time, then result tiles; tier 2: the raw console in an accordion
+// stage times as one thin segmented line, then the results as a flat metrics strip; the raw console in a fold
 function Summary({ job }) {
   const { stages, res } = digest(job.log || []);
   const total = stages.reduce((n, s) => n + (s.secs || 0), 0);
@@ -91,27 +92,27 @@ function Summary({ job }) {
     res.rules && ['Rules', res.rules === 'OK' ? 'OK' : 'FAIL', res.rules === 'OK' ? 'ok' : 'bad', res.rules === 'OK' ? 'clock, catalogue, min shot' : res.rules],
     res.loop != null && ['Loop', `${res.loop} s`, res.loop <= 0.2 ? 'ok' : 'warn', 'after the last word'],
     res.verdict && ['Post pack', res.verdict.split(' ')[0], /FAIL/.test(res.verdict) ? 'bad' : /warn/.test(res.verdict) ? 'warn' : 'ok', res.verdict],
+    total > 0 && ['Total time', fmt(total), null, `${stages.length} stages`],
   ].filter(Boolean);
   if (!stages.length && !tiles.length) return null;
+  const w = (s, live) => (total && s.secs ? Math.max(2, (100 * s.secs) / total) : live ? 8 : 2);
   return (
     <div className="summary">
       {stages.length > 0 && (
-        <div className="stagetimes">
-          {stages.map((s, i) => {
-            const live = ACTIVE(job) && i === stages.length - 1 && s.secs == null;
-            return (
-              <div key={i} className={`stt ${s.fail ? 'bad' : live ? 'live' : s.warn ? 'warn' : 'ok'} ${PAID_STEPS.has(s.id) ? 'paid' : 'free'}`}>
-                <span className="stt-name">{STEP_LABEL[s.id] || s.id}</span>
-                <b>{live ? '…' : s.secs != null ? fmt(s.secs) : '–'}</b>
-                {s.warn > 0 && <span className="small">⚠ {s.warn}</span>}
-                <i style={{ width: total && s.secs ? `${Math.max(4, (100 * s.secs) / total)}%` : live ? '30%' : '4%' }} />
-              </div>
-            );
-          })}
-          {total > 0 && <div className="stt total"><span className="stt-name">Total</span><b>{fmt(total)}</b></div>}
+        <>
+          <div className="stagebar">
+            {stages.map((s, i) => { const live = ACTIVE(job) && i === stages.length - 1 && s.secs == null; return <i key={i} className={s.fail ? 'bad' : live ? 'live' : s.warn ? 'warn' : ''} style={{ flex: w(s, live) }} title={`${STEP_LABEL[s.id] || s.id}: ${live ? 'running' : s.secs != null ? fmt(s.secs) : '–'}${s.warn ? ` · ${s.warn} warnings` : ''}`} />; })}
+          </div>
+          <div className="stage-names">
+            {stages.map((s, i) => { const live = ACTIVE(job) && i === stages.length - 1 && s.secs == null; return <span key={i} style={{ flex: w(s, live) }} title={`${STEP_LABEL[s.id] || s.id} ${s.secs != null ? fmt(s.secs) : ''}`}>{STEP_LABEL[s.id] || s.id} {live ? '…' : s.secs != null ? fmt(s.secs) : ''}</span>; })}
+          </div>
+        </>
+      )}
+      {tiles.length > 0 && (
+        <div className="metrics">
+          {tiles.map(([k, v, tone, sub]) => <div key={k} className="metric"><span className="k">{tone && <Dot tone={tone} />}{k}</span><b>{v}</b><small className="ellipsis" title={sub}>{sub}</small></div>)}
         </div>
       )}
-      {tiles.length > 0 && <div className="rtiles">{tiles.map(([k, v, tone, sub]) => <div key={k} className={`rtile ${tone}`}><span className="hlabel">{k}</span><b>{v}</b><span className="muted small">{sub}</span></div>)}</div>}
     </div>
   );
 }
@@ -119,26 +120,26 @@ function Summary({ job }) {
 export function JobCard({ job, tall, rawOpen }) {
   const slugs = job.kind === 'autopilot' ? job.slugs || [] : job.slug ? [job.slug] : [];
   return (
-    <div className={`jobcard st-${job.status}`}>
-      <div className="jobcard-head">
-        <span className={`pulse ${ACTIVE(job) ? 'on' : ''}`} />
-        <b>#{job.id} {TITLE(job)}</b>
-        <span className={`badge ${job.status === 'failed' ? 'bad' : job.status === 'done' ? 'ok' : job.status === 'paused' ? 'warn' : 'info'}`}>{STATUS[job.status] || job.status}</span>
+    <div className="job">
+      <div className="job-head">
+        <Dot tone={toneOf(job)} />
+        <b className="ellipsis">#{job.id} {TITLE(job)}</b>
+        <span className="muted small">{STATUS[job.status] || job.status} · {ago(job.created)}</span>
         <span className="grow" />
-        <span className="muted small">{ago(job.created)}</span>
-        {ACTIVE(job) && <button className="ghost small" onClick={() => api.post(`/api/jobs/${job.id}/cancel`)}>Stop</button>}
+        {ACTIVE(job) && <button className="btn small" onClick={() => api.post(`/api/jobs/${job.id}/cancel`)}>Stop</button>}
       </div>
       {job.steps && job.steps.length > 0 && <Stepper job={job} />}
-      {job.error && <div className="err small">{job.error}</div>}
+      {job.error && <div className="err" style={{ marginBottom: 12 }}>{job.error}</div>}
       {!ACTIVE(job) && slugs.map((s) => <Blocked key={s} slug={s} />)}
       <Summary job={job} />
-      <details className="rawlog" open={rawOpen}>
-        <summary>Raw log <span className="muted small">{(job.log || []).length} lines</span></summary>
+      <details className="fold" open={rawOpen}>
+        <summary>Raw log <span className="faint small">{(job.log || []).length} lines</span></summary>
         <Log lines={job.log || []} tall={tall} />
       </details>
     </div>
   );
 }
+const toneOf = (j) => (ACTIVE(j) ? 'live' : j.status === 'failed' ? 'bad' : j.status === 'done' ? 'ok' : j.status === 'paused' ? 'warn' : 'muted');
 
 // render ETA from the frame counter: the rate since the render began
 function useEta(job) {
@@ -152,30 +153,32 @@ function useEta(job) {
   return ((p.total - p.done) * dt) / dd;
 }
 
-// the bar at the bottom of every screen: one 40 px line (progress, stage, ETA); the full card only on click
+// the bar at the bottom: only while a job is queued or running, or after a failure (until dismissed);
+// finished jobs live in Queue / Logs
 export function JobDock({ jobs }) {
-  const [open, setOpen] = useState(false);
-  const active = jobs.filter(ACTIVE), last = active[0] || jobs[jobs.length - 1];
+  const [open, setOpen] = useState(false), [dismissed, setDismissed] = useState(null);
+  const active = jobs.filter(ACTIVE), lastJob = jobs[jobs.length - 1];
+  const last = active[0] || (lastJob && lastJob.status === 'failed' && lastJob.id !== dismissed ? lastJob : null);
   const eta = useEta(last);
   if (!last) return null;
   const queued = jobs.filter((j) => j.status === 'queued').length;
   const steps = last.steps || [], done = (last.done || []).length;
   const p = last.progress && ACTIVE(last) && last.progress.total ? last.progress.done / last.progress.total : 0;
-  const pct = steps.length ? Math.min(100, (100 * (done + (ACTIVE(last) ? p : 0))) / steps.length) : last.status === 'done' ? 100 : 0;
+  const pct = steps.length ? Math.min(100, (100 * (done + (ACTIVE(last) ? p : 0))) / steps.length) : 0;
   const stage = last.stage ? STEP_LABEL[last.stage] || last.stage : null;
   return (
-    <aside className={`dock ${open ? 'open' : ''}`}>
-      <button className="dock-bar" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className={`pulse ${ACTIVE(last) ? 'on' : ''}`} />
-        <b className="ellipsis">{TITLE(last)}</b>
-        <span className={`badge ${last.status === 'failed' ? 'bad' : last.status === 'done' ? 'ok' : last.status === 'paused' ? 'warn' : 'info'}`}>{STATUS[last.status]}</span>
-        <span className="dock-progress"><i style={{ width: `${last.status === 'done' ? 100 : pct}%` }} className={last.status === 'failed' ? 'bad' : ''} /></span>
-        <span className="small dock-stage">{ACTIVE(last) ? <>{stage || 'starting'}{last.progress && last.progress.total ? ` ${Math.round(100 * p)}%` : ''} · step {Math.min(done + 1, steps.length || 1)}/{steps.length || 1}</> : last.status === 'done' ? `${steps.length} steps done` : last.error ? 'see the log' : ''}</span>
-        {eta != null && <span className="small mono">ETA {fmt(eta)}</span>}
+    <aside className="dock">
+      <div className="dock-bar">
+        <Dot tone={toneOf(last)} />
+        <button className="btn quiet small" style={{ padding: 0, color: 'var(--text)' }} onClick={() => setOpen(!open)} aria-expanded={open}><b className="ellipsis" style={{ fontWeight: 500 }}>{TITLE(last)}</b></button>
+        <span className={`meter ${last.status === 'failed' ? 'bad' : ''}`}><i style={{ width: `${pct}%` }} /></span>
+        <span className="muted small">{ACTIVE(last) ? <>{last.status === 'queued' ? 'queued' : stage || 'starting'}{last.progress && last.progress.total ? ` ${Math.round(100 * p)}%` : ''} · step {Math.min(done + 1, steps.length || 1)}/{steps.length || 1}</> : `failed${stage ? ` at ${stage}` : ''}`}</span>
+        {eta != null && <span className="muted small mono">ETA {fmt(eta)}</span>}
         <span className="grow" />
-        {queued > 0 && <span className="badge info">+{queued} queued</span>}
-        <span className="muted small">{open ? '▾ collapse' : '▴ details'}</span>
-      </button>
+        {queued > 0 && <span className="muted small">+{queued} queued</span>}
+        <button className="btn small quiet" onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Details'}</button>
+        {!ACTIVE(last) && <button className="x" title="Dismiss" onClick={() => { setDismissed(last.id); setOpen(false); }}>✕</button>}
+      </div>
       {open && <div className="dock-body"><JobCard job={last} /></div>}
     </aside>
   );
@@ -185,14 +188,14 @@ export function QueuePage({ jobs }) {
   const [sel, setSel] = useState(null);
   const list = jobs.slice().reverse(), cur = list.find((j) => j.id === sel) || list[0];
   return (
-    <main className="page queue">
-      <header className="page-head"><div><h1>Queue & logs</h1><span className="muted">one job at a time · stage times and results first, the raw console below</span></div></header>
-      {!list.length ? <div className="empty card">No jobs yet. Start Autopilot or a free rerender in the Command Center.</div> : (
+    <main className="queue">
+      <header className="topbar"><h1>Queue &amp; logs</h1><span className="muted small">{jobs.filter(ACTIVE).length} active · {jobs.length} in this session</span></header>
+      {!list.length ? <div className="empty">No jobs yet.</div> : (
         <div className="queue-grid">
           <ul className="joblist">
             {list.map((j) => (
               <li key={j.id}><button className={`jobrow ${cur && cur.id === j.id ? 'on' : ''}`} onClick={() => setSel(j.id)}>
-                <span className={`pulse ${ACTIVE(j) ? 'on' : ''}`} /><span className="t">#{j.id} {TITLE(j)}</span><span className="muted small">{STATUS[j.status]}</span>
+                <Dot tone={toneOf(j)} /><span className="t">#{j.id} {TITLE(j)}</span><span className="faint small">{STATUS[j.status]}</span>
               </button></li>
             ))}
           </ul>

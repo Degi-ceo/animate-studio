@@ -43,12 +43,14 @@ studio/                   the renderer (runs in the browser)
   engine/                 vendored toolkit: render.js (stills, sheet, video, mux), audio/, video/
   engine/video/chars.js   LEGACY: only used by `render.js cast`. Do not edit it for episode work.
 server/, studio-app/      the local web app (API + UI); `npm test` runs server/test.js
-                          UI (English): Command Center (Health & Quota, Autopilot, candidates, episode grid with
-                          filters + publish tracking), Episode Studio (#/ep/<slug>: Beats Editor with live gate
-                          validation POST /validate, Live Canvas from the unsaved draft POST /live → build/live/,
-                          shotsheet, FREE/PAID stage bar, QA & Publish Pack), Audio & Assets (server/audio.js:
-                          upload → ffmpeg-normalized sample + SOURCES.md row, revert to synth), Queue / Logs,
-                          Settings drawer (studio.config.json: voice, tempo, length target). Paid ranges need
+                          UI (English, flat: 2 surfaces, 1 px lines, status = dots, amber PAID tag only on paid
+                          actions; primitives in studio-app/src/ui.jsx): Episodes (56 px bar: filters, search, sort,
+                          status → Settings, + New Episode drawer = Autopilot / Manual idea), Episode Studio
+                          (#/ep/<slug>: one top bar with word pill, Save, Run stage ▾, Rebuild / Save & re-record;
+                          tabs Beats (list + inspector, live gate POST /validate) | Shotsheet | Publish & QA, More ▾;
+                          9:16 Live Canvas from the unsaved draft POST /live), Audio & Assets tabs (server/audio.js:
+                          upload → ffmpeg-normalized sample + SOURCES.md row, revert to synth), Queue & Logs, a job
+                          dock only while a job runs or failed, Settings drawer (studio.config.json). Paid ranges need
                           confirm/paid: true (POST /api/autopilot, /produce, /candidates/more), else 402
 assets/audio/             optional samples: music/<mood>, sfx/<name> (see its README)
 ```
