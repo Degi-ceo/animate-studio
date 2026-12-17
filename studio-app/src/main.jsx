@@ -6,7 +6,7 @@ import Assets from './Assets.jsx';
 import SettingsDrawer from './Settings.jsx';
 import NewEpisodeDrawer from './NewEpisodeDrawer.jsx';
 import { useJobs, QueuePage, TITLE } from './Jobs.jsx';
-import { api, ACTIVE, STEP_LABEL, openSettings, openNew } from './api.js';
+import { api, ACTIVE, STEP_LABEL, openSettings, openNew, useOnline } from './api.js';
 import { musicStyle } from './theme.js';
 import { Icon } from './ui.jsx';
 import '@fontsource-variable/inter';
@@ -26,13 +26,20 @@ function App() {
     return () => { removeEventListener('aurora', a); removeEventListener('open-new', n); };
   }, []);
   const [jobs] = useJobs();
+  const online = useOnline();
   const ep = /^#\/ep\/([a-z0-9-]+)/.exec(hash), assets = /^#\/(assets|library)/.test(hash), queue = /^#\/queue/.test(hash);
   const view = ep ? 'studio' : assets ? 'audio' : queue ? 'queue' : 'episodes';
-  useEffect(() => { if (ep) localStorage.setItem('lastEp', ep[1]); else setMood('bouncy'); }, [ep && ep[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ep) localStorage.setItem('lastEp', ep[1]); else setMood('bouncy'); }, [ep && ep[1]]);
+  useEffect(() => { if (!ep) document.title = `${{ episodes: 'Episodes', audio: 'Audio & Assets', queue: 'Queue & Logs' }[view]} · Animate Studio`; }, [view]); // eslint-disable-line react-hooks/exhaustive-deps // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="min-h-screen w-full bg-[#07080F] text-[#F5F7FF] relative overflow-x-hidden">
       <div className="fixed inset-0 pointer-events-none transition-all duration-700 ease-out z-0" style={{ background: musicStyle(mood).ambient }} />
+      {!online && (
+        <div role="status" data-offline className="fixed top-3 left-1/2 -translate-x-1/2 z-[60] max-w-[calc(100vw-24px)] px-4 py-2 rounded-full bg-rose-950/90 border border-rose-400/50 text-rose-100 text-xs font-semibold shadow-[0_0_24px_rgba(244,63,94,0.3)] backdrop-blur-md flex items-center gap-2">
+          <Icon name="WifiOff" size={14} className="text-rose-300 shrink-0" /><span>Studio server offline · reconnecting…</span>
+        </div>
+      )}
       <main id="main" className="relative z-10">
         {ep ? <Studio slug={ep[1]} key={ep[1]} jobs={jobs} /> : assets ? <Assets /> : queue ? <QueuePage jobs={jobs} /> : <Episodes jobs={jobs} />}
       </main>

@@ -13,8 +13,11 @@ const { spawnSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const EP = 'reply-in-a-minute', EPD = path.join(ROOT, 'episodes', EP), DEMO = path.join(ROOT, 'episodes', 'zz-e2e-draft');
 const SHOTS = process.env.UI_SHOTS === '1', SHOT_DIR = path.join(ROOT, 'docs', 'ui', 'audit');
-let chromium;
-try { ({ chromium } = require('playwright')); } catch (e) { console.error('test:ui needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium)'); process.exit(2); }
+// UI_BROWSER=chromium (default) | webkit (Safari's engine) | firefox
+const BROWSER = process.env.UI_BROWSER || 'chromium';
+let engine;
+try { engine = require('playwright')[BROWSER]; } catch (e) { console.error('test:ui needs Playwright (npm i -g playwright && npx playwright install chromium)'); process.exit(2); }
+if (!engine) { console.error(`UI_BROWSER must be chromium, webkit or firefox (got ${BROWSER})`); process.exit(2); }
 if (!fs.existsSync(path.join(ROOT, 'studio-app', 'dist', 'index.html'))) { console.error('build the UI first: npm --prefix studio-app run build'); process.exit(2); }
 if (!fs.existsSync(EPD)) { console.error(`test:ui needs the example episode episodes/${EP}`); process.exit(2); }
 
@@ -61,7 +64,9 @@ async function step(name, fn) {
   const J = require('./jobs');
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
+  let browser;
+  try { browser = await engine.launch(); } catch (e) { console.error(`${BROWSER} is not installed: npx playwright install --with-deps ${BROWSER}\n${e.message.split('\n')[0]}`); process.exit(2); }
+  console.log(`browser: ${BROWSER} ${browser.version()}`);
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: SHOTS ? 2 : 1 });
   const page = await ctx.newPage();
 
@@ -108,7 +113,8 @@ async function step(name, fn) {
   // only); job: a running job to show (answered in the browser, the server never sees it)
   const { devices } = require('playwright');
   async function mobile(device, { allow = /\/(validate|live)$/, job = null } = {}) {
-    const opts = typeof device === 'string' ? devices[device] : device;
+    const opts = { ...(typeof device === 'string' ? devices[device] : device) };
+    if (BROWSER === 'firefox') delete opts.isMobile; // Firefox has no mobile emulation: same size, touch and user agent
     const pctx = await browser.newContext({ ...opts, deviceScaleFactor: SHOTS ? 2 : 1 });
     const ph = await pctx.newPage(), bad = [];
     ph.on('pageerror', (e) => bad.push(`pageerror: ${e.message}`));
@@ -143,7 +149,8 @@ async function step(name, fn) {
     if (!SHOTS) return;
     fs.mkdirSync(SHOT_DIR, { recursive: true });
     const png = path.join(T, `${name}.png`); await fn(png);
-    const jpg = path.join(SHOT_DIR, `${name}.jpg`);
+    const jpg = path.join(SHOT_DIR, BROWSER === 'chromium' ? '' : BROWSER, `${name}.jpg`);
+    fs.mkdirSync(path.dirname(jpg), { recursive: true });
     const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', png, '-vf', "scale='min(1600,iw)':-2", '-q:v', '3', jpg]);
     if (r.status !== 0) fs.copyFileSync(png, jpg.replace(/\.jpg$/, '.png'));
   };
@@ -182,7 +189,7 @@ async function step(name, fn) {
       assert(!apiCalls.some((c) => / \/api\/autopilot$/.test(c)), 'nothing posted to /api/autopilot without the confirm');
       // the confirm itself, answered by a mock in the browser (the server never sees it)
       mockAutopilot = [];
-      await page.click('button:has-text("Full (PAID)")'); await page.waitForSelector('[role=dialog]:has-text("PAID CONFIRMATION")');
+      await page.click('button:has-text("Full episode · PAID")'); await page.waitForSelector('[role=dialog]:has-text("PAID CONFIRMATION")');
       assert(await dockHidden(), 'the dock is drawn over the PAID confirm');
       await shot('3-paid-modal', (f) => page.screenshot({ path: f }));
       await page.click('[role=dialog] button:has-text("Confirm & Run (PAID)")'); await page.waitForTimeout(800);
@@ -344,6 +351,27 @@ async function step(name, fn) {
       assert.strictEqual(fs.readFileSync(path.join(EPD, 'episode.json'), 'utf8'), EPISODE_JSON, 'episode.json untouched');
     });
 
+    await step('offline: when the server drops, one clear banner + message (no raw browser error text), the word pill keeps its count, and it recovers', async () => {
+      await go(`#/ep/${EP}`, '[data-beat]'); await page.waitForTimeout(800);
+      const pill0 = await page.locator('header [title*="counted live"] span').first().textContent();
+      const down = (route) => route.abort('internetdisconnected');
+      await page.route('**/api/**', down);
+      const ta = page.locator('textarea[aria-label="Spoken line"]'); const was = await ta.inputValue();
+      await ta.fill(`${was} offline`);
+      await page.waitForSelector('[data-offline]', { timeout: 10000 });
+      assert(/server offline/i.test(await page.locator('[data-offline]').textContent()), 'offline banner text');
+      await page.waitForTimeout(1500);
+      const body = await page.evaluate(() => document.body.innerText);
+      assert(!/Failed to fetch|Load failed|NetworkError/.test(body), 'no raw browser network error text on screen');
+      assert(/Live paused: the studio server is offline/.test(body) || !/Live paused/.test(body), 'live preview explains the pause');
+      assert.strictEqual(await page.locator('header [title*="counted live"] span').first().textContent(), pill0, 'the word pill keeps the last count (no 0 words)');
+      await page.unroute('**/api/**', down);
+      await ta.fill(was);
+      await page.waitForSelector('[data-offline]', { state: 'detached', timeout: 10000 });
+      problems.splice(0, problems.length, ...problems.filter((x) => !/requestfailed: .*\/api\/|Failed to load resource|internetdisconnected|INTERNET_DISCONNECTED/i.test(x)));
+      assert.deepStrictEqual(problems, []);
+    });
+
     await step('a11y: one <main> and one <h1> per view, every control has a name, dialogs hold and return focus, tabs follow arrow keys', async () => {
       const unnamed = () => page.evaluate(() => [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea')].filter((el) => {
         if (el.offsetParent === null) return false;
@@ -439,11 +467,17 @@ async function step(name, fn) {
         await ph.evaluate(() => scrollTo(0, 0));
         await ph.click('header button:has-text("voice")'); await ph.waitForSelector('[role=dialog]:has-text("PAID")');
         await ph.waitForFunction(() => document.querySelector('[role=dialog]').getAnimations().length === 0, null, { timeout: 5000 });
-        const sheet = await ph.evaluate(() => { const d = document.querySelector('[role=dialog]'), r = d.getBoundingClientRect(), o = d.parentElement.getBoundingClientRect(); return { left: r.left, right: r.right, bottom: r.bottom, w: innerWidth, h: o.bottom }; });
-        assert(sheet.left <= 1 && sheet.right >= sheet.w - 1 && Math.abs(sheet.bottom - sheet.h) <= 2, `phone: the PAID confirm is a full-width bottom sheet (${JSON.stringify(sheet)})`);
+        const sheet = await ph.evaluate(() => { const d = document.querySelector('[role=dialog]'), r = d.getBoundingClientRect(), o = d.parentElement.getBoundingClientRect(); return { left: r.left, right: r.right, bottom: r.bottom, l: o.left, w: o.right, h: o.bottom }; });
+        assert(sheet.left <= sheet.l + 1 && sheet.right >= sheet.w - 1 && Math.abs(sheet.bottom - sheet.h) <= 2, `phone: the PAID confirm is a full-width bottom sheet (${JSON.stringify(sheet)})`);
+        // the page behind the sheet is locked: a wheel / swipe over the backdrop does not scroll it
+        const y0 = await ph.evaluate(() => scrollY);
+        assert.strictEqual(await ph.evaluate(() => getComputedStyle(document.documentElement).overflowY), 'hidden', 'phone: the page is locked while the sheet is open');
+        await ph.mouse.move(195, 40); await ph.mouse.wheel(0, 800).catch(() => {}); await ph.waitForTimeout(300);
+        assert.strictEqual(await ph.evaluate(() => scrollY), y0, 'phone: the page behind the sheet did not scroll');
         assert.deepStrictEqual(await overflow(), [], 'phone: PAID sheet');
         await ph.keyboard.press('Escape'); await ph.waitForTimeout(300);
         assert.strictEqual(await ph.locator('[role=dialog]').count(), 0, 'phone: Esc closes the PAID sheet');
+        assert.notStrictEqual(await ph.evaluate(() => getComputedStyle(document.documentElement).overflowY), 'hidden', 'phone: the page scrolls again after the sheet closes');
         await ph.click('header button:has-text("voice")'); await ph.waitForSelector('[role=dialog]:has-text("PAID")');
         await ph.mouse.click(195, 20); await ph.waitForTimeout(300);
         assert.strictEqual(await ph.locator('[role=dialog]').count(), 0, 'phone: a tap on the backdrop closes the PAID sheet');

@@ -1,7 +1,21 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 
+// server reachability: every browser words a dropped connection differently ("Failed to fetch", "Load failed",
+// "NetworkError when attempting to fetch resource."), so the UI shows one message and one offline state
+export const OFFLINE_MSG = "Can't reach the studio server. Is it still running? (npm run server)";
+const status = new Set();
+let online = true;
+function setOnline(v) { if (v === online) return; online = v; for (const fn of status) fn(v); }
+export function useOnline() {
+  const [v, setV] = useState(online);
+  useEffect(() => { status.add(setV); setV(online); return () => status.delete(setV); }, []);
+  return v;
+}
 async function call(method, url, body) {
-  const r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  let r;
+  try { r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); }
+  catch (e) { if (e && e.name === 'AbortError') throw e; setOnline(false); const x = new Error(OFFLINE_MSG); x.offline = true; throw x; }
+  setOnline(true);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `${r.status}`);
   return j;
@@ -18,8 +32,9 @@ let es = null;
 function connect() {
   if (es) return;
   es = new EventSource('/api/events');
+  es.onopen = () => setOnline(true);
   for (const type of ['job', 'log', 'episode', 'episodes', 'ideas']) es.addEventListener(type, (e) => { const d = JSON.parse(e.data); for (const fn of subs) fn(type, d); });
-  es.onerror = () => { es.close(); es = null; setTimeout(connect, 2000); };
+  es.onerror = () => { es.close(); es = null; fetch('/api/health').then(() => setOnline(true), () => setOnline(false)); setTimeout(connect, 2000); };
 }
 export function useEvents(fn) {
   const ref = useRef(fn); ref.current = fn;

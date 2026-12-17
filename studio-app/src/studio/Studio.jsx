@@ -21,6 +21,7 @@ const PAID = { write: 'Claude', voice: 'ElevenLabs', plan: 'Claude' };
 
 export default function Studio({ slug }) {
   const [ep, reload, error] = useData(`/api/episodes/${slug}`);
+  useEffect(() => { if (ep && ep.title) document.title = `${ep.title} · Studio · Animate Studio`; }, [ep && ep.title]); // eslint-disable-line react-hooks/exhaustive-deps
   const [cfg] = useData('/api/config');
   const [settings] = useData('/api/settings');
   const [job, setJob] = useState(null), [log, setLog] = useState([]);
@@ -45,10 +46,10 @@ export default function Studio({ slug }) {
   useEffect(() => { if (ep && ep.episode && !dirty) setDraft(clone(ep.episode)); }, [ep && ep.episode]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ep && !mode) setMode(ep.voiced ? 'live' : ep.video ? 'final' : 'live'); }, [ep, mode]);
 
-  const validate = useCallback((d) => api.post(`/api/episodes/${slug}/validate`, d).then(setCheck, (e) => setCheck({ ok: false, errors: [{ beat: null, msg: e.message }], words: 0 })), [slug]);
+  const validate = useCallback((d) => api.post(`/api/episodes/${slug}/validate`, d).then(setCheck, (e) => setCheck((was) => (e.offline ? (was ? { ...was, stale: true } : null) : { ok: false, errors: [{ beat: null, msg: e.message }], words: null }))), [slug]);
   const relive = useCallback((d) => {
     const n = ++liveSeq.current; setLiveMsg('Updating the live canvas…');
-    return api.post(`/api/episodes/${slug}/live`, d).then((r) => { if (n === liveSeq.current) { setLive(r); setLiveMsg(null); } }, (e) => { if (n === liveSeq.current) setLiveMsg(e.message.startsWith('no voice') ? null : `Live paused: ${e.message.split('\n')[0]}`); });
+    return api.post(`/api/episodes/${slug}/live`, d).then((r) => { if (n === liveSeq.current) { setLive(r); setLiveMsg(null); } }, (e) => { if (n === liveSeq.current) setLiveMsg(e.message.startsWith('no voice') ? null : e.offline ? 'Live paused: the studio server is offline' : `Live paused: ${e.message.split('\n')[0]}`); });
   }, [slug]);
   useEffect(() => { if (!draft || check) return; validate(draft); if (ep.voiced) relive(draft); }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -180,9 +181,9 @@ export default function Studio({ slug }) {
 }
 
 function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct, sayChanged, onSave, onRunStage, onMore, onPack, onRebuild, onRevoice, onStop }) {
-  const c = check || {}, r = c.range || (target && target.words) || { min: 180, max: 205 }, w = c.words || 0;
+  const c = check || {}, r = c.range || (target && target.words) || { min: 180, max: 205 }, w = c.words || 0, known = check && c.words != null;
   const good = !!(check && c.inWindow);
-  const hint = !check ? 'checking…' : good ? 'in the word window' : w < r.min ? `add ${r.min - w} words` : `cut ${w - r.max} words`;
+  const hint = !check ? 'checking…' : !known ? 'word count unavailable' : good ? 'in the word window' : w < r.min ? `add ${r.min - w} words` : `cut ${w - r.max} words`;
   const voiceFirst = !ep.voiced || sayChanged;
   return (
     <header className="sticky top-0 z-30 bg-[#07080F]/75 backdrop-blur-2xl border-b border-white/[0.08]">
@@ -195,7 +196,7 @@ function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct
           </div>
           <div title={`${target ? `${target.label} · ` : ''}${hint} · counted live from the draft (~2.86 words/s after tightening)`}
             className={`flex items-center gap-2.5 px-3 py-1.5 rounded-full text-[11px] font-mono border backdrop-blur-md transition shrink-0 ${good ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.2)]' : 'bg-[#121629]/80 border-indigo-400/25 text-slate-300'}`}>
-            <span className="text-white font-semibold">{w}/{r.min}–{r.max}w</span>
+            <span className="text-white font-semibold">{known ? w : '–'}/{r.min}–{r.max}w</span>
             <span className="text-white/20">·</span>
             <span className={good ? 'text-emerald-300 font-semibold' : 'text-cyan-300 font-semibold'}>~{c.estSeconds != null ? Math.round(c.estSeconds) : '–'}s</span>
             <span className="hidden sm:block w-14 h-1.5 rounded-full bg-white/10 overflow-hidden"><span className={`block h-full rounded-full transition-all duration-300 ${good ? 'bg-gradient-to-r from-emerald-400 to-teal-300' : 'bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-400'}`} style={{ width: `${Math.min(100, (w / ((r.min + r.max) / 2)) * 100)}%` }} /></span>
@@ -209,7 +210,7 @@ function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct
               <button className="text-slate-400 hover:text-rose-300" onClick={onStop} title="Stop the job" aria-label="Stop the job"><Icon name="Square" size={11} fill="currentColor" /></button>
             </span>
           )}
-          <button onClick={onPack} className="hidden xl:inline-flex px-3 py-1.5 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-white/[0.07] transition">QA &amp; Export</button>
+          <button onClick={onPack} className="hidden xl:inline-flex items-center h-[34px] px-3 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-white/[0.07] transition">QA &amp; Export</button>
           {dirty && <span className="hidden lg:flex items-center gap-1.5 text-[11px] text-amber-300" title="Ctrl/Cmd+S saves"><Dot tone="warn" />Unsaved</span>}
           <button onClick={onSave} disabled={!dirty || saving} title="Save episode.json (Ctrl/Cmd+S)" className="btn">Save</button>
           <RunStage ep={ep} check={check} job={job} running={running} onRun={onRunStage} />
@@ -222,11 +223,11 @@ function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct
           </Menu>
           {draft && ep.voiced && !sayChanged && (
             <button onClick={onRebuild} disabled={saving || running} title="Save, then score → sound → render → QA → shotsheet → post. No paid calls."
-              className="shimmer-btn px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 text-white text-xs font-semibold shadow-[0_0_24px_rgba(139,92,246,0.45)] hover:brightness-110 transition disabled:opacity-40">Rebuild</button>
+              className="shimmer-btn h-[34px] px-4 rounded-xl border border-transparent bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 text-white text-xs font-semibold shadow-[0_0_24px_rgba(139,92,246,0.45)] hover:brightness-110 transition disabled:opacity-40">Rebuild</button>
           )}
           {draft && (
             <button onClick={onRevoice} disabled={saving || running} title={voiceFirst ? 'Save, then record a new ElevenLabs take' : 'Record a new ElevenLabs take (asks first)'}
-              className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-40 ${voiceFirst ? 'bg-gradient-to-r from-amber-500/25 to-orange-500/15 border-amber-400/60 text-amber-100 shadow-[0_0_22px_rgba(245,158,11,0.3)]' : 'bg-amber-500/[0.12] hover:bg-amber-500/20 border-amber-400/45 text-amber-200 shadow-[0_0_18px_rgba(245,158,11,0.18)]'}`}>
+              className={`h-[34px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-40 ${voiceFirst ? 'bg-gradient-to-r from-amber-500/25 to-orange-500/15 border-amber-400/60 text-amber-100 shadow-[0_0_22px_rgba(245,158,11,0.3)]' : 'bg-amber-500/[0.12] hover:bg-amber-500/20 border-amber-400/45 text-amber-200 shadow-[0_0_18px_rgba(245,158,11,0.18)]'}`}>
               <Icon name="Zap" size={14} className="text-amber-400" />
               <span>{!ep.voiced ? 'Save & voice' : sayChanged ? 'Save & re-voice' : 'Re-voice'}</span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200">PAID</span>

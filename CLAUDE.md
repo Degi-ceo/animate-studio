@@ -83,6 +83,7 @@ assets/audio/             optional samples: music/<mood>, sfx/<name> (see its RE
 ```
 npm test                                         tighten + rules + autopilot (mocked) + server tests
 npm run test:ui                                  UI end-to-end audit in headless Chromium (free; needs Playwright)
+npm run test:ui:all                              the same in Chromium, WebKit and Firefox (UI_BROWSER=webkit|firefox for one)
 node pipeline/cli.js autopilot --dry-run --auto  the plan and usage estimate (no API calls)
 node pipeline/cli.js check <slug>                schema + rules
 node pipeline/cli.js run <slug> --from voice --to voice   rebuild the tightened voice (no API calls)
