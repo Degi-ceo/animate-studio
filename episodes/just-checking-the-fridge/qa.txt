@@ -1,0 +1,9 @@
+loudness: -14.0 LUFS integrated, true peak -1.9 dBFS (target -14 LUFS)
+shots: 66, average 1.45 s, longest 2.57 s (beat 33)
+hook: first cut at 1.10 s
+script ↔ voice match: 100%
+⚠ 1 possible animation glitch(es) (sudden jumps mid-shot): 81.43-81.93 s  → check with: stills <slug> <t>
+rules: OK (clock vs time, catalogue, no shot under 0.65 s)
+file: just-checking-the-fridge.mp4 95.73 s, 28.7 MB
+length: 95.7 s, over one minute
+loop: 0.17 s from the last word to the end

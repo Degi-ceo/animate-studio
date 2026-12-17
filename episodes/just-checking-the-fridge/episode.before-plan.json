@@ -1,0 +1,791 @@
+{
+  "title": "Just Checking The Fridge",
+  "slug": "just-checking-the-fridge",
+  "language": "en",
+  "premise": "He isn't hungry, he just keeps opening the same fridge every few minutes, hoping new food has magically appeared.",
+  "cast": {
+    "extras": {},
+    "hero": {
+      "hoodie": "#E9A92B",
+      "hair": "#5A3A24",
+      "skin": "#F2C4A0",
+      "pants": "#5D6470"
+    }
+  },
+  "hud": [
+    {
+      "label": "FRIDGE VISITS",
+      "value": "6",
+      "color": "#FF3A30"
+    },
+    {
+      "label": "HOPE",
+      "value": "!0%",
+      "color": "#2FBF71"
+    }
+  ],
+  "punch": [
+    "fridge",
+    "nothing",
+    "again",
+    "grows",
+    "six",
+    "bottle",
+    "light",
+    "missed",
+    "tired",
+    "slowly",
+    "sneaking",
+    "zero",
+    "scratch",
+    "crumbs",
+    "hums",
+    "surprise",
+    "reminder",
+    "buy",
+    "food",
+    "weeks",
+    "knew",
+    "cat",
+    "face",
+    "appeared"
+  ],
+  "beats": [
+    {
+      "say": "You open the fridge. Nothing.",
+      "music": "sneaky",
+      "shot": {
+        "scene": "fridgeInside",
+        "time": "late",
+        "mood": "dead",
+        "cam": "wide",
+        "camMove": "pull",
+        "title": "JUST CHECKING"
+      }
+    },
+    {
+      "say": "You close it.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "mood": "tired",
+        "action": "idle",
+        "cam": "close",
+        "camMove": "static",
+        "stamp": {
+          "text": "CLUNK",
+          "at": "close",
+          "y": 1200
+        }
+      }
+    },
+    {
+      "say": "Two minutes later, you open it again.",
+      "shots": [
+        {
+          "scene": "kitchen",
+          "time": "late",
+          "mood": "suspicious",
+          "action": "thinking",
+          "cam": "face",
+          "turn": 0.5
+        },
+        {
+          "at": "open",
+          "scene": "fridgeInside",
+          "time": "late",
+          "mood": "dreamy",
+          "cam": "close",
+          "in": "zoom"
+        }
+      ]
+    },
+    {
+      "say": "[deadpan] Like food grows back.",
+      "shot": {
+        "scene": "cat",
+        "time": "late",
+        "cat": "facepalm",
+        "cam": "medium"
+      }
+    },
+    {
+      "say": "Tonight, I checked mine six times.",
+      "shot": {
+        "scene": "void",
+        "time": "late",
+        "bg": "blue",
+        "mood": "proud",
+        "action": "hand_hip",
+        "cam": "medium",
+        "camMove": "drift",
+        "fx": [
+          "stars"
+        ],
+        "turn": 0.3
+      }
+    },
+    {
+      "say": "Visit six changed everything.",
+      "shot": {
+        "scene": "card",
+        "card": {
+          "big": "VISIT 6",
+          "sub": "THE ONE THAT BROKE ME",
+          "bg": "red"
+        },
+        "stamp": {
+          "text": "",
+          "at": "everything",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "Eight p.m. Visit one.",
+      "music": "bouncy",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "happy",
+        "action": "lean_back",
+        "cam": "medium",
+        "in": "flash",
+        "fx": [
+          "rewind"
+        ],
+        "cat": "watching",
+        "snacks": 0,
+        "clock": "8:00 PM",
+        "hud": {
+          "FRIDGE VISITS": "1",
+          "HOPE": "100%"
+        }
+      }
+    },
+    {
+      "say": "I open the door.",
+      "sfx": [
+        "hum@door"
+      ],
+      "shot": {
+        "scene": "kitchen",
+        "time": "evening",
+        "fridgeOpen": true,
+        "mood": "excited",
+        "action": "reach",
+        "cam": "medium",
+        "turn": 0.4,
+        "stamp": {
+          "text": "FWUMP",
+          "at": "door",
+          "y": 600
+        }
+      }
+    },
+    {
+      "say": "One bottle. One light. That's it.",
+      "shots": [
+        {
+          "scene": "insert",
+          "time": "evening",
+          "object": "bottle",
+          "room": "kitchen"
+        },
+        {
+          "at": "light",
+          "scene": "fridgeInside",
+          "time": "evening",
+          "mood": "neutral",
+          "cam": "wide",
+          "camMove": "static"
+        }
+      ]
+    },
+    {
+      "say": "Fine. I'm not even hungry.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "evening",
+        "fridgeOpen": true,
+        "mood": "annoyed",
+        "action": "shrug",
+        "cam": "face",
+        "turn": -0.4
+      }
+    },
+    {
+      "say": "Back to the sofa.",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "neutral",
+        "motion": "plop",
+        "cam": "wide",
+        "cat": "watching",
+        "snacks": 0,
+        "stamp": {
+          "text": "THUMP",
+          "y": 700
+        }
+      }
+    },
+    {
+      "say": "Eight-oh-four. Visit two.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "evening",
+        "fridgeOpen": true,
+        "mood": "suspicious",
+        "action": "hands_hips",
+        "cam": "medium",
+        "in": "whip",
+        "turn": 0.5,
+        "clock": "8:04 PM",
+        "hud": {
+          "FRIDGE VISITS": "2",
+          "HOPE": "85%"
+        }
+      }
+    },
+    {
+      "say": "Because maybe I missed something.",
+      "shot": {
+        "scene": "fridgeInside",
+        "time": "evening",
+        "mood": "suspicious",
+        "cam": "wide",
+        "camMove": "push",
+        "fx": [
+          "question"
+        ]
+      }
+    },
+    {
+      "say": "Behind the bottle? Under the light?",
+      "shots": [
+        {
+          "scene": "kitchen",
+          "time": "evening",
+          "fridgeOpen": true,
+          "mood": "nervous",
+          "action": "reach",
+          "cam": "face",
+          "turn": 0.6
+        },
+        {
+          "at": "under",
+          "scene": "fridgeInside",
+          "time": "evening",
+          "mood": "suspicious",
+          "cam": "close",
+          "camMove": "handheld"
+        }
+      ]
+    },
+    {
+      "say": "Nope. Same bottle. It looks tired of me.",
+      "shots": [
+        {
+          "scene": "insert",
+          "time": "evening",
+          "object": "bottle",
+          "room": "kitchen",
+          "camMove": "push"
+        },
+        {
+          "at": "tired",
+          "scene": "cat",
+          "time": "evening",
+          "cat": "judging",
+          "cam": "medium"
+        }
+      ]
+    },
+    {
+      "say": "Eight-twenty. Visit three.",
+      "shot": {
+        "scene": "stand",
+        "time": "evening",
+        "mood": "smug",
+        "action": "hands_hips",
+        "motion": "stand_up",
+        "cam": "medium",
+        "in": "whip",
+        "turn": -0.3,
+        "clock": "8:20 PM",
+        "hud": {
+          "FRIDGE VISITS": "3",
+          "HOPE": "70%"
+        }
+      }
+    },
+    {
+      "say": "New plan. I open it slowly,",
+      "music": "sneaky",
+      "shot": {
+        "scene": "kitchen",
+        "time": "evening",
+        "mood": "suspicious",
+        "action": "arms_behind",
+        "cam": "face",
+        "camMove": "drift",
+        "turn": 0.6
+      }
+    },
+    {
+      "say": "like I'm sneaking up on the food.",
+      "shots": [
+        {
+          "scene": "kitchen",
+          "time": "evening",
+          "mood": "suspicious",
+          "action": "reach",
+          "cam": "close",
+          "fx": [
+            "sweat"
+          ]
+        },
+        {
+          "at": "sneaking",
+          "scene": "fridgeInside",
+          "time": "evening",
+          "mood": "excited",
+          "cam": "wide",
+          "in": "zoom"
+        }
+      ]
+    },
+    {
+      "say": "[deadpan] Zero foods were surprised.",
+      "shot": {
+        "scene": "card",
+        "card": {
+          "big": "0",
+          "sub": "FOODS WERE SURPRISED",
+          "bg": "purple"
+        },
+        "stamp": {
+          "text": "",
+          "at": "surprised",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "Nine p.m. Jordan posts dinner.",
+      "music": "sad",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "neutral",
+        "action": "phone",
+        "cam": "face",
+        "in": "whip",
+        "cat": "watching",
+        "snacks": 0,
+        "clock": "9:00 PM",
+        "hud": {
+          "HOPE": "!45%"
+        },
+        "phone": {
+          "kind": "story",
+          "name": "Jordan",
+          "scene": "food",
+          "caption": "cooked from scratch 😌",
+          "ago": "1m"
+        }
+      }
+    },
+    {
+      "say": "Captioned, \"Cooked from scratch.\"",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "annoyed",
+        "action": "phone",
+        "cam": "close",
+        "camMove": "push",
+        "snacks": 0,
+        "fx": [
+          "vein"
+        ]
+      }
+    },
+    {
+      "say": "I eat crumbs from an empty snack bag.",
+      "sfx": [
+        "crunch@crumbs"
+      ],
+      "shots": [
+        {
+          "scene": "sofa",
+          "time": "evening",
+          "mood": "chewing",
+          "action": "eat",
+          "cam": "face",
+          "cat": "judging",
+          "snacks": 0,
+          "lipsync": false
+        },
+        {
+          "at": "empty",
+          "scene": "insert",
+          "time": "evening",
+          "object": "snack",
+          "objectLabel": "CRUMBS",
+          "room": "living",
+          "stamp": {
+            "text": "CRINKLE",
+            "y": 1250
+          }
+        }
+      ]
+    },
+    {
+      "say": "Ten-fifteen. Visit four.",
+      "music": "sneaky",
+      "shot": {
+        "scene": "kitchen",
+        "time": "night",
+        "mood": "suspicious",
+        "action": "arms_crossed",
+        "cam": "medium",
+        "in": "whip",
+        "turn": -0.5,
+        "clock": "10:15 PM",
+        "hud": {
+          "FRIDGE VISITS": "4",
+          "HOPE": "!30%"
+        }
+      }
+    },
+    {
+      "say": "I don't even open it.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "night",
+        "mood": "smug",
+        "action": "hand_hip",
+        "cam": "face",
+        "turn": -0.5
+      }
+    },
+    {
+      "say": "I just stand there. Listening.",
+      "sfx": [
+        "hum"
+      ],
+      "shot": {
+        "scene": "cat",
+        "time": "night",
+        "cat": "watching",
+        "cam": "close",
+        "camMove": "push"
+      }
+    },
+    {
+      "say": "It hums. I hum back.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "night",
+        "mood": "dreamy",
+        "action": "hands_pockets",
+        "cam": "close",
+        "camMove": "drift",
+        "fx": [
+          "notes"
+        ],
+        "stamp": {
+          "text": "HMMMM",
+          "at": "hums",
+          "y": 500
+        }
+      }
+    },
+    {
+      "say": "Eleven-forty. Visit five.",
+      "music": "sleepy",
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "fridgeOpen": true,
+        "mood": "tired",
+        "action": "idle",
+        "cam": "wide",
+        "in": "whip",
+        "clock": "11:40 PM",
+        "hud": {
+          "FRIDGE VISITS": "5",
+          "HOPE": "!15%"
+        }
+      }
+    },
+    {
+      "say": "Eyes closed. Surprise me.",
+      "shot": {
+        "scene": "fridgeInside",
+        "time": "late",
+        "mood": "sleepy",
+        "cam": "close",
+        "camMove": "push",
+        "fx": [
+          "hearts"
+        ]
+      }
+    },
+    {
+      "say": "[sighs] It did not surprise me.",
+      "sfx": [
+        "sigh"
+      ],
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "fridgeOpen": true,
+        "mood": "annoyed",
+        "action": "facepalm",
+        "cam": "face",
+        "fx": [
+          "grey"
+        ],
+        "turn": 0.3
+      }
+    },
+    {
+      "say": "Twelve sharp. Visit six.",
+      "music": "tense",
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "fridgeOpen": true,
+        "mood": "dead",
+        "action": "idle",
+        "motion": "slump",
+        "cam": "medium",
+        "camMove": "dutch",
+        "in": "whip",
+        "clock": "12:00 AM",
+        "hud": {
+          "FRIDGE VISITS": "6",
+          "HOPE": "!5%"
+        }
+      }
+    },
+    {
+      "say": "This time, I close the door",
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "mood": "tired",
+        "action": "rub_neck",
+        "cam": "face",
+        "turn": -0.3,
+        "stamp": {
+          "text": "THUNK",
+          "at": "door",
+          "y": 1150
+        }
+      }
+    },
+    {
+      "say": "and my phone buzzes with a reminder.",
+      "sfx": [
+        "ding@buzzes",
+        "heartbeat"
+      ],
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "mood": "suspicious",
+        "action": "phone",
+        "cam": "wide",
+        "camMove": "push",
+        "fx": [
+          "question"
+        ]
+      }
+    },
+    {
+      "say": "\"Buy food.\"",
+      "pause": true,
+      "music": "silence",
+      "sfx": [
+        "timpani"
+      ],
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "mood": "shocked",
+        "action": "hold",
+        "prop": "phone",
+        "cam": "wide",
+        "camMove": "crash",
+        "in": "zoom",
+        "fx": [
+          "exclaim"
+        ],
+        "phone": {
+          "app": "Reminder",
+          "big": "BUY FOOD",
+          "sub": "SET 2 WEEKS AGO",
+          "button": "SNOOZE AGAIN",
+          "color": "#E6402E"
+        },
+        "hud": {
+          "HOPE": "!0%"
+        },
+        "stamp": {
+          "text": "",
+          "at": "food",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "Set by me. Two weeks ago.",
+      "music": "tense",
+      "sfx": [
+        "scratch"
+      ],
+      "shot": {
+        "scene": "void",
+        "time": "late",
+        "bg": "red",
+        "mood": "shocked",
+        "action": "hands_head",
+        "cam": "medium",
+        "camMove": "handheld",
+        "in": "flash",
+        "fx": [
+          "speedLines"
+        ],
+        "stamp": {
+          "text": "",
+          "at": "weeks",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "Past me knew.",
+      "music": "bouncy",
+      "shot": {
+        "scene": "twoShot",
+        "time": "late",
+        "with": {
+          "who": "self",
+          "mood": "smug",
+          "label": "PAST ME"
+        },
+        "interaction": "argue",
+        "mood": "angry",
+        "bg": "yellow",
+        "fx": [
+          "vein"
+        ],
+        "fxOn": "hero"
+      }
+    },
+    {
+      "say": "Past me did nothing.",
+      "shot": {
+        "scene": "stand",
+        "time": "late",
+        "mood": "angry",
+        "action": "fist_shake",
+        "cam": "medium",
+        "camMove": "handheld",
+        "fx": [
+          "symbols"
+        ],
+        "turn": 0.4
+      }
+    },
+    {
+      "say": "Then the cat walks in.",
+      "music": "sleepy",
+      "shot": {
+        "scene": "cat",
+        "time": "late",
+        "cat": "watching",
+        "cam": "medium",
+        "stamp": {
+          "text": "PAD PAD",
+          "y": 1250
+        }
+      }
+    },
+    {
+      "say": "She stares at the fridge.",
+      "shot": {
+        "scene": "cat",
+        "time": "late",
+        "cat": "watching",
+        "cam": "close",
+        "camMove": "push"
+      }
+    },
+    {
+      "say": "[whispering] Same face as me.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "mood": "sad",
+        "action": "hands_pockets",
+        "cam": "face",
+        "turn": -0.3
+      }
+    },
+    {
+      "say": "So we wait together.",
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "mood": "tired",
+        "action": "arms_behind",
+        "cam": "wide",
+        "camMove": "drift",
+        "fx": [
+          "zzz"
+        ],
+        "hud": {
+          "HOPE": "!1%"
+        }
+      }
+    },
+    {
+      "say": "[deadpan] Maybe something appeared since then.",
+      "music": "bouncy",
+      "shot": {
+        "scene": "kitchen",
+        "time": "late",
+        "mood": "dreamy",
+        "action": "reach",
+        "cam": "face",
+        "in": "whip",
+        "turn": 0.5,
+        "fx": [
+          "stars"
+        ],
+        "title": "JUST CHECKING",
+        "hud": {
+          "FRIDGE VISITS": "7",
+          "HOPE": "!3%"
+        }
+      }
+    }
+  ],
+  "missing_assets": [],
+  "post": {
+    "caption": "it's not hunger, it's hope 🧊",
+    "hashtags": [
+      "#storytime",
+      "#relatable",
+      "#animation",
+      "#fridge",
+      "#justchecking"
+    ]
+  },
+  "format": "9:16"
+}

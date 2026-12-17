@@ -1,10 +1,46 @@
 {
-  "updated": "2026-12-15T20:50:59.764Z",
+  "updated": "2026-12-17T20:30:47.811Z",
   "assets": {
     "a coffee shop table for meeting a friend": {
       "count": 1,
       "episodes": [
         "reply-in-a-minute"
+      ]
+    },
+    "a cooked dinner plate prop (only visible on jordan's phone story)": {
+      "count": 1,
+      "episodes": [
+        "just-checking-the-fridge"
+      ]
+    },
+    "a hand-to-ear listening gesture (used a still wide shot plus a cat cutaway)": {
+      "count": 1,
+      "episodes": [
+        "just-checking-the-fridge"
+      ]
+    },
+    "a lightbulb over the hero's head for 'new plan' (used the exclaim fx)": {
+      "count": 1,
+      "episodes": [
+        "just-checking-the-fridge"
+      ]
+    },
+    "a visibly vibrating/humming fridge body (used the hmmmm stamp)": {
+      "count": 1,
+      "episodes": [
+        "just-checking-the-fridge"
+      ]
+    },
+    "jordan as a cast character for a twoshot (shown as a phone story instead)": {
+      "count": 1,
+      "episodes": [
+        "just-checking-the-fridge"
+      ]
+    },
+    "the cat sitting next to the hero in the kitchen (for 'so we wait together'; shown as a cat cutaway plus a wide kitchen shot instead)": {
+      "count": 1,
+      "episodes": [
+        "just-checking-the-fridge"
       ]
     }
   }

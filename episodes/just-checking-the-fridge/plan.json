@@ -1,0 +1,589 @@
+{
+ "arc": [
+  {
+   "from": 0,
+   "to": 3.23,
+   "part": "hook",
+   "energy": 4,
+   "intent": "A giant hopeful face lit by the fridge light goes dead on 'Nothing', and a tumbleweed rolls past; the door slams."
+  },
+  {
+   "from": 3.33,
+   "to": 14.04,
+   "part": "setup",
+   "energy": 3,
+   "intent": "Set up the habit: he opens it again, the cat judges, he proudly admits to six checks, and a red VISIT 6 card promises it all went wrong."
+  },
+  {
+   "from": 14.24,
+   "to": 25.22,
+   "part": "escalation",
+   "energy": 2,
+   "intent": "Visit one, 8:00 PM, bouncy and innocent: one bottle, one light, a growling stomach, back to the sofa."
+  },
+  {
+   "from": 25.31,
+   "to": 36.46,
+   "part": "escalation",
+   "energy": 2,
+   "intent": "Visit two, 8:04: he searches behind the bottle and under the light, and even the bottle looks tired of him."
+  },
+  {
+   "from": 36.67,
+   "to": 46.4,
+   "part": "escalation",
+   "energy": 3,
+   "intent": "Visit three, 8:20: the sneak-attack plan with sneaky music, ending on the '0 FOODS WERE SURPRISED' hit."
+  },
+  {
+   "from": 46.5,
+   "to": 54.55,
+   "part": "escalation",
+   "energy": 3,
+   "intent": "9:00 PM: Jordan's home-cooked story against his crumbs from an empty bag, with sad music and an envy-green rant."
+  },
+  {
+   "from": 54.75,
+   "to": 63.83,
+   "part": "escalation",
+   "energy": 4,
+   "intent": "Visit four, 10:15: he doesn't even open it, just listens and hums back at the fridge, peak absurdity."
+  },
+  {
+   "from": 64.01,
+   "to": 71.85,
+   "part": "escalation",
+   "energy": 4,
+   "intent": "Visit five, 11:40: he gets out of bed for it, opens it eyes closed, and the world goes grey on the sigh."
+  },
+  {
+   "from": 72.01,
+   "to": 76.82,
+   "part": "escalation",
+   "energy": 4,
+   "intent": "Visit six, midnight: the empty bed, a dutch tilt, a slump, and the door shut for good."
+  },
+  {
+   "from": 76.96,
+   "to": 79.09,
+   "part": "twist",
+   "energy": 1,
+   "intent": "The drop: music cuts to silence, a still wide shot, then only a buzzing phone and a heartbeat."
+  },
+  {
+   "from": 79.46,
+   "to": 83.09,
+   "part": "twist",
+   "energy": 5,
+   "intent": "The spike: the BUY FOOD reminder slams in, and a red void panic hits on 'two weeks ago'."
+  },
+  {
+   "from": 83.3,
+   "to": 86.89,
+   "part": "payoff",
+   "energy": 4,
+   "intent": "Bouncy blame game: he argues with smug Past Me, then shakes his fist at him."
+  },
+  {
+   "from": 87.04,
+   "to": 93.78,
+   "part": "payoff",
+   "energy": 2,
+   "intent": "Quiet coda: the cat walks in, makes his exact stare, and they wait together while hope sits at 1%."
+  },
+  {
+   "from": 94,
+   "to": 96.57,
+   "part": "loop",
+   "energy": 3,
+   "intent": "Visit seven starts: he reaches for the handle with the title back on screen, flowing straight into 'You open the fridge.'"
+  }
+ ],
+ "seconds": [
+  {
+   "t": 0,
+   "see": "POV from inside the fridge: the light snaps on and a giant hopeful face fills the frame; the title JUST CHECKING pops in.",
+   "hear": "Sneaky music starts, fridge hum, title pop."
+  },
+  {
+   "t": 1,
+   "see": "A small punch-in on 'fridge'. At 1.17 a crash zoom catches the face going dead, and a tumbleweed starts rolling across the shelf.",
+   "hear": "Fridge hum, a crash whoosh."
+  },
+  {
+   "t": 2,
+   "see": "The tumbleweed exits. At 2.32 a close shot in the dark kitchen as the door slams and the CLUNK stamp lands on 'close'.",
+   "hear": "Door clunk."
+  },
+  {
+   "t": 3,
+   "see": "A whip to his face by the closed fridge: squinting, hand on chin, a question mark pops. The note reads NO SNACKING AFTER 8.",
+   "hear": "Whoosh, clock tick on 'Two'."
+  },
+  {
+   "t": 4,
+   "see": "He turns toward the fridge, still suspicious; slow push.",
+   "hear": "Ticking, sneaky music."
+  },
+  {
+   "t": 5,
+   "see": "At 4.91 a zoom into the fridge POV: his face lights up dreamy and hopeful again.",
+   "hear": "Zoom whoosh, hum."
+  },
+  {
+   "t": 6,
+   "see": "Cut to a close-up of the cat doing a full facepalm.",
+   "hear": "Music only."
+  },
+  {
+   "t": 7,
+   "see": "The cat holds the facepalm. At 7.66 cut to him standing in the living room, hand on hip, smug.",
+   "hear": "Sneaky music."
+  },
+  {
+   "t": 8,
+   "see": "He stands proud and nods along; on 'checked' a CHECK! stamp slams in beside him.",
+   "hear": "Stamp pop, music."
+  },
+  {
+   "t": 9,
+   "see": "A punch-in on 'mine'. At 9.96 a zoom to the blue sunburst void: proud face, stars bursting.",
+   "hear": "Zoom whoosh, sparkle."
+  },
+  {
+   "t": 10,
+   "see": "The HUD slams in: FRIDGE VISITS 6. Stars swirl around him.",
+   "hear": "HUD pop."
+  },
+  {
+   "t": 11,
+   "see": "Dark kitchen on a dutch angle: he stares at the closed fridge, nervous and sweating. The note is readable.",
+   "hear": "Low heartbeat."
+  },
+  {
+   "t": 12,
+   "see": "At 12.10 a flash to the red card: VISIT 6 / THE ONE THAT BROKE ME.",
+   "hear": "Flash, card pop, heartbeat."
+  },
+  {
+   "t": 13,
+   "see": "At 13.31, on 'everything', the hit: white flash, the card shakes.",
+   "hear": "Big thud."
+  },
+  {
+   "t": 14,
+   "see": "At 14.24 a flash and rewind effect into the evening living room: he lounges happily on the sofa, the cat watching. Clock 8:00 PM, the HUD resets to 1 visit and 100% hope.",
+   "hear": "Rewind sound, bouncy music starts."
+  },
+  {
+   "t": 15,
+   "see": "He leans back with his hands behind his head; slow push, the cat's eyes follow.",
+   "hear": "Bouncy music."
+  },
+  {
+   "t": 16,
+   "see": "At 16.01 he springs up off the sofa and raises ONE finger.",
+   "hear": "Boing."
+  },
+  {
+   "t": 17,
+   "see": "At 17.38 cut to the kitchen: he reaches for the fridge, excited.",
+   "hear": "Music."
+  },
+  {
+   "t": 18,
+   "see": "The door swings open with the FWUMP stamp on 'door'. At 18.75 an insert: a single bottle drops onto the shelf with a CLINK stamp.",
+   "hear": "Fridge hum, clink."
+  },
+  {
+   "t": 19,
+   "see": "The lone bottle; the camera pushes in on it.",
+   "hear": "Hum."
+  },
+  {
+   "t": 20,
+   "see": "At 20.14 cut to the fridge POV, wide: his blank face, a tumbleweed rolls past.",
+   "hear": "Hum, wind."
+  },
+  {
+   "t": 21,
+   "see": "At 21.56 his face at the open fridge: annoyed shrug, 'Fine.'",
+   "hear": "Music."
+  },
+  {
+   "t": 22,
+   "see": "He holds the shrug, turning away; punch-in on 'not'.",
+   "hear": "Music."
+  },
+  {
+   "t": 23,
+   "see": "A GRRWL stamp lands on 'hungry', sweat drops. At 23.99 cut wide to the sofa.",
+   "hear": "Stomach growl, music."
+  },
+  {
+   "t": 24,
+   "see": "He drops onto the sofa from above, and the THUMP stamp lands on 'sofa'.",
+   "hear": "Thud."
+  },
+  {
+   "t": 25,
+   "see": "At 25.31 a whip to his face on the sofa, side-eyeing the kitchen. Clock 8:04 PM, HUD 2 visits / 85%.",
+   "hear": "Whoosh, pop."
+  },
+  {
+   "t": 26,
+   "see": "At 26.54 cut to the kitchen: hands on hips at the open fridge.",
+   "hear": "Music."
+  },
+  {
+   "t": 27,
+   "see": "The FWUMP stamp lands on 'two'. At 27.73 cut to the fridge POV, wide: squinting face, a question mark.",
+   "hear": "Fridge hum."
+  },
+  {
+   "t": 28,
+   "see": "A slow push in on his suspicious face searching the shelves. On 'I' cut to a close-up of him at the open fridge, scratching his head, a question mark popping.",
+   "hear": "Hum."
+  },
+  {
+   "t": 29,
+   "see": "On 'something' a HMM? stamp pops beside his squinting face.",
+   "hear": "Stamp pop, hum."
+  },
+  {
+   "t": 30,
+   "see": "At 30.29 his face at the fridge: arm deep inside, nervous, reaching behind the bottle.",
+   "hear": "Music."
+  },
+  {
+   "t": 31,
+   "see": "At 31.64 a shaky handheld fridge POV, close: his eyes darting, checking under the light.",
+   "hear": "Hum."
+  },
+  {
+   "t": 32,
+   "see": "At 32.76 his face: arms crossed, annoyed, 'Nope.'",
+   "hear": "Music."
+  },
+  {
+   "t": 33,
+   "see": "At 33.88 an insert of the same lone bottle, the camera slowly pushing in.",
+   "hear": "Hum."
+  },
+  {
+   "t": 34,
+   "see": "The bottle keeps filling the frame.",
+   "hear": "Hum."
+  },
+  {
+   "t": 35,
+   "see": "At 35.73 cut to the cat, judging, deeply tired of him.",
+   "hear": "Music."
+  },
+  {
+   "t": 36,
+   "see": "At 36.67 a whip to his face on the sofa, drumming his fingers, bored. Clock 8:20 PM, HUD 3 visits / 70%.",
+   "hear": "Whoosh, sneaky music starts."
+  },
+  {
+   "t": 37,
+   "see": "He leans back with a slow push, eyes sliding toward the kitchen.",
+   "hear": "Sneaky music."
+  },
+  {
+   "t": 38,
+   "see": "At 38.62 he springs up, smug, hands on hips.",
+   "hear": "Boing."
+  },
+  {
+   "t": 39,
+   "see": "At 39.63 cut to the green void: hand on chin, an exclamation mark pops for 'New plan.'",
+   "hear": "Ding."
+  },
+  {
+   "t": 40,
+   "see": "He schemes in the void with a slow push.",
+   "hear": "Sneaky music."
+  },
+  {
+   "t": 41,
+   "see": "At 41.18 his face in the kitchen as he reaches for the handle super slowly, sweating.",
+   "hear": "Music."
+  },
+  {
+   "t": 42,
+   "see": "At 42.43 wide kitchen: he tiptoes toward the fridge with his hands behind his back.",
+   "hear": "Sneaky music."
+  },
+  {
+   "t": 43,
+   "see": "At 43.26 a zoom into the fridge POV, close: his wide excited face bursts in.",
+   "hear": "Zoom whoosh."
+  },
+  {
+   "t": 44,
+   "see": "At 44.35 a purple card: a giant 0 / FOODS WERE SURPRISED.",
+   "hear": "Crickets."
+  },
+  {
+   "t": 45,
+   "see": "At 45.43, on 'surprised', the hit: flash and shake.",
+   "hear": "Thud, crickets."
+  },
+  {
+   "t": 46,
+   "see": "At 46.5 a whip to the sofa, medium: he scrolls his phone. Clock 9:00 PM, HOPE 45%.",
+   "hear": "Whoosh, sad music starts."
+  },
+  {
+   "t": 47,
+   "see": "At 47.51 his face as Jordan's story fills the phone card: a beautiful dinner.",
+   "hear": "Sad music."
+  },
+  {
+   "t": 48,
+   "see": "The story caption is readable: 'cooked from scratch'; his face sinks.",
+   "hear": "Sad music."
+  },
+  {
+   "t": 49,
+   "see": "At 49.38 a close-up of his face over the phone, a vein throbbing; slow push.",
+   "hear": "Music."
+  },
+  {
+   "t": 50,
+   "see": "At 50.67 cut to the green void: he rants wildly, handheld shake, vein.",
+   "hear": "Music."
+  },
+  {
+   "t": 51,
+   "see": "The rant peaks with a punch-in on 'scratch'.",
+   "hear": "Music."
+  },
+  {
+   "t": 52,
+   "see": "At 52.17 his face on the sofa, chewing from an empty bag, the cat judging.",
+   "hear": "Crunch on 'crumbs'."
+  },
+  {
+   "t": 53,
+   "see": "At 53.48 an insert: the empty CRUMBS bag flops onto the coffee table.",
+   "hear": "Plop."
+  },
+  {
+   "t": 54,
+   "see": "The CRINKLE stamp lands on 'bag'. At 54.75 a whip to him at the desk at night. Clock 10:15 PM, HUD 4 visits / 30%.",
+   "hear": "Crinkle, whoosh, sneaky music."
+  },
+  {
+   "t": 55,
+   "see": "He types, tired, with a slow push, glancing over his shoulder at the kitchen.",
+   "hear": "Keyboard clicks, music."
+  },
+  {
+   "t": 56,
+   "see": "At 56.73 the night kitchen: arms crossed in front of the closed fridge, note readable.",
+   "hear": "Fridge hum."
+  },
+  {
+   "t": 57,
+   "see": "At 57.84 his face: smug, hand on hip, NOT opening it.",
+   "hear": "Hum."
+  },
+  {
+   "t": 58,
+   "see": "He holds the smug pose; punch-in on 'open'.",
+   "hear": "Hum."
+  },
+  {
+   "t": 59,
+   "see": "At 59.31 wide kitchen: he stands dead still in front of the fridge; slow drift.",
+   "hear": "Hum swells."
+  },
+  {
+   "t": 60,
+   "see": "At 60.54 the cat in close-up, ears up, watching him listen; push.",
+   "hear": "Loud fridge hum."
+  },
+  {
+   "t": 61,
+   "see": "At 61.63 the kitchen, medium: the HMMMM stamp lands on 'hums'.",
+   "hear": "Hum."
+  },
+  {
+   "t": 62,
+   "see": "At 62.69 a close-up as he hums back, dreamy, music notes floating.",
+   "hear": "Hum duet."
+  },
+  {
+   "t": 63,
+   "see": "An HMM~ stamp on 'hum'; the notes drift.",
+   "hear": "Hum."
+  },
+  {
+   "t": 64,
+   "see": "At 64.01 a whip to the bedroom: he lies in bed, eyes wide open, bedside clock 11:40. Clock 11:40 PM, HUD 5 visits / 15%.",
+   "hear": "Whoosh, sleepy music."
+  },
+  {
+   "t": 65,
+   "see": "He lies there staring at the ceiling. At 65.98 cut to the wide kitchen: the fridge is already open and he stands there tired.",
+   "hear": "Sleepy music, hum."
+  },
+  {
+   "t": 66,
+   "see": "He sways in front of the open fridge.",
+   "hear": "Hum."
+  },
+  {
+   "t": 67,
+   "see": "At 67.33 his face, eyes shut, waiting sleepily.",
+   "hear": "Sleepy music."
+  },
+  {
+   "t": 68,
+   "see": "At 68.85 the fridge POV, close: a dreamy face with hearts floating; push.",
+   "hear": "Music."
+  },
+  {
+   "t": 69,
+   "see": "The hearts drift and the push continues.",
+   "hear": "Music."
+  },
+  {
+   "t": 70,
+   "see": "At 70.36 his face: a facepalm as the colour drains grey; the SIGH stamp lands on 'not'.",
+   "hear": "Sigh."
+  },
+  {
+   "t": 71,
+   "see": "He holds the grey facepalm.",
+   "hear": "Sleepy music fades."
+  },
+  {
+   "t": 72,
+   "see": "At 72.01 a whip to the perfectly made empty bed: Zs fly away, bedside clock 12:00. Clock 12:00 AM, HUD 6 visits / 5%.",
+   "hear": "Whoosh, tense music, tick."
+  },
+  {
+   "t": 73,
+   "see": "At 73.59 the kitchen on a dutch tilt: he slumps down in front of the open fridge, dead-eyed.",
+   "hear": "Tense music."
+  },
+  {
+   "t": 74,
+   "see": "He keeps slumping. At 74.92 his face as he reaches to close the door.",
+   "hear": "Tense music."
+  },
+  {
+   "t": 75,
+   "see": "His hand pushes the door; slow push.",
+   "hear": "Music."
+  },
+  {
+   "t": 76,
+   "see": "The THUNK stamp lands on 'door'. At 76.96 wide kitchen: everything goes still.",
+   "hear": "Thunk, then music cuts to silence."
+  },
+  {
+   "t": 77,
+   "see": "At 77.79 an insert: the phone drops onto the counter and buzzes, with the BZZT stamp.",
+   "hear": "Silence, buzz, heartbeat."
+  },
+  {
+   "t": 78,
+   "see": "The phone vibrates as the camera pushes in.",
+   "hear": "Heartbeat."
+  },
+  {
+   "t": 79,
+   "see": "At 79.46 a zoom crash onto his shocked face holding the phone: the reminder card reads BUY FOOD / SET 2 WEEKS AGO, an exclamation mark pops.",
+   "hear": "Timpani, tense music."
+  },
+  {
+   "t": 80,
+   "see": "The hit lands on 'food' and HOPE drops to 0%. At 80.71 a flash to the red void: hands on head, speed lines.",
+   "hear": "Thud, record scratch."
+  },
+  {
+   "t": 81,
+   "see": "Handheld shake as he panics in the void.",
+   "hear": "Tense music."
+  },
+  {
+   "t": 82,
+   "see": "The hit lands on 'weeks': flash and shake.",
+   "hear": "Thud."
+  },
+  {
+   "t": 83,
+   "see": "At 83.3 on yellow, he argues angrily with a smug PAST ME.",
+   "hear": "Bouncy music."
+  },
+  {
+   "t": 84,
+   "see": "The argument heats up with a vein on his head.",
+   "hear": "Bouncy music."
+  },
+  {
+   "t": 85,
+   "see": "At 85.0 he stands in the living room shaking his fist, anger symbols flying, handheld.",
+   "hear": "Music."
+  },
+  {
+   "t": 86,
+   "see": "The fist shaking peaks on 'nothing'.",
+   "hear": "Music."
+  },
+  {
+   "t": 87,
+   "see": "At 87.04 the late kitchen, wide and quiet. At 87.96 cut to the cat walking in.",
+   "hear": "Sleepy music."
+  },
+  {
+   "t": 88,
+   "see": "The PAD PAD stamp lands on 'walks'.",
+   "hear": "Soft paws."
+  },
+  {
+   "t": 89,
+   "see": "At 89.06 a close-up of the cat staring up at the fridge; slow push.",
+   "hear": "Fridge hum."
+  },
+  {
+   "t": 90,
+   "see": "The push continues on the cat's hopeful stare.",
+   "hear": "Hum."
+  },
+  {
+   "t": 91,
+   "see": "At 91.02 his face with the exact same hopeful stare.",
+   "hear": "Hum, music low."
+  },
+  {
+   "t": 92,
+   "see": "At 92.21 wide kitchen: he waits in front of the fridge, zzz floating; HOPE 1%.",
+   "hear": "Sleepy music."
+  },
+  {
+   "t": 93,
+   "see": "A slow drift on the waiting.",
+   "hear": "Hum."
+  },
+  {
+   "t": 94,
+   "see": "At 94.0 a whip to his face, eyes lit, reaching for the handle again. The title JUST CHECKING is back; HUD 7 visits / 3%, stars.",
+   "hear": "Whoosh, sneaky music returns."
+  },
+  {
+   "t": 95,
+   "see": "Punch-in on 'appeared' as his hand grabs the handle.",
+   "hear": "Sneaky music."
+  },
+  {
+   "t": 96,
+   "see": "The door starts to open, and the light floods his face to loop back to the opening fridge POV.",
+   "hear": "Hum rising into the loop."
+  }
+ ]
+}
