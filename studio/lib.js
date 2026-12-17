@@ -81,13 +81,13 @@
   const SELF_ANIM = new Set(['idle', 'hold', 'point_up', 'reach', 'yawn_stretch', 'lean_back', 'eat', 'drink', 'mash', 'type', 'phone']);
   const ASYM = new Set(['cheer', 'shrug', 'hands_head', 'yawn_stretch', 'lean_back']);
   const REST_H = { armL: [-110, -10], armR: [110, -10] };
-  function actIn(a, sh, lt) {
-    const prev = PREV.get(sh), carried = prev && prev.action === sh.action && prev.scene === sh.scene;
+  function actIn(a, sh, lt, name = sh.action) {
+    const prev = PREV.get(sh), carried = prev && prev.action === sh.action && prev.scene === sh.scene && idleOf(prev) === idleOf(sh);
     for (const [k, delay, ph] of [['armL', 0, 0], ['armR', 0.05, 1.9]]) {
       const A = a[k]; if (!A || !A.h || A.prop || A.propFront || A.hand === 'hold') continue;
       let h = A.h.slice(), hand = A.hand;
-      if (ASYM.has(sh.action) && k === 'armL') h[1] += 18;
-      if (!SELF_ANIM.has(sh.action)) {
+      if (ASYM.has(name) && k === 'armL') h[1] += 18;
+      if (!SELF_ANIM.has(name)) {
         if (!carried) {
           const l = lt - delay, r = REST_H[k];
           // on a hard cut the pose is already mostly there and only settles (an overshoot); after a transition it
@@ -105,11 +105,57 @@
     return a;
   }
 
+  // "idle" is not one pose: a resting hero picks a variant that fits the mood (hands on hips when smug, in the
+  // pocket when sad, scratching his head when unsure...), never the same one twice in a row. A plain idle
+  // stays possible (idle: 'plain' on a shot keeps it). Sitting heroes only get variants that work seated.
+  const IDLE_SETS = {
+    proud: ['hands_hips', 'hand_hip', 'idle'], smug: ['hand_hip', 'hands_hips', 'arms_behind'], happy: ['hand_hip', 'hands_pockets', 'idle'],
+    excited: ['hands_hips', 'hand_hip'], angry: ['hands_hips', 'hand_hip'], annoyed: ['hand_hip', 'hands_pockets'],
+    nervous: ['rub_neck', 'arms_behind', 'scratch_head'], embarrassed: ['rub_neck', 'arms_behind', 'hands_pockets'],
+    suspicious: ['hand_hip', 'scratch_head'], shocked: ['idle', 'hands_pockets'], panic: ['rub_neck', 'scratch_head'],
+    sad: ['hands_pockets', 'idle'], crying: ['hands_pockets', 'idle'], tired: ['hands_pockets', 'idle'], sleepy: ['hands_pockets', 'idle'],
+    dead: ['hands_pockets', 'idle'], yawning: ['hands_pockets', 'idle'], dreamy: ['arms_behind', 'hands_pockets'],
+  };
+  const IDLE_ANY = ['hand_hip', 'hands_pockets', 'scratch_head', 'idle', 'arms_behind'];
+  const SIT_OK = new Set(['idle', 'hands_pockets', 'scratch_head', 'rub_neck']);
+  const IDLE_SCENES = new Set(['sofa', 'stand', 'void', 'outside', 'rooftop', 'kitchen']);
+  const IDLE = new Map(); { let last = null; S.SHOTS.forEach((q, i) => {
+    if (q.action && q.action !== 'idle') { last = null; return; }
+    if (q.idle === 'plain' || !IDLE_SCENES.has(q.scene) || q.prop) { IDLE.set(q, 'idle'); last = 'idle'; return; }
+    const sit = q.scene === 'sofa' || q.pose === 'sit';
+    let opts = (IDLE_SETS[q.mood] || IDLE_ANY).filter((n) => (!sit || SIT_OK.has(n)) && ACTIONS[n]);
+    if (!opts.length) opts = ['idle'];
+    if (opts.length > 1) opts = opts.filter((n) => n !== last);
+    const pick = q.idle && ACTIONS[q.idle] ? q.idle : opts[Math.floor(U.hash(i, 71) * opts.length) % opts.length];
+    IDLE.set(q, pick); last = pick;
+  }); }
+  const idleOf = (sh) => (sh.action && sh.action !== 'idle' ? sh.action : IDLE.get(sh) || 'idle');
+  E.idleOf = idleOf;
+
+  // 3/4 turns, when the shot does not set one: toward the phone card or the room's centre, otherwise a gentle
+  // left/right that alternates between neighbouring shots of the same scene (a cut reads as a cut). Frontal
+  // stays common; close-ups turn less; the eyes come back to the viewer while he talks.
+  const TURNABLE = new Set(['sofa', 'stand', 'void', 'outside', 'rooftop', 'kitchen']);
+  const AUTO_TURN = new Map(); { let prevScene = null, prevTurn = 0; S.SHOTS.forEach((q, i) => {
+    if (q.turn != null || !TURNABLE.has(q.scene)) { prevScene = q.scene; prevTurn = q.turn || 0; return; }
+    const mag = q.cam === 'face' ? 0.2 : q.cam === 'close' ? 0.28 : 0.4;
+    let tn;
+    if (q.phone) tn = mag; // the card slides in on the right: he turns to it
+    else if (q.scene === 'kitchen') tn = -mag; // the fridge is on his left
+    else {
+      const r = U.hash(i, 53), want = r < 0.34 ? 0 : r < 0.67 ? 1 : -1;
+      tn = want * mag;
+      if (q.scene === prevScene && Math.sign(tn) === Math.sign(prevTurn) && Math.abs(tn - prevTurn) < 0.1) tn = prevTurn ? -Math.sign(prevTurn) * mag : mag;
+    }
+    AUTO_TURN.set(q, +tn.toFixed(2)); prevScene = q.scene; prevTurn = tn;
+  }); }
+
   // a full pose for the hero in a shot
   function heroPose(sh, base, u) {
     const lt = Math.max(0, u - sh.at); // never pose from before the shot began (no false smear on the first frame)
     const m = MOODS[sh.mood] || MOODS.neutral;
-    const a = actIn((ACTIONS[sh.action] || ACTIONS.idle)(sh, lt), sh, lt);
+    const act = idleOf(sh);
+    const a = actIn((ACTIONS[act] || ACTIONS.idle)(sh, lt), sh, lt, act);
     const mo = (MOTIONS[sh.motion] || MOTIONS.none)(lt);
     const { x: ax = 0, y: ay = 0, ...ar } = a, { x: mx = 0, y: my = 0, ...mr } = mo;
     const p = Object.assign({ lid: 0 }, base, m, ar, mr);
@@ -123,6 +169,12 @@
     p.mw = lips ? vis(u)[1] : 1;
     p.env = lips ? talkEnv(u) : 0;
     if (sh.turn != null) p.turn = sh.turn;
+    else if (AUTO_TURN.has(sh)) {
+      // a standing hero off centre turns toward the middle of the room
+      const sd = STAND_SIDE.get(sh) || 0, tn = sd ? -sd * Math.abs(AUTO_TURN.get(sh) || 0.3) : AUTO_TURN.get(sh);
+      p.turn = tn;
+      if (tn && !a.look && !m.look && !m.dart) p.look = [-tn * 0.32, (p.look || [0, 0])[1]]; // eyes back to camera
+    }
     if (sh.blanket) p.blanket = true;
     if (sh.fx.includes('sweat')) p.sweat = 1;
     if (sh.fx.includes('tears')) p.tears = 1;
@@ -303,6 +355,7 @@
     cy = wh >= H ? H / 2 : clamp(cy, wh / 2, H - wh / 2);
     return [cx - FW / 2, cy - FH / 2, z];
   }
+  const DRIFT = new Map(); { let d = 1; for (const q of S.SHOTS) if (q.camMove === 'drift') { DRIFT.set(q, d); d = -d; } }
   function camFor(sh) {
     // landscape frames are short: the same push-in would crop heads, so zooms are gentler there
     const z0 = zoomFor(sh), [ax, ay, z] = aim(sh, WIDE && z0 > 1 ? 1 + (z0 - 1) * 0.6 : z0);
@@ -313,7 +366,14 @@
       if (sh.camMove === 'push' || (sh.camMove == null && z > 1)) zz = z * lerp(1, 1.07, ease.inOutQuad(u));
       if (sh.camMove === 'pull') zz = z * lerp(1.12, 1, ease.outCubic(u));
       if (sh.camMove === 'crash') zz = z * lerp(1, 1.1, ease.outBack(clamp((s.t - sh.at) / 0.18))); // a snap push-in that lands and holds
+      // open: the first frame eases out from 16 % closer to the set framing (overlays are drawn over the camera,
+      // so the title and the HUD are never cropped); then the usual slow push
+      if (sh.camMove === 'open') { const k = ease.outCubic(clamp((s.t - sh.at) / 0.6)); zz = z * (1 + 0.16 * (1 - k)) * (z > 1 ? lerp(1, 1.05, ease.inOutQuad(u)) : 1); }
       const cam = { x: ax, y: ay, zoom: zz, rot: sh.camMove === 'dutch' ? -0.1 : 0 };
+      // drift: a slow sideways glide with a slight push, its direction alternating from shot to shot
+      if (sh.camMove === 'drift') { const d = DRIFT.get(sh) || 1; cam.zoom = z * lerp(1.03, 1.06, ease.inOutQuad(u)); cam.x += d * lerp(-1, 1, ease.inOutQuad(u)) * 26 / cam.zoom; }
+      // punch-in on a punch word: +3 %, eased in over ~10 frames so it peaks on the word, settles in ~0.65 s, no shake
+      for (const p of sh.punchIns || []) { const d = s.t - p + 0.25; if (d >= 0 && d < 1.0) cam.zoom *= 1 + 0.03 * (d < 0.34 ? ease.inOutQuad(d / 0.34) : 1 - ease.inOutQuad(Math.min(1, (d - 0.34) / 0.65))); }
       if (sh.camMove === 'handheld' || sh.fx.includes('handheld')) { const hh = Shots.handheld(10)(s); cam.x += hh.x || 0; cam.y += hh.y || 0; }
       for (const st of sh.stamps) if (st.hit) { const k = Shots.shake(24, st.t, 7)(s); cam.x += (k.x || 0); cam.y += (k.y || 0); }
       if (sh.fx.includes('shake')) { const k = Shots.shake(26, sh.at + 0.05, 6)(s); cam.x += (k.x || 0); cam.y += (k.y || 0); }

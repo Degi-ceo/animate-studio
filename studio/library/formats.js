@@ -11,7 +11,9 @@
       hud: { y: 225 },
       caption: { y: 1400, size: 88 },
       title: { x: -50, y: 482, timeY: 388 }, // clear of the hair and of name pills below
-      phone: { from: 2600, side: { x: 250, y: 960, h: 660, rot: 0.06 }, center: { x: -20, y: 780, h: 980, rot: -0.04 } },
+      // read: a chat / story beside the hero, big enough to read on a phone; x 605-955 (clear of the platform's
+      // right-hand icons past ~960) and y 575-1335 (clear of the captions from ~1340)
+      phone: { from: 2600, side: { x: 250, y: 960, h: 660, rot: 0.06 }, read: { x: 240, y: 955, h: 760, rot: 0.035 }, center: { x: -20, y: 780, h: 980, rot: -0.04 } },
       stampY: [600, 1220], // stamp centres, in 1080 x 1920 units
       stampScale: 1,
     },

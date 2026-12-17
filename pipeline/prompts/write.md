@@ -18,7 +18,7 @@ Split the narration into BEATS: one short phrase each (usually 3-8 words, 1.2-2.
 For every shot pick from the CATALOGUE below; never invent names. Vary it: no more than 2 consecutive shots with the same scene AND cam. Use the cat, inserts, the TV, cards and big reactions (void + burst) as cutaways. Put a sound-word stamp (CRUNCH, PLOP!, CLICK, BOING, SIGH) on physical moments, and a "hit" (flash + shake + thud, stamp text may be "") on the 3-5 biggest punchlines.
 Lip-sync is automatic: the hero talks whenever the narrator speaks. Set "lipsync": false when the hero must not move his mouth (chewing, frozen, offended silence).
 Captions are automatic; list the PUNCH words (the 15-25 words that carry the jokes) so they turn red.
-Optional on-screen helpers: "clock" (a red time stamp, e.g. "2:00 AM") on each escalation step; "title" (yellow title) on the hook and the loop; "hud" pills (2 counters that change during the story, e.g. EPISODES / ALARM IN; prefix a value with "!" to show it in red); "phone" (a phone card sliding up) when the story involves a phone screen.
+Optional on-screen helpers: "clock" (a red time stamp, e.g. "2:00 AM") on each escalation step; "title" (yellow title) on the hook and the loop; "hud" pills (2 counters that change during the story, e.g. EPISODES / ALARM IN; prefix a value with "!" to show it in red); "phone" (a phone sliding up: an app card, a chat thread with read receipts, typing dots, a draft and his thumb over send, or a friend's story/post) when the story involves a phone screen. Texts, "seen", group chats and someone's posted photo are drawable: use the chat/story kinds, not missing_assets.
 
 # Hard rules (the validator refuses the episode otherwise)
 - ONLY things from the CATALOGUE can appear: scenes, actions, props ("prop": the thing in the hero's hand) and insert objects ("object"). Never invent one.
@@ -53,8 +53,15 @@ SHOT = { "scene", "time"?, "mood"?, "action"?, "motion"?, "cam"?, "camMove"?, "i
   "screen"?: { "state": "<tv state>", "texts"?: { ...tv texts for this shot }, "episode"?: 1 },
   "card"?: { "big": "TEXT", "sub"?: "text", "bg"?: "<bg>" }, "with"?: { "who": "<extra name or self>", "mood"?: "<mood>", "label"?: "TAG ABOVE HEAD" }, "interaction"?: "talk|argue|handshake|hug", "speaker"?: "hero|other", "fxOn"?: "hero|other" (whose head gets ! ? vein; default: who speaks),
   "bg"?: "<bg colour or room>", "object"?: "snack|clock|phone|mug|bottle", "objectLabel"?: "TEXT", "note"?: ["3", "short", "lines"], "bedClock"?: "6:00",
-  "clock"?: "2:00 AM", "title"?: "TITLE", "hud"?: { "LABEL": "value" }, "phone"?: { "app": "Alarm", "big": "7:00", "title"?: "...", "sub"?: "...", "button"?: "...", "color"?: "#hex" },
+  "clock"?: "2:00 AM", "title"?: "TITLE", "hud"?: { "LABEL": "value" }, "phone"?: PHONE,
+  "turn"?: -1..1 (body 3/4 turn; the engine picks one when unset), "idle"?: "plain|<idle variant>" (the engine varies an idle pose by mood when unset),
   "lipsync"?: false }
+PHONE = one of
+  card:  { "app": "Alarm", "big": "7:00", "title"?: "...", "sub"?: "...", "button"?: "...", "color"?: "#hex" }
+  chat:  { "kind": "chat", "name": "Sam", "status"?: "online", "group"?: "Group name", "unread"?: 47,
+           "msgs": [{ "who": "me|them", "name"?: "sender in a group", "text": "max 40 chars", "at"?: "<word of this beat: it pops in then>" }] (1-6; the last 3 show),
+           "seen"?: true | "Seen 2:14 AM", "seenAt"?: "<word>", "typing"?: "me|them", "draft"?: "unsent text", "draftType"?: true, "thumb"?: true (his thumb hovers over send) }
+  story: { "kind": "story", "name": "Sam", "scene": "beach|gym|food|party|sunset", "caption"?: "max 40 chars", "ago"?: "2h" }
 
 Here is a complete, finished episode in this format, for reference (do NOT reuse its story):
 {{EXAMPLE}}

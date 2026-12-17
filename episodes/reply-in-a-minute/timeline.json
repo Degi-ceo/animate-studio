@@ -830,7 +830,13 @@
    "at": 2.966666666666667,
    "beat": 2,
    "stamps": [],
-   "end": 3.8333333333333335
+   "end": 3.8333333333333335,
+   "punchIns": [
+    3.22
+   ],
+   "auto": {
+    "punchIns": 1
+   }
   },
   {
    "at": 3.8333333333333335,
@@ -911,21 +917,28 @@
     "notes"
    ],
    "phone": {
-    "app": "Messages",
-    "big": "SAM",
-    "sub": "hey!! how have you been?",
-    "button": "REPLY",
-    "color": "#3FA7D6"
+    "kind": "chat",
+    "name": "Sam",
+    "status": "online",
+    "msgs": [
+     {
+      "who": "them",
+      "text": "hey!! how have you been?",
+      "at": "Hey",
+      "t": 6.6000000000000005
+     }
+    ],
+    "typing": "them"
    },
    "motion": "none",
    "in": "cut",
    "at": 6.4,
    "beat": 4,
    "stamps": [],
-   "end": 7.733333333333333
+   "end": 7.066666666666666
   },
   {
-   "at": 7.733333333333333,
+   "at": 7.066666666666666,
    "scene": "cat",
    "time": "evening",
    "cat": "watching",
@@ -964,7 +977,13 @@
      "hit": false
     }
    ],
-   "end": 9.666666666666666
+   "end": 9.666666666666666,
+   "punchIns": [
+    9.06
+   ],
+   "auto": {
+    "punchIns": 1
+   }
   },
   {
    "scene": "void",
@@ -1064,7 +1083,13 @@
    ],
    "beat": 8,
    "stamps": [],
-   "end": 15.066666666666666
+   "end": 15.066666666666666,
+   "punchIns": [
+    14.59
+   ],
+   "auto": {
+    "punchIns": 1
+   }
   },
   {
    "scene": "sofa",
@@ -1289,11 +1314,19 @@
     "exclaim"
    ],
    "phone": {
-    "app": "Messages",
-    "big": "SAM",
-    "title": "online",
-    "sub": "seen 12 days ago",
-    "color": "#2FBF71"
+    "kind": "chat",
+    "name": "Sam",
+    "status": "online",
+    "msgs": [
+     {
+      "who": "them",
+      "text": "hey!! how have you been?",
+      "t": null
+     }
+    ],
+    "seen": "Seen 12 days ago",
+    "seenAt": "online",
+    "seenT": 24.969
    },
    "motion": "none",
    "in": "cut",
@@ -1307,11 +1340,11 @@
    "object": "phone",
    "room": "living",
    "phone": {
-    "app": "Story",
-    "big": "SAM",
-    "title": "beach day!!",
-    "sub": "posted 2 min ago",
-    "color": "#3FA7D6"
+    "kind": "story",
+    "name": "Sam",
+    "scene": "beach",
+    "caption": "beach day!!",
+    "ago": "2m"
    },
    "fx": [],
    "mood": "neutral",
@@ -1397,7 +1430,13 @@
      "hit": false
     }
    ],
-   "end": 31.066666666666666
+   "end": 31.066666666666666,
+   "punchIns": [
+    29.849
+   ],
+   "auto": {
+    "punchIns": 1
+   }
   },
   {
    "scene": "bed",
@@ -1433,12 +1472,17 @@
    "action": "phone",
    "cam": "face",
    "phone": {
-    "app": "Messages",
-    "big": "SAM",
-    "title": "new message",
-    "sub": "Dear Sam, where do I even begin...",
-    "button": "SEND",
-    "color": "#3FA7D6"
+    "kind": "chat",
+    "name": "Sam",
+    "msgs": [
+     {
+      "who": "them",
+      "text": "hey!! how have you been?",
+      "t": null
+     }
+    ],
+    "draft": "Dear Sam, where do I even begin...",
+    "draftType": true
    },
    "fx": [],
    "motion": "none",
@@ -1503,6 +1547,12 @@
     }
    ],
    "end": 36.43333333333333,
+   "punchIns": [
+    35.929
+   ],
+   "auto": {
+    "punchIns": 1
+   },
    "bedClock": "2:00"
   },
   {
@@ -1541,7 +1591,13 @@
    "at": 37.9,
    "beat": 22,
    "stamps": [],
-   "end": 39.6
+   "end": 39.6,
+   "punchIns": [
+    39.01
+   ],
+   "auto": {
+    "punchIns": 1
+   }
   },
   {
    "scene": "twoShot",
@@ -1611,12 +1667,17 @@
     "sweat"
    ],
    "phone": {
-    "app": "Messages",
-    "big": "SAM",
-    "title": "DRAFT · NOT SENT",
-    "sub": "3 paragraphs. 1 emoji.",
-    "button": "SEND",
-    "color": "#FF3A30"
+    "kind": "chat",
+    "name": "Sam",
+    "msgs": [
+     {
+      "who": "them",
+      "text": "hey!! how have you been?",
+      "t": null
+     }
+    ],
+    "draft": "Dear Sam, where do I even begin...",
+    "thumb": true
    },
    "stamp": {
     "text": "",
@@ -1694,7 +1755,13 @@
    "at": 46.2,
    "beat": 27,
    "stamps": [],
-   "end": 47.3
+   "end": 47.3,
+   "punchIns": [
+    46.75
+   ],
+   "auto": {
+    "punchIns": 1
+   }
   },
   {
    "scene": "outside",
@@ -1788,50 +1855,75 @@
  "PHONES": [
   {
    "t0": 6.5,
-   "t1": 7.733333333333333,
-   "app": "Messages",
-   "big": "SAM",
-   "sub": "hey!! how have you been?",
-   "button": "REPLY",
-   "color": "#3FA7D6"
+   "t1": 7.066666666666666,
+   "kind": "chat",
+   "name": "Sam",
+   "status": "online",
+   "msgs": [
+    {
+     "who": "them",
+     "text": "hey!! how have you been?",
+     "at": "Hey",
+     "t": 6.6000000000000005
+    }
+   ],
+   "typing": "them"
   },
   {
    "t0": 24.533333333333335,
    "t1": 25.533333333333335,
-   "app": "Messages",
-   "big": "SAM",
-   "title": "online",
-   "sub": "seen 12 days ago",
-   "color": "#2FBF71"
+   "kind": "chat",
+   "name": "Sam",
+   "status": "online",
+   "msgs": [
+    {
+     "who": "them",
+     "text": "hey!! how have you been?",
+     "t": null
+    }
+   ],
+   "seen": "Seen 12 days ago",
+   "seenAt": "online",
+   "seenT": 24.969
   },
   {
    "t0": 25.633333333333336,
    "t1": 27.1,
-   "app": "Story",
-   "big": "SAM",
-   "title": "beach day!!",
-   "sub": "posted 2 min ago",
-   "color": "#3FA7D6"
+   "kind": "story",
+   "name": "Sam",
+   "scene": "beach",
+   "caption": "beach day!!",
+   "ago": "2m"
   },
   {
    "t0": 32.733333333333334,
    "t1": 33.733333333333334,
-   "app": "Messages",
-   "big": "SAM",
-   "title": "new message",
-   "sub": "Dear Sam, where do I even begin...",
-   "button": "SEND",
-   "color": "#3FA7D6"
+   "kind": "chat",
+   "name": "Sam",
+   "msgs": [
+    {
+     "who": "them",
+     "text": "hey!! how have you been?",
+     "t": null
+    }
+   ],
+   "draft": "Dear Sam, where do I even begin...",
+   "draftType": true
   },
   {
    "t0": 43.13333333333333,
    "t1": 44.166666666666664,
-   "app": "Messages",
-   "big": "SAM",
-   "title": "DRAFT · NOT SENT",
-   "sub": "3 paragraphs. 1 emoji.",
-   "button": "SEND",
-   "color": "#FF3A30"
+   "kind": "chat",
+   "name": "Sam",
+   "msgs": [
+    {
+     "who": "them",
+     "text": "hey!! how have you been?",
+     "t": null
+    }
+   ],
+   "draft": "Dear Sam, where do I even begin...",
+   "thumb": true
   }
  ],
  "HUD": [
@@ -2217,6 +2309,11 @@
   {
    "t": 24.969,
    "name": "ding"
+  },
+  {
+   "t": 24.969,
+   "name": "tick",
+   "gain": 0.9
   },
   {
    "t": 25.633333333333336,

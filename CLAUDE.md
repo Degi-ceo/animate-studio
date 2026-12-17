@@ -35,11 +35,17 @@ pipeline/                 the production line: node pipeline/cli.js run <slug> [
   lib/tighten.js          pause trimming + atempo with the word-time map
   lib/align.js            script beats ↔ spoken words
   tools/shotsheet.js      one frame per shot (+ --pair before/after): the review sheet for every visual change
+  tools/actsheet.js       action × turn grid on one set (--actions, --turns, --scene, --mood, --cam): acting review
+  lib/direct.js           camera director (in score): fills unset camMove (opening ease-in, push/drift on long
+                          shots) and rationed punch-ins on punch words (1/shot, ≥2.5 s apart); sh.auto marks it
 studio/                   the renderer (runs in the browser)
   toon.js                 the hero (T.guy), hands, faces: ACTIVE character code
-  lib.js                  shots: camera (aim/keepBox), acting, sets glue
+  lib.js                  shots: camera (aim/keepBox, camMove incl. drift/open, punchIns), acting (idle variants
+                          by mood, auto 3/4 bodyTurn on hero sets), sets glue
   world.js                rooms and furniture
-  library/                plugins: sets, props, moods, actions, motions, fx, overlays, formats (see docs/LIBRARY.md)
+  library/                plugins: sets, props, moods, actions, motions, fx, overlays, formats (see docs/LIBRARY.md);
+                          overlays/core.js draws phone kinds card | chat (msgs timed to words, seen, typing, draft,
+                          thumb) | story; the chat/story layout stays clear of captions and the right icon bar
   engine/                 vendored toolkit: render.js (stills, sheet, video, mux), audio/, video/
   engine/video/chars.js   LEGACY: only used by `render.js cast`. Do not edit it for episode work.
 server/, studio-app/      the local web app (API + UI); `npm test` runs server/test.js

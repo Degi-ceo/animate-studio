@@ -62,7 +62,8 @@ function glitches(file, tl, fps = 30) {
   const c0 = Math.floor(H * band[0]) * W, c1 = Math.ceil(H * band[1]) * W, px = W * H - (c1 - c0);
   for (let i = 1; i < n; i++) { let s = 0; const a = (i - 1) * W * H, b = i * W * H; for (let k = 0; k < W * H; k++) if (k < c0 || k >= c1) s += Math.abs(buf[b + k] - buf[a + k]); d[i - 1] = s / px; }
   const ev = require('../lib/shotlist').events(tl);
-  const explained = (t) => ev.some((e) => { const after = e.kind === 'overlay' ? 0.6 : e.kind === 'cut' ? 0.35 : 0.3; return t >= e.t - 0.12 && t <= e.t + after; });
+  // a camera punch-in must be gentle enough to pass on its own: it explains nothing
+  const explained = (t) => ev.some((e) => { if (e.kind === 'punch') return false; const after = e.kind === 'overlay' ? 0.6 : e.kind === 'cut' ? 0.35 : 0.3; return t >= e.t - 0.12 && t <= e.t + after; });
   const out = [];
   for (let i = 0; i < d.length; i++) {
     const win = Array.from(d.slice(Math.max(0, i - 15), Math.min(d.length, i + 16))).sort((x, y) => x - y), med = win[win.length >> 1];

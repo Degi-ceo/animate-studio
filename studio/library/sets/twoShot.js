@@ -23,7 +23,7 @@
       const me = (u, sd, mood, isHero) => {
         const m = MOODS[mood] || MOODS.neutral;
         const lt = u - sh.at;
-        const p = Object.assign({ x: 540 + sd * SEP, y: Y, s: SC, pose: 'stand', lid: blink(u, 4 + sd), look: [-sd * 0.6, 0], tilt: sd * 0.05, turn: -sd }, m); // 3/4: they face each other
+        const p = Object.assign({ x: 540 + sd * SEP, y: Y, s: SC, pose: 'stand', lid: blink(u, 4 + sd), look: [-sd * 0.6, 0], tilt: sd * 0.05, turn: -sd, bodyTurn: inter === 'talk' ? -sd * 0.4 : 0 }, m); // 3/4: they face each other (the body turns less; hands that meet stay calibrated frontal)
         const near = sd < 0 ? 'armR' : 'armL', far = sd < 0 ? 'armL' : 'armR';
         if (inter === 'handshake') { p[near] = pt(-sd * ((SEP - 58) / SC), (MEET + pump - Y) / SC + 175, 'none', { bend: 0.25, noSmear: true }); p[far] = pt(sd * 110, -30); } // sleeves end at the wrist: the set draws the clasped hands
         else if (inter === 'argue') { p[near] = pt(-sd * (105 + Math.sin(lt * 20 + sd) * 14), -270, /* kept near his own body: the two hands never meet in the middle */ 'point', { fa: sd < 0 ? -0.2 : PI + 0.2, noSmear: true }); p[far] = pt(sd * 150, -240 + Math.sin(lt * 16) * 30, 'fist', { noSmear: true }); }

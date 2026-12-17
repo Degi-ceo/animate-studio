@@ -28,6 +28,12 @@
     reach: { describe: 'reaches to the side' },
     hug_self: { describe: 'hugs himself, shivering' },
     salute: { describe: 'salutes' },
+    hands_hips: { describe: 'hands on hips (confident, smug, "told you")' },
+    hands_pockets: { describe: 'hands in the hoodie pocket (casual, awkward, sad)' },
+    scratch_head: { describe: 'scratches the back of his head (confused, unsure)' },
+    rub_neck: { describe: 'rubs the back of his neck (sheepish, embarrassed)' },
+    hand_hip: { describe: 'one hand on the hip, the other free to gesture (talking, sassy)' },
+    arms_behind: { describe: 'hands behind his back (innocent, guilty, waiting)' },
   }, (E) => {
     const { U, G, T, PI, INK, clamp, lerp, ease, kf, pop, spring, sstep, pt, PROPS } = E;
     const { remote, chip, mug, snack: bag } = PROPS, phoneProp = () => PROPS.phone;
@@ -57,6 +63,14 @@
       lean_back: (o, lt) => { const k = ease.outCubic(clamp(lt / 0.5)); return { y: 30 * k, sy: 1 - 0.08 * k, tilt: 0.08 * k, armL: pt(-112, -392, 'fist', { bend: -0.85, noSmear: true }), armR: pt(112, -392, 'fist', { bend: -0.85, noSmear: true }) }; }, // elbows out wide, the fists show at the back of the head
       reach: (o, lt) => { const k = ease.outBack(clamp(lt / 0.4)); return { armL: pt(-110, -10), armR: pt(lerp(110, 320, k), lerp(-10, -200, k), 'open'), lean: -0.05 * k }; },
       hug_self: () => ({ armsFront: true, armL: pt(80, -150, 'open', { noSmear: true }), armR: pt(-80, -140, 'open', { noSmear: true }), tremble: true }),
+      // resting poses (also the varied "idle", see lib.js IDLE_VARIANTS): the posed arm is noSmear, so the
+      // talk gestures leave it where it is; a free arm still moves with the words
+      hands_hips: () => ({ armL: pt(-112, -44, 'fist', { bend: 0.95, noSmear: true }), armR: pt(112, -44, 'fist', { bend: 0.95, noSmear: true }) }),
+      hand_hip: () => ({ armL: pt(-112, -44, 'fist', { bend: 0.95, noSmear: true }), armR: pt(118, -16) }),
+      hands_pockets: () => ({ pocketOver: true, armL: pt(-54, -50, 'none', { bend: 0.22, noSmear: true }), armR: pt(54, -50, 'none', { bend: 0.22, noSmear: true }) }),
+      scratch_head: (o, lt) => ({ armsFront: false, tilt: 0.07, look: [0.5, -0.55], armL: pt(-110, -10), armR: pt(96 + Math.sin(lt * 16) * 7, -372 + Math.cos(lt * 16) * 6, 'open', { bend: 0.55, fa: -2.2, noSmear: true }) }),
+      rub_neck: (o, lt) => ({ tilt: -0.06, look: [-0.45, 0.35], armL: pt(-110, -10), armR: pt(46, -262 + Math.sin(lt * 7) * 9, 'open', { bend: 0.8, fa: -2.6, noSmear: true }) }),
+      arms_behind: () => ({ armsBehind: true, armL: pt(-74, -6, 'none', { bend: 0.75, noSmear: true }), armR: pt(74, -6, 'none', { bend: 0.75, noSmear: true }) }), // drawn behind the body: the elbows show at the sides
       salute: () => ({ armsFront: true, armL: pt(-110, -10), armR: pt(118, -330, 'flat', { bend: 0.75, fa: -2.55, noSmear: true }) }), // a straight flat hand, fingertips at the temple
     };
   });

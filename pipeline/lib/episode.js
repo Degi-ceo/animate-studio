@@ -48,6 +48,33 @@ function validate(ep) {
       if (s.scene === 'card' && !(s.card && s.card.big)) err(Q + '.card.big', 'a card needs card.big');
       if (j > 0 && !s.at) err(Q + '.at', 'every shot after the first in a beat needs at: a word from this beat\'s "say"');
       if (s.at && !words.includes(String(s.at).toLowerCase().replace(/[^a-z0-9ąćęłńóśźż']/g, ''))) err(Q + '.at', `"${s.at}" is not a word of this beat`);
+      if (s.turn != null && !(typeof s.turn === 'number' && s.turn >= -1 && s.turn <= 1)) err(Q + '.turn', 'a number from -1 (facing his right) to 1');
+      if (s.idle != null && s.idle !== 'plain' && !(C.IDLES || []).includes(s.idle)) err(Q + '.idle', `"${s.idle}" is not one of plain|${(C.IDLES || []).join('|')}`);
+      const isWord = (w) => words.includes(String(w).toLowerCase().replace(/[^a-z0-9ąćęłńóśźż']/g, ''));
+      const ph = s.phone;
+      if (ph) {
+        const K = Q + '.phone';
+        if (ph.kind && !C.PHONE_KINDS.includes(ph.kind)) err(K + '.kind', `"${ph.kind}" is not one of ${C.PHONE_KINDS.join('|')}`);
+        if (ph.kind === 'chat') {
+          if (!Array.isArray(ph.msgs) || !ph.msgs.length) err(K + '.msgs', 'a chat needs 1-6 messages');
+          else {
+            if (ph.msgs.length > 6) err(K + '.msgs', 'at most 6 messages (only the last 3 fit on screen)');
+            ph.msgs.forEach((m, k) => {
+              if (!m || !['me', 'them'].includes(m.who)) err(`${K}.msgs[${k}].who`, 'me or them');
+              const tx = String((m && m.text) || '').trim();
+              if (!tx) err(`${K}.msgs[${k}].text`, 'empty');
+              else if (tx.length > 40) err(`${K}.msgs[${k}].text`, `${tx.length} characters: keep a bubble to 40 so it reads on a phone`);
+              if (m && m.at && !isWord(m.at)) err(`${K}.msgs[${k}].at`, `"${m.at}" is not a word of this beat`);
+            });
+          }
+          if (ph.seenAt && !isWord(ph.seenAt)) err(K + '.seenAt', `"${ph.seenAt}" is not a word of this beat`);
+          if (ph.typingAt && !isWord(ph.typingAt)) err(K + '.typingAt', `"${ph.typingAt}" is not a word of this beat`);
+          if (ph.typing && !['me', 'them'].includes(ph.typing)) err(K + '.typing', 'me or them');
+          if (ph.draft && String(ph.draft).length > 40) err(K + '.draft', 'keep the draft to 40 characters');
+        }
+        if (ph.kind === 'story' && !C.STORY_SCENES.includes(ph.scene)) err(K + '.scene', `"${ph.scene}" is not one of ${C.STORY_SCENES.join('|')}`);
+        if (ph.kind === 'story' && ph.caption && String(ph.caption).length > 40) err(K + '.caption', 'keep the caption to 40 characters');
+      }
       const st = s.stamp;
       if (st && st.at && !words.includes(String(st.at).toLowerCase().replace(/[^a-z0-9ąćęłńóśźż']/g, ''))) err(Q + '.stamp.at', `"${st.at}" is not a word of this beat`);
     });

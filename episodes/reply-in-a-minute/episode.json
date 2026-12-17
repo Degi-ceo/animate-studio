@@ -195,15 +195,21 @@
             "notes"
           ],
           "phone": {
-            "app": "Messages",
-            "big": "SAM",
-            "sub": "hey!! how have you been?",
-            "button": "REPLY",
-            "color": "#3FA7D6"
+            "kind": "chat",
+            "name": "Sam",
+            "status": "online",
+            "msgs": [
+              {
+                "who": "them",
+                "text": "hey!! how have you been?",
+                "at": "Hey"
+              }
+            ],
+            "typing": "them"
           }
         },
         {
-          "at": "How",
+          "at": "Hey",
           "scene": "cat",
           "time": "evening",
           "cat": "watching",
@@ -490,11 +496,17 @@
             "exclaim"
           ],
           "phone": {
-            "app": "Messages",
-            "big": "SAM",
-            "title": "online",
-            "sub": "seen 12 days ago",
-            "color": "#2FBF71"
+            "kind": "chat",
+            "name": "Sam",
+            "status": "online",
+            "msgs": [
+              {
+                "who": "them",
+                "text": "hey!! how have you been?"
+              }
+            ],
+            "seen": "Seen 12 days ago",
+            "seenAt": "online"
           }
         }
       ]
@@ -508,11 +520,11 @@
           "object": "phone",
           "room": "living",
           "phone": {
-            "app": "Story",
-            "big": "SAM",
-            "title": "beach day!!",
-            "sub": "posted 2 min ago",
-            "color": "#3FA7D6"
+            "kind": "story",
+            "name": "Sam",
+            "scene": "beach",
+            "caption": "beach day!!",
+            "ago": "2m"
           }
         },
         {
@@ -606,12 +618,16 @@
           "action": "phone",
           "cam": "face",
           "phone": {
-            "app": "Messages",
-            "big": "SAM",
-            "title": "new message",
-            "sub": "Dear Sam, where do I even begin...",
-            "button": "SEND",
-            "color": "#3FA7D6"
+            "kind": "chat",
+            "name": "Sam",
+            "msgs": [
+              {
+                "who": "them",
+                "text": "hey!! how have you been?"
+              }
+            ],
+            "draft": "Dear Sam, where do I even begin...",
+            "draftType": true
           }
         },
         {
@@ -751,12 +767,16 @@
           "sweat"
         ],
         "phone": {
-          "app": "Messages",
-          "big": "SAM",
-          "title": "DRAFT · NOT SENT",
-          "sub": "3 paragraphs. 1 emoji.",
-          "button": "SEND",
-          "color": "#FF3A30"
+          "kind": "chat",
+          "name": "Sam",
+          "msgs": [
+            {
+              "who": "them",
+              "text": "hey!! how have you been?"
+            }
+          ],
+          "draft": "Dear Sam, where do I even begin...",
+          "thumb": true
         },
         "stamp": {
           "text": "",
@@ -863,11 +883,7 @@
     }
   ],
   "missing_assets": [
-    "a group chat full of unread bubbles",
-    "a coffee shop table for meeting a friend",
-    "Sam's social media story/photo (beach, gym) shown as a real image instead of a phone card",
-    "a 'Seen' read-receipt animation under a chat bubble",
-    "the hero's thumb hovering over a SEND button (phone close-up with hand)"
+    "a coffee shop table for meeting a friend"
   ],
   "post": {
     "caption": "the draft has been ready for 19 days, i just haven't 💀",
