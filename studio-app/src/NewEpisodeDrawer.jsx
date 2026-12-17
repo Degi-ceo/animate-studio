@@ -54,7 +54,7 @@ export default function NewEpisodeDrawer({ onClose, jobs }) {
               ))}
             </div>
             {mode === 'custom'
-              ? <input autoFocus className="w-full mt-3" placeholder="e.g. Working from home in pajamas..." value={topic} onChange={(e) => setTopic(e.target.value)} />
+              ? <input autoFocus aria-label="Topic" className="w-full mt-3" placeholder="e.g. Working from home in pajamas..." value={topic} onChange={(e) => setTopic(e.target.value)} />
               : <p className="text-[11px] text-slate-400 mt-2">Claude picks a topic the series hasn’t used (dedup against every episode).</p>}
           </div>
           <div className="flex items-center justify-between">
@@ -66,14 +66,14 @@ export default function NewEpisodeDrawer({ onClose, jobs }) {
           <div className="space-y-3 pt-2">
             <button disabled={off} onClick={() => ap.open('draft', count, t)} className="w-full p-4 rounded-2xl bg-[#070912]/90 hover:bg-white/[0.05] border border-white/[0.10] hover:border-violet-400/50 text-left transition flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none">
               <div>
-                <div className="text-xs font-bold text-white flex items-center gap-2">Generate Draft<span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/35">Claude · PAID</span></div>
+                <div className="text-xs font-bold text-white flex items-center gap-2">Generate Draft<span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/35">Claude · PAID</span></div>
                 <p className="text-[11px] text-slate-400 mt-1">5 scored candidates + script + gate check · 0 ElevenLabs</p>
               </div>
-              <Icon name="ChevronRight" size={16} className="text-slate-500" />
+              <Icon name="ChevronRight" size={16} className="text-slate-400" />
             </button>
             <button disabled={off} onClick={() => ap.open('auto', count, t)} className="w-full p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 to-orange-500/10 hover:from-amber-500/25 border border-amber-400/45 text-left transition flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none">
               <div>
-                <div className="text-xs font-bold text-white flex items-center gap-2">Full Episode<span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-amber-400/25 text-amber-200">Full · PAID</span></div>
+                <div className="text-xs font-bold text-white flex items-center gap-2">Full Episode<span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-400/25 text-amber-200">Full · PAID</span></div>
                 <p className="text-[11px] text-amber-100/80 mt-1">Idea, voice, render, QA, shotsheet &amp; post.txt</p>
               </div>
               <Icon name="Zap" size={16} className="text-amber-400" />

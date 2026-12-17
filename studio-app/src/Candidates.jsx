@@ -49,14 +49,14 @@ export default function Candidates({ slug, onClose, onChange, busy: jobBusy, inl
             </div>
             {ed ? (
               <div className="mt-3 space-y-2" onClick={(e) => e.stopPropagation()}>
-                <label className="flabel">Hook</label><input className="w-full" value={edit.hook} onChange={(e) => setEdit({ ...edit, hook: e.target.value })} />
-                <label className="flabel">Twist</label><textarea className="w-full" rows={2} value={edit.twist} onChange={(e) => setEdit({ ...edit, twist: e.target.value })} />
+                <label className="flabel">Hook</label><input aria-label="Hook" className="w-full" value={edit.hook} onChange={(e) => setEdit({ ...edit, hook: e.target.value })} />
+                <label className="flabel">Twist</label><textarea aria-label="Twist" className="w-full" rows={2} value={edit.twist} onChange={(e) => setEdit({ ...edit, twist: e.target.value })} />
                 <div className="row"><button className="btn small primary" disabled={busy || !edit.hook.trim() || !edit.twist.trim()} onClick={save}>Save{c.chosen ? ' to idea.json' : ''}</button><button className="btn small quiet" onClick={() => setEdit(null)}>Cancel</button></div>
               </div>
             ) : (
               <>
                 {c.hook && <div className="mt-2 font-mono text-[11px] text-violet-300">Hook: “{c.hook}”</div>}
-                {c.twist && <div className="mt-1 text-[11px] text-slate-400"><span className="text-slate-500">Twist</span> {c.twist}</div>}
+                {c.twist && <div className="mt-1 text-[11px] text-slate-400"><span className="text-slate-400">Twist</span> {c.twist}</div>}
                 {c.valid === false && c.rejected_reason && <div className="mt-1 text-[11px] text-rose-300">Rejected: {c.rejected_reason}</div>}
                 {on && (
                   <div className="row mt-3" onClick={(e) => e.stopPropagation()}>
@@ -70,7 +70,7 @@ export default function Candidates({ slug, onClose, onChange, busy: jobBusy, inl
         );
       })}
       <Blocked slug={slug} />
-      {inline && <div className="row pt-2"><span className="grow text-[11px] text-slate-400">Picking replaces idea.json. Edits and picks are free.</span><button className="btn paid" disabled={busy || jobBusy} onClick={() => setMore(true)}>5 more ideas <span className="font-mono text-[9px]">PAID</span></button></div>}
+      {inline && <div className="row pt-2"><span className="grow text-[11px] text-slate-400">Picking replaces idea.json. Edits and picks are free.</span><button className="btn paid" disabled={busy || jobBusy} onClick={() => setMore(true)}>5 more ideas <span className="font-mono text-[10px]">PAID</span></button></div>}
       {more && (
         <PaidConfirm title="5 more candidates" claude="1–2 calls" eleven="0 chars (Claude only)" steps={['ideate']} busy={busy} onCancel={() => setMore(false)} onConfirm={regen}>
           <p>Claude proposes 5 new ideas for <b className="text-white">{slug}</b>, judged against the series. The current pick and idea.json stay as they are.</p>
@@ -83,7 +83,7 @@ export default function Candidates({ slug, onClose, onChange, busy: jobBusy, inl
   return (
     <Modal title="Episode Candidates" sub={`Scored for hook, fit, escalation & loop${cands.length ? ` · ${cands.length} ideas` : ''}`} wide onClose={onClose}
       actions={<>
-        <button className="btn paid mr-auto" disabled={busy || jobBusy} onClick={() => setMore(true)}>5 more <span className="font-mono text-[9px]">PAID</span></button>
+        <button className="btn paid mr-auto" disabled={busy || jobBusy} onClick={() => setMore(true)}>5 more <span className="font-mono text-[10px]">PAID</span></button>
         <button className="btn" onClick={onClose}>Close</button>
         <button className="btn primary" disabled={busy || jobBusy || !c || c.chosen} onClick={() => pick(cur)}>{c && c.chosen ? 'Picked' : 'Use Selected'}</button>
       </>}>

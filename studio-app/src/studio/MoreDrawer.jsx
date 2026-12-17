@@ -35,7 +35,7 @@ function EpisodeSettings({ ep, onSaved, run, cfg }) {
       <div className="field"><span className="label">Render</span><label className="check"><input type="checkbox" checked={!!s.draft} onChange={(e) => save({ draft: e.target.checked })} />Draft (half resolution, ~4× faster)</label></div>
       <div className="field"><span className="label" title="Paid stages keep their existing take here; a fresh take goes through Run stage and its confirmation">Rerun, keep takes (free)</span>
         <div className="row">{(cfg ? cfg.stages : []).map((st) => <button key={st} className="btn small" onClick={() => run(st, st)}>{STAGE_LABEL[st]}</button>)}</div></div>
-      <p className="text-[11px] text-slate-500">Last change {ago(ep.updated)}</p>
+      <p className="text-[11px] text-slate-400">Last change {ago(ep.updated)}</p>
     </div>
   );
 }

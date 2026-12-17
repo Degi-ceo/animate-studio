@@ -33,7 +33,7 @@ export default function QaPack({ ep, onChange, onRun, running, packRef, gateIssu
     ['RULES', f.rules === 'OK' ? 'PASS' : f.rules ? 'FAIL' : '–', f.rules ? f.rules === 'OK' : null, 'border-white/[0.08]', f.glitch ? 'glitches found' : f.shots ? `${f.shots} shots` : ''],
   ];
   return (
-    <section ref={packRef} className="glass-panel rounded-3xl border border-emerald-400/25 p-6 space-y-5 relative overflow-hidden scroll-mt-24">
+    <section ref={packRef} className="glass-panel rounded-3xl border border-emerald-400/25 p-4 sm:p-6 space-y-5 relative overflow-hidden scroll-mt-24">
       <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-emerald-500/[0.12] blur-[70px] pointer-events-none" />
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -56,7 +56,7 @@ export default function QaPack({ ep, onChange, onRun, running, packRef, gateIssu
             <div key={k} className={`p-3.5 rounded-2xl bg-[#080A14]/85 border ${ok === false ? 'border-amber-400/40' : brd}`}>
               <div className="text-[10px] text-slate-400">{k}</div>
               <div className={`text-base font-bold mt-1 ${ok === false ? 'text-amber-300' : color && ok ? color : tone(ok)}`}>{v}</div>
-              <div className="text-[10px] text-slate-500 mt-0.5 truncate">{hint}</div>
+              <div className="text-[10px] text-slate-400 mt-0.5 truncate">{hint}</div>
             </div>
           ))}
         </div>

@@ -7,7 +7,14 @@ import { shotsOf, mmss1 } from './util.js';
 // (the real music bed segments) and SFX (the real hits), all placed by time, with the cyan playhead read from the
 // player every frame (no React re-render while it moves). Click anywhere to select that beat and seek.
 export default function Timeline({ D, spans, draft, music, sfx, active, bad, onPick, pv, playing, est, target = 61 }) {
-  const head = useRef(null), area = useRef(null), [curMusic, setCurMusic] = useState(-1);
+  const head = useRef(null), area = useRef(null), scroller = useRef(null), [curMusic, setCurMusic] = useState(-1);
+  // on a narrow screen the tracks scroll sideways: keep the selected beat in view (horizontally only)
+  useEffect(() => {
+    const sc = scroller.current, el = sc && sc.querySelector(`[data-tl-beat="${active}"]`);
+    if (!sc || !el || sc.scrollWidth <= sc.clientWidth) return;
+    const a = el.getBoundingClientRect(), r = sc.getBoundingClientRect();
+    if (a.left < r.left || a.right > r.right) sc.scrollTo({ left: sc.scrollLeft + (a.left - r.left) - r.width / 2 + a.width / 2, behavior: 'smooth' });
+  }, [active]);
   useEffect(() => {
     let raf = 0, last = -1;
     const loop = () => {
@@ -40,8 +47,9 @@ export default function Timeline({ D, spans, draft, music, sfx, active, bad, onP
         </div>
       </div>
 
-      <div className="relative divide-y divide-white/[0.07] font-mono text-[10px] select-none">
-        <div className="hidden sm:block pointer-events-none absolute top-0 bottom-0 left-[calc(6rem+16px)] right-4 z-20">
+      <div ref={scroller} tabIndex={0} role="region" aria-label="Timeline tracks" className="overflow-x-auto overscroll-x-contain">
+      <div className="relative min-w-[1280px] lg:min-w-0 divide-y divide-white/[0.07] font-mono text-[10px] select-none">
+        <div className="pointer-events-none absolute top-0 bottom-0 left-[calc(6rem+16px)] right-4 z-20">
           <div ref={head} className="absolute top-0 bottom-0 w-[2px] bg-cyan-400 shadow-[0_0_12px_#22D3EE]" style={{ left: 0 }}>
             <div className="w-2.5 h-2.5 -ml-[4px] -mt-1 rotate-45 bg-cyan-300 shadow-[0_0_10px_#22D3EE]" />
           </div>
@@ -60,7 +68,7 @@ export default function Timeline({ D, spans, draft, music, sfx, active, bad, onP
                     <span>{String(i + 1).padStart(2, '0')}</span>
                     {bad.has(i) && !on && <span className="w-1.5 h-1.5 rounded-full bg-rose-400 shadow-[0_0_6px_#FB7185] shrink-0" />}
                   </span>
-                  <span className={`text-[9px] truncate ${on ? 'text-white/90' : 'text-slate-400'}`}>
+                  <span className={`text-[10px] truncate ${on ? 'text-white/90' : 'text-slate-400'}`}>
                     <span className="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle" style={{ backgroundColor: sceneColor(s0.scene).dot }} />{s0.scene || '–'}
                   </span>
                 </button>
@@ -74,7 +82,7 @@ export default function Timeline({ D, spans, draft, music, sfx, active, bad, onP
             {music.map((m, i) => {
               const ms = musicStyle(m.mood), silent = m.mood === 'silence';
               return (
-                <button key={i} onMouseDown={() => pickAt(m.t + 0.01)} title={`${m.mood} · ${m.t.toFixed(1)}–${m.end.toFixed(1)} s`}
+                <button key={i} data-tl-mark onMouseDown={() => pickAt(m.t + 0.01)} title={`${m.mood} · ${m.t.toFixed(1)}–${m.end.toFixed(1)} s`}
                   style={{ left: `calc(${pct(m.t)} + 1px)`, width: `calc(${pct(m.end - m.t)} - 3px)`, background: silent ? 'transparent' : ms.trackBg, borderColor: i === curMusic ? '#FFFFFF' : ms.trackBorder, borderStyle: silent ? 'dashed' : 'solid' }}
                   className="absolute top-0 h-7 px-2 rounded-lg border text-left truncate text-white/90 font-medium hover:brightness-125 transition flex items-center justify-between gap-1">
                   <span className="truncate">{m.mood}</span>
@@ -82,18 +90,19 @@ export default function Timeline({ D, spans, draft, music, sfx, active, bad, onP
                 </button>
               );
             })}
-            {!music.length && <span className="text-slate-500 leading-7">No music bed yet: it is laid out by the score stage.</span>}
+            {!music.length && <span className="text-slate-400 leading-7">No music bed yet: it is laid out by the score stage.</span>}
           </div>
         </Track>
 
         <Track label="SFX">
           <div className="relative h-6">
             {sfxShown.map((s, i) => s.label
-              ? <button key={i} onMouseDown={() => pickAt(s.t)} style={{ left: pct(s.t) }} title={`${s.name} · ${s.t.toFixed(2)} s`} className="absolute top-0.5 -translate-x-1 px-2 py-0.5 rounded-full bg-amber-500/[0.18] border border-amber-400/45 text-[9.5px] text-amber-200 whitespace-nowrap hover:bg-amber-500/30 shadow-[0_0_10px_rgba(245,158,11,0.2)] transition">◆ {s.name}</button>
-              : <button key={i} onMouseDown={() => pickAt(s.t)} style={{ left: pct(s.t) }} title={`${s.name} · ${s.t.toFixed(2)} s`} className="absolute top-2 w-2 h-2 rotate-45 bg-amber-400 shadow-[0_0_6px_#FBBF24]" />)}
-            {!sfx.length && <span className="text-slate-500 leading-6">No sound effects placed.</span>}
+              ? <button key={i} data-tl-mark onMouseDown={() => pickAt(s.t)} style={{ left: pct(s.t) }} title={`${s.name} · ${s.t.toFixed(2)} s`} className="absolute top-0.5 -translate-x-1 px-2 py-0.5 rounded-full bg-amber-500/[0.18] border border-amber-400/45 text-[10px] text-amber-200 whitespace-nowrap hover:bg-amber-500/30 shadow-[0_0_10px_rgba(245,158,11,0.2)] transition">◆ {s.name}</button>
+              : <button key={i} data-tl-mark onMouseDown={() => pickAt(s.t)} style={{ left: pct(s.t) }} title={`${s.name} · ${s.t.toFixed(2)} s`} aria-label={`SFX ${s.name} at ${s.t.toFixed(2)} s`} className="absolute -top-0.5 w-6 h-6 -translate-x-3 grid place-items-center group"><span className="w-2 h-2 rotate-45 bg-amber-400 shadow-[0_0_6px_#FBBF24] group-hover:scale-150 transition" /></button>)}
+            {!sfx.length && <span className="text-slate-400 leading-6">No sound effects placed.</span>}
           </div>
         </Track>
+      </div>
       </div>
     </section>
   );
@@ -102,7 +111,7 @@ export default function Timeline({ D, spans, draft, music, sfx, active, bad, onP
 function Track({ label, h = 'py-2.5', children }) {
   return (
     <div className="flex items-stretch">
-      <div className={`w-24 px-4 ${h} text-slate-400 font-semibold border-r border-white/[0.07] shrink-0 flex items-center`}>{label}</div>
+      <div className={`w-24 px-4 ${h} sticky left-0 z-30 bg-[#0D101D] text-slate-400 font-semibold border-r border-white/[0.07] shrink-0 flex items-center`}>{label}</div>
       <div className="flex-1 px-4 py-2.5 min-w-0">{children}</div>
     </div>
   );

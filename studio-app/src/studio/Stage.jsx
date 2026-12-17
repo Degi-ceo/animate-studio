@@ -87,8 +87,10 @@ export default function Stage({ ref, page, audio, video, tl, mode, setMode, safe
   const canPlay = mode === 'live' ? ready && !!audio : hasVideo;
   const sw = (on) => `px-2.5 py-1 rounded-lg transition disabled:opacity-35 ${on}`;
   return (
-    <div className="relative bg-[#070912]/90 stage-dots p-5 border-b lg:border-b-0 lg:border-r border-white/[0.08] flex flex-col items-center justify-between gap-4 overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-72 rounded-full blur-[64px] pointer-events-none transition-all duration-500" style={{ backgroundColor: style.glow }} />
+    <div className="relative bg-[#070912]/90 stage-dots p-5 border-b lg:border-b-0 lg:border-r border-white/[0.08] flex flex-col items-center justify-start gap-4 overflow-clip">
+      {/* the stage and its transport stay in view while the controls column scrolls */}
+      <div className="relative z-10 w-full flex flex-col items-center gap-4 lg:sticky lg:top-[84px]">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-72 rounded-full blur-[64px] pointer-events-none transition-all duration-500" style={{ backgroundColor: style.glow }} />
 
       <div className="relative z-10 w-full flex items-center justify-between gap-2 text-[11px]">
         <div className="flex p-0.5 rounded-xl bg-black/50 border border-white/[0.10]" role="group" aria-label="Source">
@@ -101,7 +103,7 @@ export default function Stage({ ref, page, audio, video, tl, mode, setMode, safe
         </div>
       </div>
 
-      <div className={`relative z-10 ${land ? 'w-full aspect-video rounded-2xl' : 'w-[288px] aspect-[9/16] rounded-[24px]'} overflow-hidden border-2 border-white/15 bg-black transition-shadow duration-500`}
+      <div className={`relative z-10 ${land ? 'w-full aspect-video rounded-2xl' : 'w-full max-w-[288px] 2xl:max-w-[340px] aspect-[9/16] rounded-[24px]'} overflow-hidden border-2 border-white/15 bg-black transition-shadow duration-500`}
         style={{ boxShadow: `0 24px 60px rgba(0,0,0,0.85), 0 0 36px ${style.glow}` }}>
         {mode === 'live' && slots.map((src, i) => src && <iframe key={i} ref={frames[i]} src={src} title={`live ${i}`} className={`absolute inset-0 w-full h-full border-0 bg-black ${i === shown ? 'opacity-100 z-[1]' : 'opacity-0'}`} onLoad={() => setLoaded((l) => { const n = [...l]; n[i] = true; return n; })} />)}
         {mode === 'final' && hasVideo && <video ref={vid} src={video} playsInline className="absolute inset-0 w-full h-full z-[1] bg-black" onEnded={() => setPlaying(false)} onLoadedMetadata={(e) => { e.target.currentTime = want.current; }} />}
@@ -125,6 +127,7 @@ export default function Stage({ ref, page, audio, video, tl, mode, setMode, safe
         </div>
         <div className="font-mono text-[11px] text-slate-400"><span data-stage-time={t.toFixed(2)} className="text-cyan-300 font-semibold">{mmss1(t)}</span> / {mmss1(D)}</div>
       </div>
+      </div>
     </div>
   );
 }
@@ -135,7 +138,7 @@ function SafeZones({ kind }) {
     ? { top: 8, bottom: 20, right: 13, rightTop: 38, rightBottom: 20, label: 'TikTok' }
     : { top: 7, bottom: 24, right: 14, rightTop: 46, rightBottom: 24, label: 'YouTube Shorts' };
   const sz = `absolute flex items-center justify-center border border-dashed border-white/40 ${kind === 'tiktok' ? 'bg-rose-500/20' : 'bg-sky-500/20'}`;
-  const lbl = 'text-[9px] font-semibold text-white text-center [text-shadow:0_1px_2px_#000]';
+  const lbl = 'text-[10px] font-semibold text-white text-center [text-shadow:0_1px_2px_#000]';
   return (
     <div data-safe={kind} className="absolute inset-0 z-[2] pointer-events-none">
       <div className={`${sz} left-0 right-0 top-0 border-t-0`} style={{ height: `${z.top}%` }}><span className={lbl}>{z.label} · status / tabs</span></div>

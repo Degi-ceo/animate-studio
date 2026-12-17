@@ -47,11 +47,11 @@ export function Stepper({ job }) {
         const live = job.stage === st && ACTIVE(job), failed = job.stage === st && job.status === 'failed';
         const state = done.has(st) && !live ? 'done' : live ? 'live' : failed ? 'failed' : 'todo';
         const pct = live && job.progress && job.progress.total ? Math.round((100 * job.progress.done) / job.progress.total) : null;
-        const cls = { done: 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200', live: 'bg-cyan-500/15 border-cyan-400/50 text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.25)]', failed: 'bg-rose-500/18 border-rose-400/50 text-rose-200', todo: 'bg-[#080A14] border-white/[0.08] text-slate-500' }[state];
+        const cls = { done: 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200', live: 'bg-cyan-500/15 border-cyan-400/50 text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.25)]', failed: 'bg-rose-500/18 border-rose-400/50 text-rose-200', todo: 'bg-[#080A14] border-white/[0.08] text-slate-400' }[state];
         return (
           <li key={st} className={`px-2.5 py-1 rounded-lg border font-mono text-[11px] flex items-center gap-1.5 ${cls}`} title={`${STEP_LABEL[st] || st}${PAID_STEPS.has(st) ? ' · paid' : ''}`}>
             <Dot tone={state === 'done' ? 'ok' : state === 'live' ? 'live' : state === 'failed' ? 'bad' : 'faint'} />
-            {STEP_LABEL[st] || st}{pct != null ? ` ${pct}%` : ''}{PAID_STEPS.has(st) && <span className="text-amber-300/80 text-[9px]">$</span>}
+            {STEP_LABEL[st] || st}{pct != null ? ` ${pct}%` : ''}{PAID_STEPS.has(st) && <span className="text-amber-300/80 text-[10px]">$</span>}
           </li>
         );
       })}
@@ -127,7 +127,7 @@ function Summary({ job }) {
             <div key={k} className={`p-3.5 rounded-2xl bg-[#080A14]/85 border ${TONE_BRD[tone] || 'border-white/[0.08]'}`}>
               <div className="text-[10px] text-slate-400 uppercase">{k}</div>
               <div className={`text-base font-bold mt-1 ${TONE_TXT[tone] || 'text-white'}`}>{v}</div>
-              <div className="text-[10px] text-slate-500 truncate" title={sub}>{sub}</div>
+              <div className="text-[10px] text-slate-400 truncate" title={sub}>{sub}</div>
             </div>
           ))}
         </div>
@@ -155,7 +155,7 @@ export function JobCard({ job, tall, rawOpen }) {
       {!ACTIVE(job) && slugs.map((s) => <Blocked key={s} slug={s} />)}
       <div className="mt-4"><Summary job={job} /></div>
       <details className="fold" open={rawOpen}>
-        <summary>Raw log <span className="font-mono text-slate-500">{(job.log || []).length} lines</span></summary>
+        <summary>Raw log <span className="font-mono text-slate-400">{(job.log || []).length} lines</span></summary>
         <div className="mt-2"><Log lines={job.log || []} tall={tall} /></div>
       </details>
     </div>
@@ -166,7 +166,7 @@ export function QueuePage({ jobs }) {
   const [sel, setSel] = useState(null);
   const list = jobs.slice().reverse(), cur = list.find((j) => j.id === sel) || list[0];
   return (
-    <div className="max-w-[1240px] mx-auto px-6 pt-8 pb-40 space-y-6">
+    <div className="max-w-[1240px] 2xl:max-w-[1480px] mx-auto px-4 sm:px-6 pt-8 pb-40 space-y-6">
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-violet-200 bg-clip-text text-transparent">Queue &amp; Logs</h1>
         <p className="text-xs text-slate-400 mt-0.5">{jobs.filter(ACTIVE).length} active · {jobs.length} in this server session · live over SSE</p>
@@ -181,7 +181,7 @@ export function QueuePage({ jobs }) {
                   <button onClick={() => setSel(j.id)} className={`relative w-full px-5 py-3.5 flex items-center gap-3 text-left transition ${on ? 'bg-gradient-to-r from-violet-500/15 via-indigo-500/8 to-transparent' : 'hover:bg-white/[0.03]'}`}>
                     {on && <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-gradient-to-b from-indigo-500 via-violet-500 to-fuchsia-500" />}
                     <Dot tone={toneOf(j)} />
-                    <span className="flex-1 min-w-0"><span className={`block text-[13px] truncate ${on ? 'text-white font-semibold' : 'text-slate-200'}`}>#{j.id} {TITLE(j)}</span><span className="font-mono text-[10px] text-slate-500">{STATUS[j.status]} · {ago(j.created)}</span></span>
+                    <span className="flex-1 min-w-0"><span className={`block text-[13px] truncate ${on ? 'text-white font-semibold' : 'text-slate-200'}`}>#{j.id} {TITLE(j)}</span><span className="font-mono text-[10px] text-slate-400">{STATUS[j.status]} · {ago(j.created)}</span></span>
                   </button>
                 </li>
               );
