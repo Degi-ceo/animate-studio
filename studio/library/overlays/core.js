@@ -53,10 +53,10 @@
     // Built to be read on a phone in a feed: few, big bubbles (the last 3 show), white on dark or on a strong
     // blue, "Seen" in bold. Message times (t) come from the score (a word of the beat), else they are history.
     const CC = { me: '#2F6BF0', them: '#3A3B46', ink: '#FFFFFF', muted: '#A9ADBD', bg: '#101116', bar: '#1C1D25' };
-    const wrap = (ctx, str, size, maxW) => {
+    const wrap = (ctx, str, size, maxW, max = 3) => {
       const words = String(str).split(/\s+/), lines = []; let cur = '';
       for (const w of words) { const nx = cur ? cur + ' ' + w : w; if (cur && UI.measure(ctx, nx, size, 700) > maxW) { lines.push(cur); cur = w; } else cur = nx; }
-      if (cur) lines.push(cur); return lines.slice(0, 3);
+      if (cur) lines.push(cur); return lines.slice(0, max);
     };
     const avatar = (ctx, x, y, r, name, col) => {
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * PI); ctx.fill();
@@ -66,7 +66,20 @@
     const nameCol = (n) => NAME_COL[Math.floor(U.hash(String(n).length, String(n).charCodeAt(0) || 1) * NAME_COL.length)];
     const chatScreen = (p) => {
       const fn = (ctx, w, h, t) => {
-        ctx.fillStyle = CC.bg; ctx.fillRect(0, 0, w, h);
+        // a dark chat wallpaper: a soft vertical gradient and a faint doodle pattern (deterministic), so the
+        // screen never reads as an empty black slab
+        const bgG = ctx.createLinearGradient(0, 0, 0, h); bgG.addColorStop(0, '#191A23'); bgG.addColorStop(1, '#0D0E13');
+        ctx.fillStyle = bgG; ctx.fillRect(0, 0, w, h);
+        ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.fillStyle = 'rgba(255,255,255,0.045)'; ctx.lineWidth = 3;
+        for (let gy = 0, n = 0; gy < h; gy += 74) for (let gx = (gy / 74) % 2 ? 37 : 0; gx < w + 40; gx += 74, n++) {
+          const x = gx + (U.hash(n, 31) - 0.5) * 18, y0 = gy + (U.hash(n, 37) - 0.5) * 18, kd = Math.floor(U.hash(n, 41) * 4);
+          ctx.beginPath();
+          if (kd === 0) { ctx.arc(x, y0, 9, 0, 2 * PI); ctx.stroke(); }
+          else if (kd === 1) { ctx.arc(x, y0, 3.5, 0, 2 * PI); ctx.fill(); }
+          else if (kd === 2) { ctx.moveTo(x - 9, y0 + 5); ctx.quadraticCurveTo(x, y0 - 9, x + 9, y0 + 5); ctx.stroke(); }
+          else { ctx.moveTo(x - 7, y0 - 7); ctx.lineTo(x + 7, y0 + 7); ctx.moveTo(x + 7, y0 - 7); ctx.lineTo(x - 7, y0 + 7); ctx.stroke(); }
+        }
+        ctx.restore();
         // header: back chevron, avatar, name (group: member count), unread badge
         ctx.fillStyle = CC.bar; ctx.fillRect(0, 0, w, 150);
         const title = p.group || p.name || 'Chat';
@@ -75,58 +88,74 @@
         UI.text(ctx, p.group ? `${p.members || 5} members` : (p.status || 'online'), 114, 134, { size: 24, weight: 700, color: p.group ? CC.muted : '#3FD07F' });
         G.line(ctx, [[30, 92], [18, 104], [30, 116]], { lw: 5, color: '#4D8DFF', seed: 2201, amp: 0 });
         if (p.unread) { const lab = String(p.unread > 99 ? '99+' : p.unread), bw = 30 + lab.length * 16; ctx.fillStyle = '#FF3B30'; ctx.beginPath(); ctx.roundRect(w - 24 - bw, 82, bw, 42, 21); ctx.fill(); UI.text(ctx, lab, w - 24 - bw / 2, 112, { size: 26, weight: 800, color: '#FFFFFF', align: 'center' }); }
-        // composer at the bottom: the draft (with a blinking cursor) and the send button
-        const cy = h - 92;
-        ctx.fillStyle = CC.bar; ctx.fillRect(0, cy - 30, w, 140);
+        // composer at the bottom: big draft text (40 pt, up to 2 lines, the box grows to fit) and the send
+        // button, which stays at (w - 50, h - 72): the thumb aims there
+        const DS = 38, DL = 46, textW = w - 150;
         const draft = p.draft ? String(p.draft) : '';
-        const tall = !!(draft && UI.measure(ctx, draft, 30, 700) > w - 170);
-        ctx.fillStyle = '#2A2B35'; ctx.beginPath(); ctx.roundRect(20, cy - 12 - (tall ? 36 : 0), w - 112, 64 + (tall ? 36 : 0), 32); ctx.fill();
+        const nLines = draft ? Math.min(3, wrap(ctx, draft, DS, textW, 9).length) : 1;
+        const boxB = h - 34, boxH = 28 + nLines * DL, boxT = boxB - boxH;
+        ctx.fillStyle = CC.bar; ctx.fillRect(0, boxT - 22, w, h - boxT + 22);
+        ctx.fillStyle = '#2A2B35'; ctx.beginPath(); ctx.roundRect(14, boxT, w - 104, boxH, 30); ctx.fill();
         // the draft is either typed out over the shot's first second or two (draftType: true) or already there
         const shown = !draft ? '' : !p.draftType ? draft : draft.slice(0, Math.max(1, Math.round(draft.length * clamp((t - p.t0 - 0.2) / Math.max(0.4, draft.length * 0.05)))));
-        const dl = shown ? wrap(ctx, shown, 30, w - 170).slice(-2) : [];
-        if (dl.length) dl.forEach((l, i) => UI.text(ctx, l, 40, cy + 30 - (dl.length - 1 - i) * 36, { size: 30, weight: 700, color: CC.ink }));
-        else UI.text(ctx, 'Message…', 40, cy + 30, { size: 30, weight: 700, color: '#6E7284' });
-        if (draft && Math.floor(t * 2.4) % 2 === 0) { const cx = 40 + UI.measure(ctx, dl[dl.length - 1] || '', 30, 700) + 4; ctx.fillStyle = '#4D8DFF'; ctx.fillRect(cx, cy + 4, 3, 34); }
-        ctx.fillStyle = draft ? '#2F6BF0' : '#3A3B46'; ctx.beginPath(); ctx.arc(w - 50, cy + 20, 32, 0, 2 * PI); ctx.fill();
-        G.poly(ctx, [[w - 64, cy + 4], [w - 34, cy + 20], [w - 64, cy + 36], [w - 58, cy + 20]], { fill: '#FFFFFF', lw: 0, seed: 2202, amp: 0 });
-        // the thread, bottom up: the newest bubble sits just above the composer
+        const dl = shown ? wrap(ctx, shown, DS, textW, 9).slice(-3) : [];
+        const lastBase = boxB - 22;
+        if (dl.length) dl.forEach((l, i) => UI.text(ctx, l, 32, lastBase - (dl.length - 1 - i) * DL, { size: DS, weight: 700, color: CC.ink }));
+        else UI.text(ctx, 'Message…', 32, lastBase, { size: 34, weight: 700, color: '#6E7284' });
+        if (draft && Math.floor(t * 2.4) % 2 === 0) { const cx = 32 + UI.measure(ctx, dl[dl.length - 1] || '', DS, 700) + 4; ctx.fillStyle = '#4D8DFF'; ctx.fillRect(cx, lastBase - 34, 4, 42); }
+        ctx.fillStyle = draft ? '#2F6BF0' : '#3A3B46'; ctx.beginPath(); ctx.arc(w - 50, h - 72, 32, 0, 2 * PI); ctx.fill();
+        G.poly(ctx, [[w - 64, h - 88], [w - 34, h - 72], [w - 64, h - 56], [w - 58, h - 72]], { fill: '#FFFFFF', lw: 0, seed: 2202, amp: 0 });
+        // the thread, top down under a "Today" pill (like a real chat opened on a fresh conversation); if it
+        // would run into the composer it is anchored to the bottom instead, dropping the oldest bubble
         const vis = (p.msgs || []).filter((m) => m.t == null || t >= m.t);
-        let y = cy - 52 - (draft && UI.measure(ctx, draft, 30, 700) > w - 170 ? 40 : 0);
         // "typing…" runs until that side's last timed message lands (or for the whole shot when none is timed)
         const fut = (p.msgs || []).filter((m) => m.t != null && m.who === p.typing);
         const typing = p.typing && (p.typingT == null || t >= p.typingT) && (!fut.length || t < Math.max(...fut.map((m) => m.t)));
-        if (typing) { // "… is typing": three dots in a bubble
-          const me = p.typing === 'me', bx = me ? w - 20 - 110 : 20;
-          ctx.fillStyle = me ? CC.me : CC.them; ctx.beginPath(); ctx.roundRect(bx, y - 66, 110, 66, 33); ctx.fill();
-          for (let k = 0; k < 3; k++) { ctx.fillStyle = '#E8EAF2'; ctx.beginPath(); ctx.arc(bx + 30 + k * 25, y - 33 - Math.abs(Math.sin(t * 8 + k * 0.9)) * 8, 7.5, 0, 2 * PI); ctx.fill(); }
-          y -= 66 + 22;
-        }
         const lastMe = [...vis].reverse().find((m) => m.who === 'me') || vis[vis.length - 1]; // the receipt sits under my last bubble, else under theirs ("seen" by me)
         const seenOn = p.seen && lastMe && (p.seenT == null || t >= p.seenT);
-        const SZ = 50, LH = 60, PADX = 26, maxB = w - 70;
-        const bubbles = vis.slice(-3).reverse();
-        for (const m of bubbles) {
+        const SZ = 50, LH = 60, PADX = 26, maxB = w - 70, GAP = 16;
+        const pillY = 172, top = 226, bottom = boxT - 34;
+        ctx.fillStyle = '#2A2B35'; ctx.beginPath(); ctx.roundRect(w / 2 - 54, pillY, 108, 36, 18); ctx.fill();
+        UI.text(ctx, p.day || 'Today', w / 2, pillY + 26, { size: 22, weight: 800, color: '#A9ADBD', align: 'center' });
+        const items = [];
+        if (p.unread && p.group) items.push({ kind: 'divider', h: 44 });
+        for (const m of vis.slice(-3)) {
           const me = m.who === 'me', lines = wrap(ctx, m.text, SZ, maxB - 2 * PADX);
           const bw = Math.min(maxB, Math.max(...lines.map((l) => UI.measure(ctx, l, SZ, 700))) + 2 * PADX), bh = lines.length * LH + 36;
-          if (m === lastMe && seenOn) { // the read receipt under my last bubble, popping in
-            const k = p.seenT != null ? ease.outBack(clamp((t - p.seenT) / 0.25)) : 1;
-            ctx.save(); ctx.translate(me ? w - 24 : (p.group ? 70 : 26), y - 4); ctx.scale(k, k);
-            UI.text(ctx, typeof p.seen === 'string' ? p.seen : 'Seen', 0, 0, { size: 34, weight: 800, color: '#C9CDDB', align: me ? 'right' : 'left' });
-            ctx.restore(); y -= 50;
-          }
-          const k = m.t != null ? ease.outBack(clamp((t - m.t) / 0.25)) : 1;
-          const bx = me ? w - 20 - bw : (p.group ? 64 : 20), by = y - bh;
-          ctx.save(); ctx.translate(me ? bx + bw : bx, by + bh); ctx.scale(k, k); ctx.translate(-(me ? bx + bw : bx), -(by + bh));
-          ctx.fillStyle = me ? CC.me : CC.them; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 26); ctx.fill();
-          lines.forEach((l, i) => UI.text(ctx, l, bx + PADX, by + 60 + i * LH, { size: SZ, weight: 700, color: CC.ink }));
-          ctx.restore();
-          if (!me && p.group && m.name) { avatar(ctx, 34, by + bh - 22, 20, m.name, nameCol(m.name)); UI.text(ctx, m.name, bx + 6, by - 10, { size: 20, weight: 800, color: nameCol(m.name) }); y -= 26; }
-          y = by - 16;
-          if (y < 190) break;
+          const lab = !me && p.group && m.name ? 26 : 0;
+          items.push({ kind: 'msg', m, me, lines, bw, bh, lab, h: bh + lab });
+          if (m === lastMe && seenOn) items.push({ kind: 'seen', me, h: 34 });
         }
-        if (p.unread && p.group) { // the "N unread messages" divider above the thread
-          const lab = `${p.unread} unread messages`; ctx.fillStyle = 'rgba(255,59,48,0.18)'; ctx.fillRect(0, Math.max(160, y - 56), w, 44);
-          UI.text(ctx, lab, w / 2, Math.max(160, y - 56) + 31, { size: 22, weight: 800, color: '#FF6B61', align: 'center' });
+        if (typing) items.push({ kind: 'typing', h: 66 });
+        const total = () => items.reduce((a, it) => a + it.h + GAP, -GAP);
+        while (items.filter((it) => it.kind === 'msg').length > 1 && total() > bottom - top) { // too tall: drop the oldest bubble (and its receipt)
+          const o = items.findIndex((it) => it.kind === 'msg'); items.splice(o, items[o + 1] && items[o + 1].kind === 'seen' ? 2 : 1);
+        }
+        let y = total() <= bottom - top ? top : bottom - total();
+        for (const it of items) {
+          if (it.kind === 'divider') {
+            ctx.fillStyle = 'rgba(255,59,48,0.18)'; ctx.fillRect(0, y, w, it.h);
+            UI.text(ctx, `${p.unread} unread messages`, w / 2, y + 31, { size: 22, weight: 800, color: '#FF6B61', align: 'center' });
+          } else if (it.kind === 'msg') {
+            const { m, me, lines, bw, bh, lab } = it;
+            const k = m.t != null ? ease.outBack(clamp((t - m.t) / 0.25)) : 1;
+            const bx = me ? w - 20 - bw : (p.group ? 64 : 20), by = y + lab;
+            if (lab) { avatar(ctx, 34, by + bh - 22, 20, m.name, nameCol(m.name)); UI.text(ctx, m.name, bx + 6, by - 8, { size: 20, weight: 800, color: nameCol(m.name) }); }
+            ctx.save(); ctx.translate(me ? bx + bw : bx, by + bh); ctx.scale(k, k); ctx.translate(-(me ? bx + bw : bx), -(by + bh));
+            ctx.fillStyle = me ? CC.me : CC.them; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 26); ctx.fill();
+            lines.forEach((l, i) => UI.text(ctx, l, bx + PADX, by + 60 + i * LH, { size: SZ, weight: 700, color: CC.ink }));
+            ctx.restore();
+          } else if (it.kind === 'seen') { // the read receipt, popping in
+            const k = p.seenT != null ? ease.outBack(clamp((t - p.seenT) / 0.25)) : 1;
+            ctx.save(); ctx.translate(it.me ? w - 24 : (p.group ? 70 : 26), y + 28); ctx.scale(k, k);
+            UI.text(ctx, typeof p.seen === 'string' ? p.seen : 'Seen', 0, 0, { size: 34, weight: 800, color: '#C9CDDB', align: it.me ? 'right' : 'left' });
+            ctx.restore();
+          } else { // "… is typing": three dots in a bubble
+            const me = p.typing === 'me', bx = me ? w - 20 - 130 : 20;
+            ctx.fillStyle = me ? CC.me : CC.them; ctx.beginPath(); ctx.roundRect(bx, y, 130, 66, 33); ctx.fill();
+            for (let q = 0; q < 3; q++) { ctx.fillStyle = '#E8EAF2'; ctx.beginPath(); ctx.arc(bx + 35 + q * 30, y + 33 - Math.abs(Math.sin(t * 8 + q * 0.9)) * 8, 9, 0, 2 * PI); ctx.fill(); }
+          }
+          y += it.h + GAP;
         }
       };
       fn.dark = true;
@@ -195,13 +224,36 @@
       const bx = -sw / 2 + (UI.PHONE_W - 50) * k, by = -sh / 2 + (ph - 72) * k; // the send button, phone-local
       const dip = Math.max(0, Math.sin((t - p.t0) * 3.2 - 0.6)); // hovers, dips toward it, pulls back: never presses
       const dx = 0.5, dy = 0.866, gap = (14 + 34 * (1 - dip)) * k; // it comes from the lower right
-      const L = h * 0.42, R = h * 0.05;
+      const L = h * 0.42, R = h * 0.052, lw = Math.max(4, h * 0.0075);
       const skin = palFor(E.HERO).skin || '#F2C4A0', skinD = palFor(E.HERO).skinD || '#DDA07C';
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.translate(bx + dx * gap, by + dy * gap); ctx.rotate(-Math.atan2(dx, dy));
-      ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.roundRect(-R + 10, 14, R * 2, L, R); ctx.fill();
-      G.rrect(ctx, -R, 0, R * 2, L, R, { fill: skin, lw: Math.max(4, h * 0.0075), seed: 2370, stroke: INK, amp: 0.4 });
-      G.rrect(ctx, -R * 0.6, R * 0.22, R * 1.2, R * 1.15, R * 0.55, { fill: '#F8DDCB', lw: 3, seed: 2371, stroke: skinD, amp: 0.3 }); // the nail
-      G.line(ctx, [[-R * 0.55, R * 2.3], [R * 0.4, R * 2.45]], { lw: 3, color: skinD, seed: 2372, amp: 0.3 }); // knuckle crease
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      // local frame: the thumb pad at the origin, the hand growing away along +y (toward the lower right)
+      const thumbPath = () => { // a tapered thumb: wide rounded pad, a slight waist at the joint, widening into the hand
+        ctx.beginPath(); ctx.moveTo(-R * 1.15, L * 0.62);
+        ctx.bezierCurveTo(-R * 1.05, L * 0.42, -R * 0.82, L * 0.26, -R * 0.9, R * 1.05);
+        ctx.bezierCurveTo(-R * 1.05, R * 0.2, -R * 0.55, -R * 0.55, R * 0.1, -R * 0.5);
+        ctx.bezierCurveTo(R * 0.85, -R * 0.45, R * 1.2, R * 0.3, R * 1.1, R * 1.25);
+        ctx.bezierCurveTo(R * 1.0, L * 0.24, R * 1.3, L * 0.42, R * 1.45, L * 0.62);
+      };
+      const handPath = () => { // the base of the hand: palm edge and the curled index finger behind the thumb
+        ctx.beginPath(); ctx.moveTo(-R * 1.2, L * 0.5);
+        ctx.quadraticCurveTo(-R * 2.1, L * 0.85, -R * 2.4, L * 1.15);
+        ctx.lineTo(R * 4.2, L * 1.15);
+        ctx.quadraticCurveTo(R * 4.0, L * 0.62, R * 3.1, L * 0.42);
+        ctx.bezierCurveTo(R * 3.0, L * 0.2, R * 1.4, L * 0.2, R * 1.3, L * 0.36);
+        ctx.closePath();
+      };
+      // soft shadow on the screen
+      ctx.save(); ctx.translate(12, 16); ctx.fillStyle = 'rgba(0,0,0,0.26)'; handPath(); ctx.fill(); thumbPath(); ctx.closePath(); ctx.fill(); ctx.restore();
+      ctx.fillStyle = skin; ctx.strokeStyle = INK; ctx.lineWidth = lw;
+      handPath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = skinD; ctx.beginPath(); ctx.ellipse(R * 2.3, L * 0.33, R * 0.7, R * 0.42, -0.35, 0, 2 * PI); ctx.fill(); // the index knuckle's shade
+      ctx.fillStyle = skin; thumbPath(); ctx.closePath(); ctx.fill(); thumbPath(); ctx.stroke(); // the thumb over the hand, no seam at its base
+      G.rrect(ctx, -R * 0.55, -R * 0.2, R * 1.1, R * 1.2, R * 0.5, { fill: '#F8DDCB', lw: 3, seed: 2371, stroke: skinD, amp: 0.3 }); // the nail
+      ctx.strokeStyle = skinD; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-R * 0.6, R * 2.5); ctx.quadraticCurveTo(0, R * 2.75, R * 0.65, R * 2.45); ctx.stroke(); // joint crease
+      ctx.beginPath(); ctx.moveTo(-R * 0.5, R * 2.85); ctx.quadraticCurveTo(0, R * 3.05, R * 0.5, R * 2.8); ctx.stroke();
       ctx.restore();
     }
     function phone(ctx, t) {
