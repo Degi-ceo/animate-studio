@@ -23,8 +23,8 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
   50% { transform: scaleY(1); opacity: 1; }
 }
 .spectrum-bar { transform-origin: bottom; animation: spectrumPulse 0.65s ease-in-out infinite; }
-@keyframes shimmerMove { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
-.shimmer-btn { background-size: 200% 200%; animation: shimmerMove 5s linear infinite; }
+@keyframes shimmerMove { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+.shimmer-btn { background-size: 200% 200%; animation: shimmerMove 4s ease-in-out infinite alternate; }
 .stage-dots { background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px); background-size: 18px 18px; }
 .glass-panel {
   background: linear-gradient(180deg, rgba(20, 24, 41, 0.84) 0%, rgba(13, 16, 29, 0.88) 100%);
@@ -38,7 +38,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
 
 @layer base {
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea {
-    @apply rounded-xl bg-[#070912]/90 border border-white/[0.10] px-3.5 py-2 text-xs text-white placeholder:text-slate-400 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20;
+    @apply rounded-xl bg-[#070912]/90 border border-white/[0.10] px-3.5 py-2 text-xs text-white placeholder:text-slate-400 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/70;
   }
   select { @apply pr-8 appearance-none bg-no-repeat; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-position: right 10px center; }
   select option { background: #101324; }
@@ -73,7 +73,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
   .btn.quiet { @apply bg-transparent border-transparent text-slate-300 hover:text-white hover:bg-white/[0.07]; }
   .btn.icon { @apply px-2 py-2; }
   .btn.small.icon { @apply px-1.5 py-1.5; }
-  .btn.primary { background-size: 200% 200%; animation: shimmerMove 5s linear infinite; @apply border-transparent bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 font-semibold shadow-[0_0_24px_rgba(139,92,246,0.45)] hover:brightness-110; }
+  .btn.primary { background-size: 200% 200%; animation: shimmerMove 4s ease-in-out infinite alternate; @apply border-transparent bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 font-semibold shadow-[0_0_24px_rgba(139,92,246,0.45)] hover:brightness-110; }
   .btn.cyan { @apply border-transparent bg-gradient-to-r from-cyan-400 to-sky-400 text-[#07080F] font-bold shadow-[0_0_18px_rgba(34,211,238,0.35)] hover:brightness-110; }
   .btn.amber { @apply border-transparent bg-gradient-to-r from-amber-400 to-orange-500 text-[#07080F] font-bold shadow-[0_0_20px_rgba(245,158,11,0.4)] hover:brightness-110; }
   .btn.paid { @apply bg-amber-500/[0.12] hover:bg-amber-500/20 border-amber-400/45 font-semibold text-amber-200 shadow-[0_0_18px_rgba(245,158,11,0.18)]; }
@@ -130,3 +130,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
     input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea { font-size: 16px !important; }
   }
 }
+
+/* an open modal or drawer locks the page behind it; the gutter keeps the layout from shifting when the scrollbar goes */
+html { scrollbar-gutter: stable; }
+html.modal-open { overflow: hidden; }

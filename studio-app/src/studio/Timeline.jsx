@@ -43,7 +43,7 @@ export default function Timeline({ D, spans, draft, music, sfx, active, bad, onP
         <div className="flex items-center gap-5 text-[10px] text-slate-400">
           {ticks.map((x, i) => <span key={i} className={i ? 'hidden sm:inline' : ''}>{mmss1(x).replace(/\.\d$/, '')}</span>)}
           <span className="text-cyan-300 font-semibold">{mmss1(D)}</span>
-          <span className={`px-2 py-0.5 rounded-full border ${ok ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300' : 'bg-amber-500/15 border-amber-400/40 text-amber-300'}`} title={ok ? 'Long enough for the creator rewards' : `${(target - D).toFixed(1)} s short of ${target} s`}>{target}s+ rewards target</span>
+          <span className={`px-2 py-0.5 rounded-full border ${ok ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300' : 'bg-amber-500/15 border-amber-400/40 text-amber-300'}`} title={ok ? 'Long enough for the creator rewards' : `${(target - D).toFixed(1)} s short of ${target} s`}>{target} s+ · creator rewards</span>
         </div>
       </div>
 

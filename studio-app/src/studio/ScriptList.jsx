@@ -50,7 +50,7 @@ export default function ScriptList({ draft, spans, active, by, general, check, o
                 <span className="font-mono text-[11px] text-slate-400 w-12 shrink-0 hidden sm:inline">{sp ? `${sp.at.toFixed(1)}s` : '–'}</span>
                 <div className="flex-1 min-w-0">
                   <div className={`text-[13.5px] truncate ${on ? 'text-white font-semibold' : 'text-slate-200'}`}>{text || <span className="text-slate-400 italic">(silent)</span>}</div>
-                  <div className="md:hidden font-mono text-[11px] text-slate-400 truncate mt-0.5">{s0.scene || '–'} · {s0.cam || 'auto'} · {s0.mood || '–'}{shotsOf(b).length > 1 ? ` · ${shotsOf(b).length} shots` : ''}</div>
+                  <div className="md:hidden font-mono text-[11px] text-slate-400 truncate mt-0.5">{[s0.scene, s0.cam || 'auto', s0.mood, shotsOf(b).length > 1 ? `${shotsOf(b).length} shots` : null].filter(Boolean).join(' · ')}</div>
                   {iss[0] && <div className="text-[11px] text-rose-300 mt-0.5 truncate">{issueCode(iss[0])}: {clean(iss[0].msg)}{iss.length > 1 ? ` · +${iss.length - 1} more` : ''}</div>}
                 </div>
                 <div className="hidden md:flex items-center gap-2 font-mono text-[11px] shrink-0">

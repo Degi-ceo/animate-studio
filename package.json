@@ -15,7 +15,8 @@
     "server": "node server/index.js",
     "autopilot": "node pipeline/cli.js autopilot",
     "test": "node pipeline/test.js && node pipeline/test-autopilot.js && node server/test.js",
-    "test:ui": "npm --prefix studio-app run build && node server/test-ui.js"
+    "test:ui": "npm --prefix studio-app run build && node server/test-ui.js",
+    "test:ui:all": "npm --prefix studio-app run build && node server/test-ui.js && UI_BROWSER=webkit node server/test-ui.js && UI_BROWSER=firefox node server/test-ui.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0"

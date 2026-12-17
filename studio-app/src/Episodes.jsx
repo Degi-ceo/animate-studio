@@ -63,7 +63,7 @@ export default function Episodes({ jobs }) {
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#FBBF24] animate-pulse shrink-0" />
             {pending.length === 1
-              ? <><span className="font-semibold text-white truncate">{pending[0].title}</span><span className="text-slate-300">has scored candidates waiting for a pick.</span></>
+              ? <span className="text-slate-300 min-w-0"><b className="font-semibold text-white">{pending[0].title}</b> has scored candidates waiting for a pick.</span>
               : <span className="text-slate-300"><b className="text-white">{pending.length} drafts</b> have scored candidates waiting for a pick.</span>}
           </div>
           <div className="flex gap-2">
@@ -84,7 +84,7 @@ export default function Episodes({ jobs }) {
       <div className="grid grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-5">
         {list.map((e) => <Card key={e.slug} e={e} busy={busy.has(e.slug)} onCands={setCands} onChange={reload} showToast={showToast} />)}
       </div>
-      {eps && !list.length && <div className="glass-panel rounded-3xl border border-white/[0.10] p-10 text-center text-sm text-slate-400">{all.length ? 'No episode matches this filter.' : 'No episodes yet. Start with + New in the dock.'}</div>}
+      {eps && !list.length && <div className="glass-panel rounded-3xl border border-white/[0.10] p-10 text-center text-sm text-slate-400">{all.length ? <>No episode matches “{filter}”{q ? ` and “${q}”` : ''}. <button className="text-cyan-300 hover:text-cyan-200 underline underline-offset-2" onClick={() => { setFilter('all'); setQ(''); }}>Clear filters</button></> : 'No episodes yet. Start with + New in the dock.'}</div>}
 
       {cands && <Candidates slug={cands} onClose={() => setCands(null)} onChange={() => { reload(); reloadHealth(); }} busy={busy.has(cands)} />}
       {toast && <Toast {...toast} />}
@@ -157,8 +157,8 @@ function QuickAutopilot({ h, running, showToast }) {
         <input aria-label="Quick Autopilot topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Optional topic (blank = Auto-idea)" className="w-full" />
       </div>
       <div className="relative z-10 grid grid-cols-2 gap-2.5">
-        <button disabled={running} onClick={() => ap.open('draft', 1, topic)} className="py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-semibold text-white transition disabled:opacity-40" title="Idea + script + gate (Claude only)">Draft · 0 11Labs</button>
-        <button disabled={running} onClick={() => ap.open('auto', 1, topic)} className="py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-[#07080F] text-xs font-bold shadow-[0_0_20px_rgba(245,158,11,0.35)] transition disabled:opacity-40">Full (PAID)</button>
+        <button disabled={running} onClick={() => ap.open('draft', 1, topic)} className="py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-semibold text-white transition disabled:opacity-40" title="Idea + script + gate. Calls Claude (PAID), no ElevenLabs voice. Asks before it runs.">Draft script · PAID</button>
+        <button disabled={running} onClick={() => ap.open('auto', 1, topic)} className="py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-[#07080F] text-xs font-bold shadow-[0_0_20px_rgba(245,158,11,0.35)] transition disabled:opacity-40">Full episode · PAID</button>
       </div>
       {running && <p className="relative z-10 -mt-2 text-[11px] text-cyan-300">Autopilot is running · see Queue</p>}
       {ap.err && !ap.modal && <div className="err relative z-10">{ap.err}</div>}

@@ -160,7 +160,7 @@ function SoundList({ list, pos, playing, play, busy, over, setOver, dropped, set
             onDrop={(e) => { e.preventDefault(); e.nativeEvent.__rowDrop = true; setOver(null); dropped(e.dataTransfer.files[0], x); }}
             className={`relative px-5 py-4 flex items-center justify-between gap-4 transition ${over === id ? 'bg-cyan-500/[0.14] outline outline-2 outline-dashed outline-cyan-400/60 -outline-offset-4' : on ? 'bg-gradient-to-r from-cyan-500/[0.12] via-violet-500/[0.08] to-transparent' : 'hover:bg-white/[0.03]'}`}>
             {on && x.duration ? <span className="absolute left-0 bottom-0 h-[2px] bg-cyan-400 shadow-[0_0_8px_#22D3EE]" style={{ width: `${pos * 100}%` }} /> : null}
-            <div className="flex items-center gap-4 min-w-0">
+            <div className="flex items-center gap-4 min-w-0 flex-1">
               <button onClick={() => play(x)} disabled={!x.url} title={x.url ? (on ? 'Stop' : 'Play') : 'Synthesized in code: no file to play'}
                 className={`w-9 h-9 rounded-full flex items-center justify-center border transition shrink-0 disabled:opacity-35 ${on ? 'bg-cyan-400 border-cyan-300 text-[#07080F] shadow-[0_0_18px_rgba(34,211,238,0.6)]' : 'bg-[#080A14] border-white/[0.12] text-white hover:border-violet-400'}`}>
                 {on ? <Icon name="Pause" size={14} fill="currentColor" /> : <Icon name="Play" size={14} fill="currentColor" className="ml-0.5" />}
@@ -170,7 +170,7 @@ function SoundList({ list, pos, playing, play, busy, over, setOver, dropped, set
                 <div className="text-xs text-slate-400 truncate" title={x.credit ? `${x.credit.author}${x.credit.license ? ` · ${x.credit.license}` : ''}` : x.original || ''}>{x.usedFor}{x.credit ? ` · ${x.credit.author}` : x.original ? ` · ${x.original}` : ''}</div>
               </div>
             </div>
-            <div className="hidden md:flex items-center gap-3"><SpectrumBars active={on} color={color} count={12} height={18} /></div>
+            <div className="hidden md:flex items-center justify-end w-28 shrink-0" aria-hidden="true"><SpectrumBars active={on} color={color} count={12} height={18} /></div>
             <div className="flex items-center gap-3.5 shrink-0">
               <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-semibold border hidden sm:inline ${cls}`} title={x.rate ? `${x.rate / 1000} kHz` : ''}>{busy === id ? 'normalizing…' : `${label}${x.file ? ` · ${fmtLen(x.duration)}` : ''}`}</span>
               <div className="flex items-center gap-1.5">

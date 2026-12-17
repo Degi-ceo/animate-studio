@@ -1,6 +1,6 @@
 // the production line on screen: a stepper per job, the live log, and the gate report when a script is refused
 import { useEffect, useRef, useState } from 'react';
-import { api, useData, useEvents, STEP_LABEL, PAID_STEPS, ACTIVE, ago } from './api.js';
+import { api, useData, useEvents, STEP_LABEL, PAID_STEPS, ACTIVE, ago, openNew } from './api.js';
 import { Dot, Icon } from './ui.jsx';
 
 export function useJobs() {
@@ -171,7 +171,17 @@ export function QueuePage({ jobs }) {
         <h1 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-violet-200 bg-clip-text text-transparent">Queue &amp; Logs</h1>
         <p className="text-xs text-slate-400 mt-0.5">{jobs.filter(ACTIVE).length} active · {jobs.length} in this server session · live over SSE</p>
       </div>
-      {!list.length ? <div className="glass-panel rounded-3xl border border-white/[0.10] p-10 text-center text-sm text-slate-400">No jobs yet. Runs from the studio, autopilot and brainstorms show up here.</div> : (
+      {!list.length ? (
+        <div data-empty className="glass-panel rounded-3xl border border-white/[0.10] p-10 flex flex-col items-center text-center gap-3">
+          <span className="w-11 h-11 rounded-2xl bg-cyan-400/10 border border-cyan-400/30 grid place-items-center text-cyan-300"><Icon name="ListOrdered" size={20} /></span>
+          <p className="text-sm font-semibold text-white">No jobs in this session</p>
+          <p className="text-xs text-slate-400 max-w-sm">Rebuilds and stage runs from the Studio, Autopilot runs and brainstorms appear here with their live log.</p>
+          <div className="flex flex-wrap justify-center gap-2 mt-1">
+            <a href="#/" className="btn">Go to Episodes</a>
+            <button className="btn primary" onClick={() => openNew()}><Icon name="Plus" size={14} />New episode</button>
+          </div>
+        </div>
+      ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5 items-start">
           <ul className="glass-panel rounded-3xl border border-white/[0.10] overflow-hidden divide-y divide-white/[0.06]">
             {list.map((j) => {
