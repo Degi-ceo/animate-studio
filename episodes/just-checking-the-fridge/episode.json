@@ -1170,5 +1170,8 @@
       "#justchecking"
     ]
   },
-  "format": "9:16"
+  "format": "9:16",
+  "voice": {
+    "tempo": 1.2
+  }
 }
