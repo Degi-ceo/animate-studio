@@ -48,16 +48,16 @@ export default function Modal({ title, sub, icon, tag, tone = 'neutral', onClose
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="slide-in outline-none w-full max-w-[420px] h-full bg-[#101324]/95 backdrop-blur-2xl border-l border-violet-400/25 flex flex-col shadow-2xl">
         <div className="p-6 pb-4">{head}</div>
         <div className="flex-1 overflow-y-auto px-6 pb-6">{children}</div>
-        {actions && <div className="modal-foot px-6 py-4 border-t border-white/[0.08] flex items-center gap-2">{actions}</div>}
+        {actions && <div className="modal-foot px-6 pt-4 pb-[max(16px,env(safe-area-inset-bottom))] border-t border-white/[0.08] flex items-center gap-2">{actions}</div>}
       </div>
     </div>, document.body,
   );
   return createPortal(
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`outline-none w-full ${wide ? 'max-w-2xl' : 'max-w-md'} max-h-[88vh] flex flex-col glass-panel rounded-3xl border ${BORDER[tone] || BORDER.neutral} shadow-2xl`}>
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`outline-none w-full ${wide ? 'max-w-2xl' : 'max-w-md'} sheet max-h-[90dvh] sm:max-h-[88vh] flex flex-col glass-panel rounded-t-3xl sm:rounded-3xl border ${BORDER[tone] || BORDER.neutral} shadow-2xl`}>
         <div className="p-6 pb-4">{head}</div>
         <div className="flex-1 overflow-y-auto px-6 pb-2 text-[13px] text-slate-200">{children}</div>
-        {actions && <div className="modal-foot px-6 pt-3 pb-6 flex items-center justify-end gap-2">{actions}</div>}
+        {actions && <div className="modal-foot px-6 pt-3 pb-[max(24px,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-end gap-2">{actions}</div>}
       </div>
     </div>, document.body,
   );

@@ -134,7 +134,7 @@ export default function Studio({ slug }) {
         onRebuild={() => save(() => produce('score', 'post'))} onRevoice={() => setAsk({ st: 'voice', through: true, save: true })}
         onStop={() => act(() => api.post(`/api/jobs/${job.id}/cancel`))} />
 
-      <div className="max-w-[1240px] w-full mx-auto px-6 pt-6 pb-40 space-y-6">
+      <div className="max-w-[1240px] 2xl:max-w-[1480px] w-full mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-40 space-y-6">
         {p && !running && <GateNotice p={p} note={note} setNote={setNote} run={run} approve={() => act(() => api.post(`/api/episodes/${slug}/approve`))} />}
         {err && <div className="err">{err}</div>}
 
@@ -147,7 +147,7 @@ export default function Studio({ slug }) {
           </section>
         ) : (
           <>
-            <section className="glass-panel rounded-3xl border border-white/[0.10] overflow-clip grid grid-cols-1 lg:grid-cols-[400px_1fr]">
+            <section className="glass-panel rounded-3xl border border-white/[0.10] overflow-clip grid grid-cols-1 lg:grid-cols-[400px_1fr] 2xl:grid-cols-[480px_1fr]">
               <Stage ref={pv} page={live && live.page} audio={ep.audio} video={ep.video && `${ep.video}?v=${ep.stages.find((s) => s.id === 'render').at}`} tl={tlFor}
                 mode={mode || 'live'} setMode={setMode} safe={safe} setSafe={setSafe} activeBeat={i} onBeat={(k, quiet) => jumpTo(k, quiet)} status={liveMsg} land={land} style={ms} onPlaying={setPlaying}
                 onPrev={() => jumpTo(Math.max(0, i - 1))} onNext={() => jumpTo(Math.min(draft.beats.length - 1, i + 1))} />
@@ -186,23 +186,23 @@ function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct
   const voiceFirst = !ep.voiced || sayChanged;
   return (
     <header className="sticky top-0 z-30 bg-[#07080F]/75 backdrop-blur-2xl border-b border-white/[0.08]">
-      <div className="h-16 px-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="min-h-16 px-4 sm:px-6 py-2.5 md:py-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex items-center gap-3 min-w-0 flex-1 md:flex-none">
           <a href="#/" title="Back to Episodes" aria-label="Back to Episodes" className="w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-slate-300 hover:text-white flex items-center justify-center transition shrink-0"><Icon name="ArrowLeft" size={16} /></a>
           <div className="flex items-center gap-2.5 min-w-0">
             <div className={`w-2.5 h-2.5 rounded-full bg-gradient-to-r ${ms.gradient} shrink-0`} style={{ boxShadow: `0 0 12px ${ms.bar}` }} />
             <h1 className="text-[15px] font-bold tracking-tight text-white truncate">{ep.title}</h1>
           </div>
           <div title={`${target ? `${target.label} · ` : ''}${hint} · counted live from the draft (~2.86 words/s after tightening)`}
-            className={`hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-full text-[11px] font-mono border backdrop-blur-md transition shrink-0 ${good ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.2)]' : 'bg-[#121629]/80 border-indigo-400/25 text-slate-300'}`}>
+            className={`flex items-center gap-2.5 px-3 py-1.5 rounded-full text-[11px] font-mono border backdrop-blur-md transition shrink-0 ${good ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.2)]' : 'bg-[#121629]/80 border-indigo-400/25 text-slate-300'}`}>
             <span className="text-white font-semibold">{w}/{r.min}–{r.max}w</span>
             <span className="text-white/20">·</span>
             <span className={good ? 'text-emerald-300 font-semibold' : 'text-cyan-300 font-semibold'}>~{c.estSeconds != null ? Math.round(c.estSeconds) : '–'}s</span>
-            <span className="w-14 h-1.5 rounded-full bg-white/10 overflow-hidden"><span className={`block h-full rounded-full transition-all duration-300 ${good ? 'bg-gradient-to-r from-emerald-400 to-teal-300' : 'bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-400'}`} style={{ width: `${Math.min(100, (w / ((r.min + r.max) / 2)) * 100)}%` }} /></span>
+            <span className="hidden sm:block w-14 h-1.5 rounded-full bg-white/10 overflow-hidden"><span className={`block h-full rounded-full transition-all duration-300 ${good ? 'bg-gradient-to-r from-emerald-400 to-teal-300' : 'bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-400'}`} style={{ width: `${Math.min(100, (w / ((r.min + r.max) / 2)) * 100)}%` }} /></span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap md:flex-nowrap items-center justify-start md:justify-end gap-2 w-full md:w-auto md:shrink-0">
           {running && (
             <span className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-[#070912] border border-cyan-400/45 font-mono text-[10.5px] text-white shadow-[0_0_14px_rgba(34,211,238,0.25)]">
               <Icon name="Activity" size={14} className="text-cyan-400 animate-pulse" />{job.status === 'queued' ? 'Queued' : `${BAR_LABEL[job.stage] || job.stage || 'Starting'}${pct != null ? ` ${Math.round(pct)}%` : '…'}`}
@@ -214,6 +214,7 @@ function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct
           <button onClick={onSave} disabled={!dirty || saving} title="Save episode.json (Ctrl/Cmd+S)" className="btn">Save</button>
           <RunStage ep={ep} check={check} job={job} running={running} onRun={onRunStage} />
           <Menu name="More" label={<><Icon name="MoreHorizontal" size={15} className="xl:hidden" /><span className="hidden xl:inline">More</span><Icon name="ChevronDown" size={14} className="hidden xl:inline" /></>} className="btn quiet" width={210} title="Direction, log, settings, candidates">
+            <MenuItem onClick={onPack}><Icon name="CheckCircle2" size={14} />QA &amp; Export</MenuItem>
             <MenuItem onClick={() => onMore('plan')}><Icon name="FileText" size={14} />Direction · plan &amp; shots</MenuItem>
             <MenuItem onClick={() => onMore('log')}><Icon name="ListOrdered" size={14} />Log</MenuItem>
             <MenuItem onClick={() => onMore('settings')}><Icon name="Settings" size={14} />Episode settings</MenuItem>
@@ -228,7 +229,7 @@ function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct
               className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-40 ${voiceFirst ? 'bg-gradient-to-r from-amber-500/25 to-orange-500/15 border-amber-400/60 text-amber-100 shadow-[0_0_22px_rgba(245,158,11,0.3)]' : 'bg-amber-500/[0.12] hover:bg-amber-500/20 border-amber-400/45 text-amber-200 shadow-[0_0_18px_rgba(245,158,11,0.18)]'}`}>
               <Icon name="Zap" size={14} className="text-amber-400" />
               <span>{!ep.voiced ? 'Save & voice' : sayChanged ? 'Save & re-voice' : 'Re-voice'}</span>
-              <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200">PAID</span>
+              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200">PAID</span>
             </button>
           )}
         </div>
@@ -246,7 +247,7 @@ function RunStage({ ep, check, job, running, onRun }) {
   st.post = ep.post ? 'done' : 'todo';
   const tone = { done: 'ok', stale: 'warn', bad: 'bad', todo: 'muted', skipped: 'muted' };
   return (
-    <Menu label={<><Icon name="Play" size={13} className="text-cyan-300" /><span className="hidden lg:inline">Run stage</span><Icon name="ChevronDown" size={14} /></>} width={260}>
+    <Menu name="Run stage" label={<><Icon name="Play" size={13} className="text-cyan-300" /><span className="hidden lg:inline">Run stage</span><Icon name="ChevronDown" size={14} /></>} width={260}>
       <MenuSep label="free · paid stages ask first" />
       {BAR.map((id) => {
         const live = job && job.status === 'running' && job.stage === id;
@@ -295,7 +296,7 @@ function GateNotice({ p, note, setNote, run, approve }) {
       {fixable ? (
         <>
           <input aria-label="Note for a fix" className="w-64" placeholder="Note for a fix, e.g. stronger hook" value={note} onChange={(e) => setNote(e.target.value)} />
-          <button className="btn paid" disabled={!note.trim()} title="Re-runs a Claude stage with your note" onClick={() => { const from = p.gate === 'script' || p.stage === 'write' ? 'write' : 'plan'; run(from, 'qa', { redo: true, notes: note }); setNote(''); }}>Fix with note <span className="font-mono text-[9px]">PAID</span></button>
+          <button className="btn paid" disabled={!note.trim()} title="Re-runs a Claude stage with your note" onClick={() => { const from = p.gate === 'script' || p.stage === 'write' ? 'write' : 'plan'; run(from, 'qa', { redo: true, notes: note }); setNote(''); }}>Fix with note <span className="font-mono text-[10px]">PAID</span></button>
         </>
       ) : <button className="btn" onClick={() => run(p.stage, 'qa', { redo: p.stage === 'voice' })}>Redo stage</button>}
       {p.kind !== 'error' && <button className="btn primary" onClick={approve}>{p.next ? `Approve · ${STAGE_LABEL[p.next]}` : 'Approve for publishing'}</button>}

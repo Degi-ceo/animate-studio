@@ -8,11 +8,19 @@ import { shotsOf, splitTags, clean, issueCode } from './util.js';
 export default function ScriptList({ draft, spans, active, by, general, check, onPick, onFix, ep, tl, onShot, onMakeSheet, running }) {
   const [view, setView] = useState('beats');
   const rows = useRef({});
-  useEffect(() => { const el = rows.current[active]; if (el && view === 'beats') el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [active, view]);
+  // keep the selected row visible inside the list's own scroll box (xl+); never scroll the page itself,
+  // which used to jump a phone down to the list as soon as the Studio opened
+  const box = useRef(null);
+  useEffect(() => {
+    const el = rows.current[active], sc = box.current;
+    if (!el || !sc || view !== 'beats' || sc.scrollHeight <= sc.clientHeight) return;
+    const a = el.getBoundingClientRect(), r = sc.getBoundingClientRect();
+    if (a.top < r.top || a.bottom > r.bottom) sc.scrollTo({ top: sc.scrollTop + (a.top - r.top) - r.height / 2 + a.height / 2, behavior: 'smooth' });
+  }, [active, view]);
   const n = Object.values(by).reduce((a, l) => a + l.length, 0) + general.length;
   return (
     <section className="glass-panel rounded-3xl border border-white/[0.10] overflow-hidden">
-      <div className="px-6 py-4 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-4">
+      <div className="px-4 sm:px-6 py-4 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-center gap-3">
           <h2 className="text-sm font-bold text-white">{view === 'beats' ? 'Script & Beats' : 'Interactive Shotsheet'}</h2>
           <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300">{view === 'beats' ? `${draft.beats.length} rows` : `${tl ? tl.SHOTS.length : 0} shots`}</span>
@@ -26,7 +34,7 @@ export default function ScriptList({ draft, spans, active, by, general, check, o
       </div>
 
       {view === 'beats' ? (
-        <div className="divide-y divide-white/[0.06]">
+        <div ref={box} data-script-scroll tabIndex={0} role="region" aria-label="Beats" className="divide-y divide-white/[0.06] xl:max-h-[68vh] xl:overflow-y-auto overscroll-contain">
           {general.map((e, k) => (
             <div key={`g${k}`} className="px-6 py-3 flex items-center gap-3 bg-rose-500/[0.06] text-xs text-rose-200"><Icon name="AlertTriangle" size={14} className="text-rose-400" /><span className="font-mono text-[11px] text-rose-300">script:</span>{e.msg}</div>
           ))}
@@ -36,12 +44,13 @@ export default function ScriptList({ draft, spans, active, by, general, check, o
             const text = splitTags(b.say).text;
             return (
               <div key={k} data-beat={k} data-issues={iss.length || undefined} ref={(el) => { rows.current[k] = el; }} onClick={() => onPick(k)}
-                className={`relative px-6 py-3.5 flex items-center gap-4 cursor-pointer transition ${on ? 'bg-gradient-to-r from-violet-500/15 via-indigo-500/[0.08] to-transparent' : 'hover:bg-white/[0.03]'}`}>
+                className={`relative px-4 sm:px-6 py-3.5 flex items-center gap-3 sm:gap-4 cursor-pointer transition ${on ? 'bg-gradient-to-r from-violet-500/15 via-indigo-500/[0.08] to-transparent' : 'hover:bg-white/[0.03]'}`}>
                 {on && <span className={`absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-gradient-to-b ${ms.gradient}`} />}
                 <span className={`font-mono text-xs w-7 shrink-0 ${on ? 'text-cyan-300 font-bold' : 'text-slate-400'}`}>{String(k + 1).padStart(2, '0')}</span>
                 <span className="font-mono text-[11px] text-slate-400 w-12 shrink-0 hidden sm:inline">{sp ? `${sp.at.toFixed(1)}s` : '–'}</span>
                 <div className="flex-1 min-w-0">
                   <div className={`text-[13.5px] truncate ${on ? 'text-white font-semibold' : 'text-slate-200'}`}>{text || <span className="text-slate-400 italic">(silent)</span>}</div>
+                  <div className="md:hidden font-mono text-[11px] text-slate-400 truncate mt-0.5">{s0.scene || '–'} · {s0.cam || 'auto'} · {s0.mood || '–'}{shotsOf(b).length > 1 ? ` · ${shotsOf(b).length} shots` : ''}</div>
                   {iss[0] && <div className="text-[11px] text-rose-300 mt-0.5 truncate">{issueCode(iss[0])}: {clean(iss[0].msg)}{iss.length > 1 ? ` · +${iss.length - 1} more` : ''}</div>}
                 </div>
                 <div className="hidden md:flex items-center gap-2 font-mono text-[11px] shrink-0">

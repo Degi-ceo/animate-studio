@@ -346,8 +346,8 @@ async function step(name, fn) {
       assert.strictEqual(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'More', 'More: focus goes back to the trigger');
     });
 
-    await step('responsive: Episodes and Studio at 1440×900 and 1100×800 (no horizontal overflow, nothing past the edge)', async () => {
-      for (const [w, h] of [[1440, 900], [1100, 800]]) {
+    await step('responsive: Episodes and Studio at 1920×1080, 1440×900 and 1100×800 (no horizontal overflow, nothing past the edge)', async () => {
+      for (const [w, h] of [[1920, 1080], [1440, 900], [1100, 800]]) {
         await page.setViewportSize({ width: w, height: h });
         for (const [hash, sel] of [['#/', '[data-ep]'], [`#/ep/${EP}`, '[data-beat]']]) {
           await go(hash, sel); await page.waitForTimeout(700);
@@ -363,10 +363,87 @@ async function step(name, fn) {
           });
           assert.deepStrictEqual(bad, [], `${w}×${h} ${hash}`);
         }
+        if (w === 1920) {
+          const wide = await page.evaluate(() => document.querySelector('[data-beat]').closest('section').getBoundingClientRect().width);
+          assert(wide > 900, `1920: the Studio uses the wide layout (script column ${Math.round(wide)}px)`);
+          await shot('7-pc-1920-studio', async (file) => { await page.evaluate(() => scrollTo(0, 0)); await page.mouse.move(1910, 10); await page.waitForTimeout(500); await page.screenshot({ path: file }); });
+        }
         if (w === 1100) await shot('4-studio-1100', async (file) => { await page.evaluate(() => scrollTo(0, 0)); await page.mouse.move(1090, 10); await page.waitForTimeout(500); await page.screenshot({ path: file }); });
       }
       await page.setViewportSize({ width: 1600, height: 1000 });
       assert.deepStrictEqual(problems, []);
+    });
+
+    await step('responsive phone 390×844 (iPhone 13, touch): no sideways scroll, top bar fits, timeline beats tap, PAID confirm is a sheet, drawers fit', async () => {
+      const { devices } = require('playwright');
+      const pctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: SHOTS ? 2 : 1 });
+      const ph = await pctx.newPage(), bad = [];
+      ph.on('pageerror', (e) => bad.push(`pageerror: ${e.message}`));
+      await ph.route('**/*', async (route) => {
+        const req = route.request(), u = new URL(req.url());
+        if (u.origin !== base) { bad.push(`external request: ${u.href}`); return route.abort(); }
+        if (u.pathname.startsWith('/api/') && req.method() !== 'GET' && !/\/(validate|live)$/.test(u.pathname)) { paidBlocked.push(`phone ${req.method()} ${u.pathname}`); return route.abort(); }
+        return route.continue();
+      });
+      const pgo = async (hash, sel) => { await ph.goto(`${base}/${hash}`); await ph.waitForSelector(sel, { timeout: 15000 }); await ph.waitForTimeout(600); };
+      const overflow = () => ph.evaluate(() => {
+        const de = document.documentElement, out = [];
+        if (de.scrollWidth > de.clientWidth + 1) out.push(`page scrolls sideways (${de.scrollWidth} > ${de.clientWidth})`);
+        const clipped = (el) => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p); if (/hidden|auto|scroll|clip/.test(o.overflowX)) return true; } return false; };
+        for (const el of document.querySelectorAll('main *, [data-dock] *, [role=dialog] *')) {
+          const r = el.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(el).position === 'fixed') continue;
+          if ((r.right > innerWidth + 1 || r.left < -1) && !clipped(el)) out.push(`${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.split(' ').slice(0, 3).join('.') : ''} → ${Math.round(r.left)}..${Math.round(r.right)}px`);
+        }
+        return [...new Set(out)].slice(0, 8);
+      });
+      const inView = (sel) => ph.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1; }, sel);
+      try {
+        for (const [hash, sel] of [['#/', '[data-ep]'], [`#/ep/${EP}`, '[data-beat]'], ['#/assets', '[role=tablist]'], ['#/queue', 'main h1']]) {
+          await pgo(hash, sel); assert.deepStrictEqual(await overflow(), [], `phone ${hash}`);
+        }
+        await pgo('#/', '[data-ep]');
+        await shot('6-phone-episodes', (f) => ph.screenshot({ path: f }));
+        assert.strictEqual(await ph.evaluate(() => scrollY), 0, 'Episodes starts at the top');
+        // Studio: the top bar fits, every action is on screen, the page does not jump down on load
+        await pgo(`#/ep/${EP}`, '[data-beat]');
+        assert.strictEqual(await ph.evaluate(() => scrollY), 0, 'Studio starts at the top (no scrollIntoView jump)');
+        for (const s of ['header h1', 'header button[aria-label="More"]']) assert(await inView(s), `phone: ${s} is on screen`);
+        const actions = await ph.evaluate(() => [...document.querySelectorAll('header button')].filter((b) => /Save|Rebuild|voice|Run/.test(b.textContent)).map((b) => { const r = b.getBoundingClientRect(); return [b.textContent.trim(), r.left >= -1 && r.right <= innerWidth + 1]; }));
+        assert(actions.some(([t]) => /voice/.test(t)) && actions.some(([t]) => /Rebuild/.test(t)), `phone: Rebuild and the voice button exist (${JSON.stringify(actions)})`);
+        assert.deepStrictEqual(actions.filter(([, ok]) => !ok), [], 'phone: every top-bar action fits on screen');
+        await shot('5-phone-studio', (f) => ph.screenshot({ path: f }));
+        // timeline: scrolls sideways inside its own box and a tap on a beat selects it
+        const k = await ph.evaluate(() => { const b = [...document.querySelectorAll('[data-tl-beat]')]; return b[Math.min(5, b.length - 1)].getAttribute('data-tl-beat'); });
+        await ph.locator(`[data-tl-beat="${k}"]`).scrollIntoViewIfNeeded(); await ph.tap(`[data-tl-beat="${k}"]`); await ph.waitForTimeout(400);
+        assert(await ph.evaluate((k) => { const r = document.querySelector(`[data-beat="${k}"]`); return r && /from-violet-500/.test(r.className); }, k), `phone: tapping timeline beat ${k} selects it in the script`);
+        // touch sizes: fields are 16px (no iOS zoom), the dock buttons are ≥ 44px
+        assert(await ph.evaluate(() => [...document.querySelectorAll('main select, main input:not([type=checkbox]):not([type=range]), main textarea')].every((e) => parseFloat(getComputedStyle(e).fontSize) >= 16)), 'phone: form fields use 16px text');
+        assert(await ph.evaluate(() => [...document.querySelectorAll('[data-dock] .dock-btn')].every((b) => { const r = b.getBoundingClientRect(); return r.height >= 43.5 && r.width >= 43.5; })), 'phone: dock targets are ≥ 44px');
+        // the PAID confirm is a bottom sheet; Esc and the backdrop close it, and nothing is sent
+        const before = paidBlocked.length;
+        await ph.evaluate(() => scrollTo(0, 0));
+        await ph.click('header button:has-text("voice")'); await ph.waitForSelector('[role=dialog]:has-text("PAID")');
+        await ph.waitForFunction(() => document.querySelector('[role=dialog]').getAnimations().length === 0, null, { timeout: 5000 });
+        const sheet = await ph.evaluate(() => { const d = document.querySelector('[role=dialog]'), r = d.getBoundingClientRect(), o = d.parentElement.getBoundingClientRect(); return { left: r.left, right: r.right, bottom: r.bottom, w: innerWidth, h: o.bottom }; });
+        assert(sheet.left <= 1 && sheet.right >= sheet.w - 1 && Math.abs(sheet.bottom - sheet.h) <= 2, `phone: the PAID confirm is a full-width bottom sheet (${JSON.stringify(sheet)})`);
+        assert.deepStrictEqual(await overflow(), [], 'phone: PAID sheet');
+        await ph.keyboard.press('Escape'); await ph.waitForTimeout(300);
+        assert.strictEqual(await ph.locator('[role=dialog]').count(), 0, 'phone: Esc closes the PAID sheet');
+        await ph.click('header button:has-text("voice")'); await ph.waitForSelector('[role=dialog]:has-text("PAID")');
+        await ph.mouse.click(195, 20); await ph.waitForTimeout(300);
+        assert.strictEqual(await ph.locator('[role=dialog]').count(), 0, 'phone: a tap on the backdrop closes the PAID sheet');
+        assert.strictEqual(paidBlocked.length, before, 'phone: nothing was sent');
+        // drawers: New and Settings fit on the screen
+        for (const [btn, name] of [['[data-dock] button:has-text("New")', 'New Episode'], ['[data-dock] [aria-label=Settings]', 'Settings']]) {
+          await pgo('#/', '[data-ep]'); await ph.click(btn); await ph.waitForSelector(`[role=dialog][aria-label="${name}"]`);
+          await ph.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 });
+          const r = await ph.evaluate((n) => { const b = document.querySelector(`[role=dialog][aria-label="${n}"]`).getBoundingClientRect(); return [b.left, b.right, innerWidth]; }, name);
+          assert(r[0] >= -1 && r[1] <= r[2] + 1, `phone: ${name} fits (${r})`);
+          assert.deepStrictEqual(await overflow(), [], `phone: ${name}`);
+          await ph.keyboard.press('Escape'); await ph.waitForTimeout(250);
+        }
+        assert.deepStrictEqual(bad, []);
+      } finally { await pctx.close(); }
     });
   } finally {
     await browser.close(); server.close(); restore();

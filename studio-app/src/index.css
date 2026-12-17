@@ -110,3 +110,23 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
   .md th, .md td { @apply border border-white/[0.08] px-2 py-1 text-left align-top; }
   .md th { @apply text-slate-400 font-semibold bg-white/[0.03]; }
 }
+
+/* touch screens (phones, tablets): finger-sized targets and 16 px fields (iOS zooms the page into smaller ones) */
+@media (pointer: coarse) {
+  main button:not([data-tl-beat]):not([data-tl-mark]), main a.btn, [role=dialog] button, [role=menuitem], [role=tab] { min-height: 36px; }
+  [data-dock] .dock-btn { min-height: 44px; min-width: 44px; }
+  input[type=checkbox] { width: 20px; height: 20px; background-size: 14px 14px; }
+  input[type=range] { height: 28px; }
+}
+@keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 639px) { .sheet { animation: sheetUp 0.2s ease-out; } }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* touch: 16px fields stop iOS from zooming on focus. In @layer base on purpose: an !important in an earlier layer beats
+   the !text-* utilities (important declarations cascade in reverse layer order). */
+@layer base {
+  @media (pointer: coarse) {
+    input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea { font-size: 16px !important; }
+  }
+}

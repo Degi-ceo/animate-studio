@@ -36,7 +36,7 @@ export default function Episodes({ jobs }) {
   const pending = health ? health.pending : [];
 
   return (
-    <div className="max-w-[1240px] mx-auto px-6 pt-8 pb-40 space-y-7">
+    <div className="max-w-[1240px] 2xl:max-w-[1480px] mx-auto px-4 sm:px-6 pt-8 pb-40 space-y-7">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-indigo-100 to-cyan-200 bg-clip-text text-transparent">Episodes</h1>
@@ -81,7 +81,7 @@ export default function Episodes({ jobs }) {
         <QuickAutopilot h={health} running={jobs.some((j) => j.kind === 'autopilot' && ACTIVE(j))} showToast={showToast} />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-5">
         {list.map((e) => <Card key={e.slug} e={e} busy={busy.has(e.slug)} onCands={setCands} onChange={reload} showToast={showToast} />)}
       </div>
       {eps && !list.length && <div className="glass-panel rounded-3xl border border-white/[0.10] p-10 text-center text-sm text-slate-400">{all.length ? 'No episode matches this filter.' : 'No episodes yet. Start with + New in the dock.'}</div>}
@@ -199,17 +199,17 @@ function Card({ e, busy, onCands, onChange, showToast }) {
           )}
         </div>
       </div>
-      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+      <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3">
         <div>
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-white truncate" title={e.title}>{e.title}</h3>
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1">
+            <h3 className="text-sm font-bold text-white truncate min-w-0" title={e.title}>{e.title}</h3>
             <Pill tone={pillTone}>{pillLabel}</Pill>
           </div>
           <div className="font-mono text-[11px] text-slate-400 mt-1 truncate">
             {e.duration != null || e.words ? `${mmss(e.duration)} · ${e.lufs != null ? `${e.lufs} LUFS` : '– LUFS'} · ${e.words || 0}w` : pickable ? 'waiting for a candidate pick' : 'no script yet'}
           </div>
         </div>
-        <div className="pt-2.5 border-t border-white/[0.07] flex items-center justify-between gap-2" onClick={(x) => x.stopPropagation()}>
+        <div className="pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2" onClick={(x) => x.stopPropagation()}>
           <div className="flex gap-1.5">
             {[['tiktok', 'TT', 'TikTok'], ['shorts', 'YT', 'YouTube Shorts']].map(([k, l, name]) => {
               const on = e.publish && e.publish[k];

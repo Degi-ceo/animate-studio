@@ -33,7 +33,7 @@ export default function QaPack({ ep, onChange, onRun, running, packRef, gateIssu
     ['RULES', f.rules === 'OK' ? 'PASS' : f.rules ? 'FAIL' : '–', f.rules ? f.rules === 'OK' : null, 'border-white/[0.08]', f.glitch ? 'glitches found' : f.shots ? `${f.shots} shots` : ''],
   ];
   return (
-    <section ref={packRef} className="glass-panel rounded-3xl border border-emerald-400/25 p-6 space-y-5 relative overflow-hidden scroll-mt-24">
+    <section ref={packRef} className="glass-panel rounded-3xl border border-emerald-400/25 p-4 sm:p-6 space-y-5 relative overflow-hidden scroll-mt-24">
       <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-emerald-500/[0.12] blur-[70px] pointer-events-none" />
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
         <div>

@@ -103,7 +103,7 @@ export default function Stage({ ref, page, audio, video, tl, mode, setMode, safe
         </div>
       </div>
 
-      <div className={`relative z-10 ${land ? 'w-full aspect-video rounded-2xl' : 'w-[288px] aspect-[9/16] rounded-[24px]'} overflow-hidden border-2 border-white/15 bg-black transition-shadow duration-500`}
+      <div className={`relative z-10 ${land ? 'w-full aspect-video rounded-2xl' : 'w-full max-w-[288px] 2xl:max-w-[340px] aspect-[9/16] rounded-[24px]'} overflow-hidden border-2 border-white/15 bg-black transition-shadow duration-500`}
         style={{ boxShadow: `0 24px 60px rgba(0,0,0,0.85), 0 0 36px ${style.glow}` }}>
         {mode === 'live' && slots.map((src, i) => src && <iframe key={i} ref={frames[i]} src={src} title={`live ${i}`} className={`absolute inset-0 w-full h-full border-0 bg-black ${i === shown ? 'opacity-100 z-[1]' : 'opacity-0'}`} onLoad={() => setLoaded((l) => { const n = [...l]; n[i] = true; return n; })} />)}
         {mode === 'final' && hasVideo && <video ref={vid} src={video} playsInline className="absolute inset-0 w-full h-full z-[1] bg-black" onEnded={() => setPlaying(false)} onLoadedMetadata={(e) => { e.target.currentTime = want.current; }} />}
@@ -138,7 +138,7 @@ function SafeZones({ kind }) {
     ? { top: 8, bottom: 20, right: 13, rightTop: 38, rightBottom: 20, label: 'TikTok' }
     : { top: 7, bottom: 24, right: 14, rightTop: 46, rightBottom: 24, label: 'YouTube Shorts' };
   const sz = `absolute flex items-center justify-center border border-dashed border-white/40 ${kind === 'tiktok' ? 'bg-rose-500/20' : 'bg-sky-500/20'}`;
-  const lbl = 'text-[9px] font-semibold text-white text-center [text-shadow:0_1px_2px_#000]';
+  const lbl = 'text-[10px] font-semibold text-white text-center [text-shadow:0_1px_2px_#000]';
   return (
     <div data-safe={kind} className="absolute inset-0 z-[2] pointer-events-none">
       <div className={`${sz} left-0 right-0 top-0 border-t-0`} style={{ height: `${z.top}%` }}><span className={lbl}>{z.label} · status / tabs</span></div>

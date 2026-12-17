@@ -72,16 +72,16 @@ export default function Assets() {
   const TABS = [['music', 'Music', audio ? audio.music.length : null], ['sfx', 'SFX', audio ? audio.sfx.length : null], ['catalogue', 'Catalogue'], ['missing', 'Missing', rows.length], ['plugins', 'Plugins']];
 
   return (
-    <div className="max-w-[1040px] mx-auto px-6 pt-8 pb-40 space-y-6">
+    <div className="max-w-[1040px] 2xl:max-w-[1240px] mx-auto px-4 sm:px-6 pt-8 pb-40 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-violet-200 bg-clip-text text-transparent">Audio &amp; Assets</h1>
           <p className="text-xs text-slate-400 mt-0.5" title={NORMALIZE}>Drop MP3/WAV anywhere (or onto a row) to auto-normalize via FFmpeg (44.1 kHz, peak −1 dBFS)</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex p-1 rounded-full bg-[#111528]/90 border border-white/[0.10] text-xs" role="tablist" onKeyDown={arrows}>
+        <div className="flex flex-wrap items-center gap-3 max-w-full min-w-0">
+          <div className="flex max-w-full overflow-x-auto no-scrollbar p-1 rounded-full bg-[#111528]/90 border border-white/[0.10] text-xs" role="tablist" onKeyDown={arrows}>
             {TABS.map(([k, l, n]) => (
-              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-3.5 py-1 rounded-full transition ${tab === k ? 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-semibold' : k === 'plugins' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-white'}`}>
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-3.5 py-1 rounded-full transition whitespace-nowrap shrink-0 ${tab === k ? 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-semibold' : k === 'plugins' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-white'}`}>
                 {l}{n != null ? ` (${n})` : ''}
               </button>
             ))}

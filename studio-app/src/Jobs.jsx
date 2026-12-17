@@ -51,7 +51,7 @@ export function Stepper({ job }) {
         return (
           <li key={st} className={`px-2.5 py-1 rounded-lg border font-mono text-[11px] flex items-center gap-1.5 ${cls}`} title={`${STEP_LABEL[st] || st}${PAID_STEPS.has(st) ? ' · paid' : ''}`}>
             <Dot tone={state === 'done' ? 'ok' : state === 'live' ? 'live' : state === 'failed' ? 'bad' : 'faint'} />
-            {STEP_LABEL[st] || st}{pct != null ? ` ${pct}%` : ''}{PAID_STEPS.has(st) && <span className="text-amber-300/80 text-[9px]">$</span>}
+            {STEP_LABEL[st] || st}{pct != null ? ` ${pct}%` : ''}{PAID_STEPS.has(st) && <span className="text-amber-300/80 text-[10px]">$</span>}
           </li>
         );
       })}
@@ -166,7 +166,7 @@ export function QueuePage({ jobs }) {
   const [sel, setSel] = useState(null);
   const list = jobs.slice().reverse(), cur = list.find((j) => j.id === sel) || list[0];
   return (
-    <div className="max-w-[1240px] mx-auto px-6 pt-8 pb-40 space-y-6">
+    <div className="max-w-[1240px] 2xl:max-w-[1480px] mx-auto px-4 sm:px-6 pt-8 pb-40 space-y-6">
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-violet-200 bg-clip-text text-transparent">Queue &amp; Logs</h1>
         <p className="text-xs text-slate-400 mt-0.5">{jobs.filter(ACTIVE).length} active · {jobs.length} in this server session · live over SSE</p>
