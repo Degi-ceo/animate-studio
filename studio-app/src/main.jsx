@@ -62,19 +62,23 @@ function Dock({ view, jobs }) {
     <div data-dock className="fixed left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-16px)]" style={{ bottom: 'max(20px, calc(env(safe-area-inset-bottom) + 8px))' }}>
       <nav aria-label="Main" className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-full bg-[#111528]/90 backdrop-blur-2xl border border-white/[0.14] shadow-[0_18px_50px_rgba(0,0,0,0.85),0_0_30px_rgba(99,102,241,0.18)] flex items-center gap-0.5 sm:gap-1.5">
         {NAV.map(([id, label, icon, go]) => {
-          const on = view === id, n = id === 'queue' ? active.length : 0;
+          const on = view === id, n = id === 'queue' ? active.length : 0, q = id === 'queue' && job;
+          // phones have no room for the job pill: the Queue button carries the job (42% / ! when it failed)
+          const name = q ? `${label}: ${failed ? 'last job failed' : `${n} running${pct != null ? `, ${pct}%` : ''}`}` : label;
           return (
-            <button key={id} onClick={go} aria-label={label} aria-current={on ? 'page' : undefined}
+            <button key={id} onClick={go} aria-label={name} title={q ? TITLE(job) : undefined} aria-current={on ? 'page' : undefined}
               className={`dock-btn px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${on ? 'bg-white/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]' : 'text-slate-400 hover:text-white'}`}>
               <Icon name={icon} size={14} className={on ? 'text-cyan-300' : ''} /><span className="hidden sm:inline">{label}</span>
-              {n > 0 && <span className="font-mono text-[10px] px-1.5 rounded-full bg-cyan-400/20 text-cyan-200">{n}</span>}
+              {n > 0 && <span className={`font-mono text-[10px] px-1.5 rounded-full bg-cyan-400/20 text-cyan-200 ${q && pct != null ? 'min-[360px]:hidden sm:inline' : ''}`}>{n}</span>}
+              {q && !failed && pct != null && <span className="hidden min-[360px]:inline sm:hidden font-mono text-[10px] px-1.5 rounded-full bg-cyan-400/20 text-cyan-200 animate-pulse">{pct}%</span>}
+              {q && failed && <span className="sm:hidden font-mono text-[10px] font-bold px-1.5 rounded-full bg-rose-500/25 text-rose-200">!</span>}
             </button>
           );
         })}
         {job && (
           <>
-            <div className="w-[1px] h-4 bg-white/15 mx-0.5" />
-            <div title={TITLE(job)} className={`px-3 py-1 rounded-full bg-[#070912] border flex items-center gap-2 font-mono text-[10.5px] ${failed ? 'border-rose-400/50 shadow-[0_0_14px_rgba(244,63,94,0.25)]' : 'border-cyan-400/45 shadow-[0_0_14px_rgba(34,211,238,0.25)]'}`}>
+            <div className="hidden sm:block w-[1px] h-4 bg-white/15 mx-0.5" />
+            <div title={TITLE(job)} className={`hidden sm:flex px-3 py-1 rounded-full bg-[#070912] border items-center gap-2 font-mono text-[10.5px] ${failed ? 'border-rose-400/50 shadow-[0_0_14px_rgba(244,63,94,0.25)]' : 'border-cyan-400/45 shadow-[0_0_14px_rgba(34,211,238,0.25)]'}`}>
               <Icon name={failed ? 'AlertTriangle' : 'Activity'} size={14} className={failed ? 'text-rose-400' : 'text-cyan-400 animate-pulse'} />
               <a href="#/queue" className="text-white font-semibold max-w-[84px] sm:max-w-[220px] truncate">
                 {failed ? `Failed${job.stage ? ` at ${STEP_LABEL[job.stage] || job.stage}` : ''}` : job.status === 'queued' ? 'Queued' : `${STEP_LABEL[job.stage] || job.stage || 'Starting'}${pct != null ? ` ${pct}%` : '…'}`}

@@ -104,6 +104,41 @@ async function step(name, fn) {
     await open(); await page.mouse.click(12, 500); await page.waitForTimeout(250);
     assert.strictEqual(await dialogs(), 0, `${label}: a click on the backdrop closes it`);
   }
+  // a phone / tablet context with the same lock as the main page. allow: non-GET API paths the test may send (free ones
+  // only); job: a running job to show (answered in the browser, the server never sees it)
+  const { devices } = require('playwright');
+  async function mobile(device, { allow = /\/(validate|live)$/, job = null } = {}) {
+    const opts = typeof device === 'string' ? devices[device] : device;
+    const pctx = await browser.newContext({ ...opts, deviceScaleFactor: SHOTS ? 2 : 1 });
+    const ph = await pctx.newPage(), bad = [];
+    ph.on('pageerror', (e) => bad.push(`pageerror: ${e.message}`));
+    ph.on('response', (r) => { if (r.status() >= 400) bad.push(`HTTP ${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`); });
+    await ph.route('**/*', async (route) => {
+      const req = route.request(), u = new URL(req.url());
+      if (u.origin !== base) { bad.push(`external request: ${u.href}`); return route.abort(); }
+      if (job && req.method() === 'GET' && u.pathname === '/api/jobs') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([job]) });
+      if (job && u.pathname === '/api/events') return route.fulfill({ status: 200, contentType: 'text/event-stream', body: `event: job\ndata: ${JSON.stringify(job)}\n\n` });
+      if (u.pathname.startsWith('/api/') && req.method() !== 'GET' && !allow.test(u.pathname)) { paidBlocked.push(`mobile ${req.method()} ${u.pathname}`); return route.abort(); }
+      return route.continue();
+    });
+    const pgo = async (hash, sel) => { await ph.goto(`${base}/${hash}`); await ph.waitForSelector(sel, { timeout: 15000 }); await ph.waitForTimeout(600); };
+    const overflow = () => ph.evaluate(() => {
+      const de = document.documentElement, out = [];
+      if (de.scrollWidth > de.clientWidth + 1) out.push(`page scrolls sideways (${de.scrollWidth} > ${de.clientWidth})`);
+      // inside a scroll box = reachable, fine; cut off by an overflow:hidden parent = fine for decoration, an error for a control
+      const clipped = (el) => { const r = el.getBoundingClientRect(), ctl = el.matches('button, a[href], input, select, textarea, [role=tab], [role=menuitem]'); for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const ox = getComputedStyle(p).overflowX; if (/auto|scroll/.test(ox)) return true; if (/hidden|clip/.test(ox)) { if (!ctl) return true; const q = p.getBoundingClientRect(); if (r.left < q.left - 1 || r.right > q.right + 1) return false; } } return false; };
+      for (const el of document.querySelectorAll('main *, [data-dock] *, [role=dialog] *')) {
+        const r = el.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(el).position === 'fixed') continue;
+        if ((r.right > innerWidth + 1 || r.left < -1) && !clipped(el)) out.push(`${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.split(' ').slice(0, 3).join('.') : ''} → ${Math.round(r.left)}..${Math.round(r.right)}px`);
+      }
+      return [...new Set(out)].slice(0, 8);
+    });
+    const inView = (sel) => ph.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1; }, sel);
+    const settle = () => ph.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 });
+    const topBar = () => ph.evaluate(() => { scrollTo(0, 0); return [...document.querySelectorAll('header button')].filter((b) => b.offsetParent && /Save|Rebuild|voice|Stop/.test(b.textContent + (b.getAttribute('aria-label') || ''))).map((b) => { const r = b.getBoundingClientRect(); return [b.textContent.trim() || b.getAttribute('aria-label'), r.left >= -1 && r.right <= innerWidth + 1]; }); });
+    const dockTopM = () => ph.evaluate(() => document.querySelector('[data-dock]').getBoundingClientRect().top);
+    return { ph, pgo, overflow, inView, settle, topBar, dockTopM, bad, close: () => pctx.close() };
+  }
   const shot = async (name, fn) => {
     if (!SHOTS) return;
     fs.mkdirSync(SHOT_DIR, { recursive: true });
@@ -346,15 +381,16 @@ async function step(name, fn) {
       assert.strictEqual(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'More', 'More: focus goes back to the trigger');
     });
 
-    await step('responsive: Episodes and Studio at 1920×1080, 1440×900 and 1100×800 (no horizontal overflow, nothing past the edge)', async () => {
-      for (const [w, h] of [[1920, 1080], [1440, 900], [1100, 800]]) {
+    await step('responsive: Episodes and Studio at 1920×1080, 1440×900, 1100×800 and 1024×768 (no horizontal overflow, nothing past the edge)', async () => {
+      for (const [w, h] of [[1920, 1080], [1440, 900], [1100, 800], [1024, 768]]) {
         await page.setViewportSize({ width: w, height: h });
         for (const [hash, sel] of [['#/', '[data-ep]'], [`#/ep/${EP}`, '[data-beat]']]) {
           await go(hash, sel); await page.waitForTimeout(700);
           const bad = await page.evaluate(() => {
             const de = document.documentElement, out = [];
             if (de.scrollWidth > de.clientWidth + 1) out.push(`page scrolls sideways (${de.scrollWidth} > ${de.clientWidth})`);
-            const clipped = (el) => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p); if (/hidden|auto|scroll|clip/.test(o.overflowX)) return true; } return false; };
+            // inside a scroll box = reachable, fine; cut off by an overflow:hidden parent = fine for decoration, an error for a control
+      const clipped = (el) => { const r = el.getBoundingClientRect(), ctl = el.matches('button, a[href], input, select, textarea, [role=tab], [role=menuitem]'); for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const ox = getComputedStyle(p).overflowX; if (/auto|scroll/.test(ox)) return true; if (/hidden|clip/.test(ox)) { if (!ctl) return true; const q = p.getBoundingClientRect(); if (r.left < q.left - 1 || r.right > q.right + 1) return false; } } return false; };
             for (const el of document.querySelectorAll('main *, header *, [data-ep], [data-ep] *, section, h1, h2, h3, button, a, input, textarea')) {
               const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
               if (r.right > innerWidth + 1 && !clipped(el)) out.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').slice(0, 3).join('.') : ''} → ${Math.round(r.right)}px`);
@@ -375,28 +411,7 @@ async function step(name, fn) {
     });
 
     await step('responsive phone 390×844 (iPhone 13, touch): no sideways scroll, top bar fits, timeline beats tap, PAID confirm is a sheet, drawers fit', async () => {
-      const { devices } = require('playwright');
-      const pctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: SHOTS ? 2 : 1 });
-      const ph = await pctx.newPage(), bad = [];
-      ph.on('pageerror', (e) => bad.push(`pageerror: ${e.message}`));
-      await ph.route('**/*', async (route) => {
-        const req = route.request(), u = new URL(req.url());
-        if (u.origin !== base) { bad.push(`external request: ${u.href}`); return route.abort(); }
-        if (u.pathname.startsWith('/api/') && req.method() !== 'GET' && !/\/(validate|live)$/.test(u.pathname)) { paidBlocked.push(`phone ${req.method()} ${u.pathname}`); return route.abort(); }
-        return route.continue();
-      });
-      const pgo = async (hash, sel) => { await ph.goto(`${base}/${hash}`); await ph.waitForSelector(sel, { timeout: 15000 }); await ph.waitForTimeout(600); };
-      const overflow = () => ph.evaluate(() => {
-        const de = document.documentElement, out = [];
-        if (de.scrollWidth > de.clientWidth + 1) out.push(`page scrolls sideways (${de.scrollWidth} > ${de.clientWidth})`);
-        const clipped = (el) => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p); if (/hidden|auto|scroll|clip/.test(o.overflowX)) return true; } return false; };
-        for (const el of document.querySelectorAll('main *, [data-dock] *, [role=dialog] *')) {
-          const r = el.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(el).position === 'fixed') continue;
-          if ((r.right > innerWidth + 1 || r.left < -1) && !clipped(el)) out.push(`${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.split(' ').slice(0, 3).join('.') : ''} → ${Math.round(r.left)}..${Math.round(r.right)}px`);
-        }
-        return [...new Set(out)].slice(0, 8);
-      });
-      const inView = (sel) => ph.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1; }, sel);
+      const { ph, pgo, overflow, inView, bad, close: closeCtx } = await mobile('iPhone 13');
       try {
         for (const [hash, sel] of [['#/', '[data-ep]'], [`#/ep/${EP}`, '[data-beat]'], ['#/assets', '[role=tablist]'], ['#/queue', 'main h1']]) {
           await pgo(hash, sel); assert.deepStrictEqual(await overflow(), [], `phone ${hash}`);
@@ -443,7 +458,102 @@ async function step(name, fn) {
           await ph.keyboard.press('Escape'); await ph.waitForTimeout(250);
         }
         assert.deepStrictEqual(bad, []);
-      } finally { await pctx.close(); }
+      } finally { await closeCtx(); }
+    });
+
+    await step('devices: iPhone SE, Pixel 7, iPhone 13 landscape, iPad Mini, iPad Pro 11 landscape: no sideways scroll, top bar fits, the dock covers no card or sound row', async () => {
+      const list = [['iPhone SE', 'iPhone SE'], ['Pixel 7', 'Pixel 7'], ['iPhone 13 landscape', 'iPhone 13 landscape'], ['iPad Mini', 'iPad Mini'], ['iPad Pro 11 landscape', 'iPad Pro 11 landscape']];
+      for (const [label, dev] of list) {
+        const m = await mobile(dev);
+        try {
+          for (const [hash, sel] of [['#/', '[data-ep]'], [`#/ep/${EP}`, '[data-beat]'], ['#/assets', '[role=tablist]'], ['#/queue', 'main h1']]) {
+            await m.pgo(hash, sel); assert.deepStrictEqual(await m.overflow(), [], `${label} ${hash}`);
+          }
+          await m.pgo(`#/ep/${EP}`, '[data-beat]');
+          const acts = await m.topBar();
+          assert(acts.length >= 3 && acts.every(([, ok]) => ok), `${label}: every top-bar action on screen (${JSON.stringify(acts)})`);
+          await m.pgo('#/', '[data-ep]'); await m.ph.evaluate(() => scrollTo(0, 1e6)); await m.ph.waitForTimeout(400);
+          const cardBottom = await m.ph.evaluate(() => Math.max(...[...document.querySelectorAll('[data-ep] button')].map((b) => b.getBoundingClientRect().bottom)));
+          assert(cardBottom <= (await m.dockTopM()) - 4, `${label}: card buttons end at ${cardBottom}, the dock starts at ${await m.dockTopM()}`);
+          await m.pgo('#/assets', '[data-sound]'); await m.ph.click('[role=tab]:has-text("SFX")'); await m.ph.waitForTimeout(300);
+          await m.ph.evaluate(() => scrollTo(0, 1e6)); await m.ph.waitForTimeout(400);
+          const rowBottom = await m.ph.evaluate(() => [...document.querySelectorAll('[data-sound]')].pop().getBoundingClientRect().bottom);
+          assert(rowBottom <= (await m.dockTopM()) - 4, `${label}: the last sound row ends at ${rowBottom}, the dock starts at ${await m.dockTopM()}`);
+          assert.deepStrictEqual(await m.overflow(), [], `${label} assets SFX`);
+          if (label === 'iPad Mini') await shot('8-tablet-studio', async (f) => { await m.pgo(`#/ep/${EP}`, '[data-beat]'); await m.ph.screenshot({ path: f }); });
+          if (label === 'iPhone 13 landscape') await shot('9-phone-landscape-studio', async (f) => { await m.pgo(`#/ep/${EP}`, '[data-beat]'); await m.ph.screenshot({ path: f }); });
+          assert.deepStrictEqual(m.bad, [], label);
+        } finally { await m.close(); }
+      }
+    });
+
+    await step('phone flows (iPhone 13): spoken line edits mark the draft (not saved), More menu fits, Shotsheet tab, QA pack post.txt saved + survives a reload, Candidates and Assets fit', async () => {
+      const m = await mobile('iPhone 13', { allow: /\/(validate|live)$|^\/api\/episodes\/[^/]+\/post$|^\/api\/library\/preview$/ });
+      const { ph } = m;
+      try {
+        await m.pgo(`#/ep/${EP}`, '[data-beat]');
+        // spoken line: typing marks the draft dirty and enables Save; nothing is saved (episode.json stays as it is)
+        const ta = ph.locator('textarea[aria-label="Spoken line"]'); await ta.scrollIntoViewIfNeeded();
+        const was = await ta.inputValue();
+        assert.strictEqual(parseFloat(await ta.evaluate((e) => getComputedStyle(e).fontSize)), 16, 'spoken line uses 16px text');
+        await ta.tap(); await ph.keyboard.type(' e2e');
+        assert(await ph.locator('header button:text-is("Save")').isEnabled(), 'Save is enabled after an edit');
+        await ta.fill(was); await ph.waitForTimeout(300);
+        // More menu stays inside the screen
+        await ph.evaluate(() => scrollTo(0, 0)); await ph.tap('header button[aria-label="More"]'); await ph.waitForSelector('[role=menu]');
+        const mr = await ph.locator('[role=menu]').boundingBox(), vw = ph.viewportSize();
+        assert(mr.x >= 0 && mr.x + mr.width <= vw.width + 1 && mr.y >= 0 && mr.y + mr.height <= vw.height + 1, `More menu inside the screen (${JSON.stringify(mr)})`);
+        await ph.keyboard.press('Escape'); await ph.waitForTimeout(200);
+        // Shotsheet tab
+        await ph.locator('section button:text-is("Shotsheet")').scrollIntoViewIfNeeded(); await ph.tap('section button:text-is("Shotsheet")');
+        await ph.waitForSelector('[data-sheet-cell]'); assert.deepStrictEqual(await m.overflow(), [], 'shotsheet');
+        await ph.tap('section button:text-is("Script & Beats")').catch(() => {});
+        // QA pack: post.txt is 16px, saves and survives a reload (post files are restored at the end of the run)
+        const post = ph.locator('textarea[aria-label="post.txt caption and hashtags"]'); await post.scrollIntoViewIfNeeded();
+        assert.strictEqual(parseFloat(await post.evaluate((e) => getComputedStyle(e).fontSize)), 16, 'post.txt uses 16px text');
+        assert(await post.evaluate((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), 'post.txt fits the width');
+        await post.fill('phone caption check 📱\n\n#storytime #phonetest');
+        const saveBtn = ph.locator('section:has(textarea[aria-label="post.txt caption and hashtags"]) button:has-text("Save")');
+        const sb = await saveBtn.boundingBox(); assert(sb.height >= 35.5, `post Save is a touch target (${sb.height}px)`);
+        await saveBtn.tap(); await ph.waitForSelector('[data-post-saved]');
+        await ph.reload(); await ph.waitForSelector('[data-beat]'); await ph.waitForTimeout(600);
+        assert(/phone caption check 📱/.test(await ph.locator('textarea[aria-label="post.txt caption and hashtags"]').inputValue()), 'post.txt survives a reload on the phone');
+        assert.strictEqual(fs.readFileSync(path.join(EPD, 'episode.json'), 'utf8'), EPISODE_JSON, 'episode.json untouched');
+        // Candidates sheet and Assets rows
+        await m.pgo('#/', '[data-ep]'); await ph.tap('button:has-text("Review candidates")'); await ph.waitForSelector('[role=dialog]'); await m.settle();
+        const cd = await ph.evaluate(() => { const r = document.querySelector('[role=dialog]').getBoundingClientRect(); return [r.left, r.right, r.top, innerWidth]; });
+        assert(cd[0] >= -1 && cd[1] <= cd[3] + 1 && cd[2] >= 0, `Candidates fits (${cd})`);
+        assert.deepStrictEqual(await m.overflow(), [], 'candidates');
+        await shot('10-phone-candidates', (f) => ph.screenshot({ path: f }));
+        await ph.keyboard.press('Escape'); await ph.waitForTimeout(250);
+        await m.pgo('#/assets', '[data-sound]');
+        for (const tab of await ph.locator('[role=tab]').allTextContents()) {
+          await ph.locator(`[role=tab]:has-text("${tab.replace(/\s*\(.*$/, '')}")`).first().tap(); await ph.waitForTimeout(250);
+          assert.deepStrictEqual(await m.overflow(), [], `assets tab ${tab}`);
+        }
+        assert.deepStrictEqual(m.bad, []);
+      } finally { await m.close(); }
+    });
+
+    await step('a running job (mocked in the browser): the dock (pill on PC, Queue badge on the phone) and the Studio top bar fit at 320, 390 and 1920, Queue shows it', async () => {
+      const job = { id: 'e2e-running', kind: 'produce', slug: EP, from: 'score', to: 'post', status: 'running', stage: 'render', progress: { done: 42, total: 100 }, log: ['render 42%'], created: Date.now(), started: Date.now() };
+      for (const dev of ['iPhone SE', 'iPhone 13', { viewport: { width: 1920, height: 1080 } }]) {
+        const label = typeof dev === 'string' ? dev : '1920';
+        const m = await mobile(dev, { job });
+        try {
+          await m.pgo(`#/ep/${EP}`, '[data-beat]');
+          if (label === '1920') { await m.ph.waitForSelector('[data-dock] a[href="#/queue"]', { timeout: 8000 }); assert(/Render 42%/.test(await m.ph.locator('[data-dock] a[href="#/queue"]').textContent()), `${label}: the dock pill shows the job`); }
+          else { await m.ph.waitForSelector('[data-dock] button[aria-label="Queue: 1 running, 42%"]', { timeout: 8000 }); if (label === 'iPhone 13') assert(await m.ph.isVisible('[data-dock] button[aria-label^="Queue"] >> text=42%'), 'phone: the Queue button shows 42%'); }
+          assert(await m.ph.locator('header [aria-label="Stop the job"]').count(), `${label}: the top bar shows the running job`);
+          assert.deepStrictEqual(await m.overflow(), [], `${label} studio with a job`);
+          const acts = await m.topBar(); assert(acts.every(([, ok]) => ok), `${label}: top bar fits with a job (${JSON.stringify(acts)})`);
+          assert(await m.inView('[data-dock]'), `${label}: the dock fits with the job pill`);
+          if (label === 'iPhone 13') await shot('11-phone-job-running', (f) => m.ph.screenshot({ path: f }));
+          await m.pgo('#/queue', 'main h1'); assert.deepStrictEqual(await m.overflow(), [], `${label} queue with a job`);
+          assert.deepStrictEqual(m.bad, [], label);
+        } finally { await m.close(); }
+      }
+      assert.strictEqual(J.list().length, 0, 'no job reached the server');
     });
   } finally {
     await browser.close(); server.close(); restore();

@@ -186,8 +186,8 @@ function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct
   const voiceFirst = !ep.voiced || sayChanged;
   return (
     <header className="sticky top-0 z-30 bg-[#07080F]/75 backdrop-blur-2xl border-b border-white/[0.08]">
-      <div className="min-h-16 px-4 sm:px-6 py-2.5 md:py-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex items-center gap-3 min-w-0 flex-1 md:flex-none">
+      <div className="min-h-16 px-4 sm:px-6 py-2.5 lg:py-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex items-center gap-3 min-w-0 flex-1 lg:flex-none">
           <a href="#/" title="Back to Episodes" aria-label="Back to Episodes" className="w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-slate-300 hover:text-white flex items-center justify-center transition shrink-0"><Icon name="ArrowLeft" size={16} /></a>
           <div className="flex items-center gap-2.5 min-w-0">
             <div className={`w-2.5 h-2.5 rounded-full bg-gradient-to-r ${ms.gradient} shrink-0`} style={{ boxShadow: `0 0 12px ${ms.bar}` }} />
@@ -202,14 +202,14 @@ function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct
           </div>
         </div>
 
-        <div className="flex flex-wrap md:flex-nowrap items-center justify-start md:justify-end gap-2 w-full md:w-auto md:shrink-0">
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-start lg:justify-end gap-2 w-full lg:w-auto lg:shrink-0">
           {running && (
             <span className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-[#070912] border border-cyan-400/45 font-mono text-[10.5px] text-white shadow-[0_0_14px_rgba(34,211,238,0.25)]">
               <Icon name="Activity" size={14} className="text-cyan-400 animate-pulse" />{job.status === 'queued' ? 'Queued' : `${BAR_LABEL[job.stage] || job.stage || 'Starting'}${pct != null ? ` ${Math.round(pct)}%` : '…'}`}
               <button className="text-slate-400 hover:text-rose-300" onClick={onStop} title="Stop the job" aria-label="Stop the job"><Icon name="Square" size={11} fill="currentColor" /></button>
             </span>
           )}
-          <button onClick={onPack} className="hidden md:inline-flex px-3 py-1.5 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-white/[0.07] transition">QA &amp; Export</button>
+          <button onClick={onPack} className="hidden xl:inline-flex px-3 py-1.5 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-white/[0.07] transition">QA &amp; Export</button>
           {dirty && <span className="hidden lg:flex items-center gap-1.5 text-[11px] text-amber-300" title="Ctrl/Cmd+S saves"><Dot tone="warn" />Unsaved</span>}
           <button onClick={onSave} disabled={!dirty || saving} title="Save episode.json (Ctrl/Cmd+S)" className="btn">Save</button>
           <RunStage ep={ep} check={check} job={job} running={running} onRun={onRunStage} />
