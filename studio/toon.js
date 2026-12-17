@@ -105,6 +105,11 @@
     ctx.restore();
   };
 
+  // 3/4 body turn (o.turn, -1..1; + faces screen-right): the far side of a shape narrows, front details
+  // (pocket, drawstrings, neck) slide toward the turn by `d` (0 silhouette .. 1 front surface)
+  const TX = (tn, x, d = 0) => { const far = x * tn < 0; return x * (1 - (far ? 0.3 : 0.05) * Math.abs(tn)) + tn * (6 + 34 * d); };
+  T.turnX = TX;
+
   // ---------- GUY ----------
   // o: {x, y, s, pose: 'sit'|'stand', sx, sy, rot, lean, tilt, hx, hy, look:[x,y], lid, eyes, es, brows, mouth, talk,
   //     armL/armR: {h:[x,y] (torso frame), bend, hand, fa, smear:[x,y]}, feet: {l:[x,y], r:[x,y]}, knees,
@@ -161,25 +166,29 @@
       const kn = o.knees || [0, 0];
       for (const sd of [-1, 1]) {
         const lift = sd < 0 ? kn[0] : kn[1];
-        const K = [sd * 62, 42 - lift * 30];
+        const tn = clamp(o.bodyTurn ?? o.turn ?? 0, -1, 1), K = [TX(tn, sd * 62) + tn * 10, 42 - lift * 30];
         // relaxed calves: the feet rest a little wider than the knees, the shin bows softly outward
-        const F = (o.feet && o.feet[sd < 0 ? 'l' : 'r']) || [sd * 76, (o.footY || 150) - lift * 40];
+        const F = (o.feet && o.feet[sd < 0 ? 'l' : 'r']) || [TX(tn, sd * 76) + tn * 12, (o.footY || 150) - lift * 40];
         tube(ctx, bez(K, [K[0] + sd * 22, (K[1] + F[1]) / 2], [F[0], F[1] - 18], 8), 54, 40, P.jog, 40 + sd);
         footAt(ctx, F, sd, o);
       }
       // the thighs come toward the camera: short, wide and round, with a contact shadow on the cushion
       ctx.fillStyle = 'rgba(30,10,20,0.26)'; ctx.beginPath(); ctx.ellipse(0, 34, 168, 30, 0, 0, Math.PI * 2); ctx.fill();
-      for (const sd of [-1, 1]) { const lift = sd < 0 ? kn[0] : kn[1]; G.ellipse(ctx, sd * 60, 28 - lift * 30, 64, 44, o7(P.jog, 48 + sd)); }
-      G.rrect(ctx, -110, -22, 220, 52, 26, o7(P.jog, 50));
+      { const tn = clamp(o.bodyTurn ?? o.turn ?? 0, -1, 1); for (const sd of tn < 0 ? [1, -1] : [-1, 1]) { const lift = sd < 0 ? kn[0] : kn[1]; G.ellipse(ctx, TX(tn, sd * 60) + tn * 10, 28 - lift * 30, 64 * (1 - (sd * tn < 0 ? 0.12 * Math.abs(tn) : 0)), 44, o7(P.jog, 48 + sd)); }
+        const l = TX(tn, -110), r = TX(tn, 110); G.rrect(ctx, l, -22, r - l, 52, 26, o7(P.jog, 50)); }
     } else {
-      for (const sd of [-1, 1]) {
-        const F = (o.feet && o.feet[sd < 0 ? 'l' : 'r']) || [sd * 52, 168];
-        const ws = o.ws || 0, Hp = [sd * 40 + ws * 4, 10], soft = sd * ws < 0 ? -sd * ws * 0.14 : 0;
+      const tn = clamp(o.bodyTurn ?? o.turn ?? 0, -1, 1), at = Math.abs(tn);
+      // turned: the far leg is drawn first and stands a little behind (higher), the toes point into the turn
+      for (const sd of tn < 0 ? [1, -1] : [-1, 1]) {
+        const far = sd * tn < 0 ? at : 0, near = sd * tn > 0 ? at : 0;
+        const F0 = (o.feet && o.feet[sd < 0 ? 'l' : 'r']) || [sd * 52, 168];
+        const F = [TX(tn, F0[0]) + tn * 8, F0[1] - far * 10 + near * 6];
+        const ws = o.ws || 0, Hp = [TX(tn, sd * 40) + ws * 4, 10], soft = sd * ws < 0 ? -sd * ws * 0.14 : 0;
         tube(ctx, bez(Hp, hose(Hp, F, sd * ((o.legBend || 0.15) + soft), 40), [F[0], F[1] - 20], 10), 58, 40, P.jog, 52 + sd);
         if (o.shoesOff) footAt(ctx, F, sd, o);
-        else { G.rrect(ctx, F[0] - 22, F[1] - 34, 44, 26, 10, o7(P.sock, 54 + sd, { lw: DETAIL })); G.ellipse(ctx, F[0] + sd * 10, F[1] + 2, 44, 22, o7(P.shoe, 56 + sd)); }
+        else { const toe = sd * 10 * (1 - at) + tn * 16; G.rrect(ctx, F[0] - 22, F[1] - 34, 44, 26, 10, o7(P.sock, 54 + sd, { lw: DETAIL })); G.ellipse(ctx, F[0] + toe, F[1] + 2, 44 - far * 8, 22, o7(P.shoe, 56 + sd)); }
       }
-      G.rrect(ctx, -92 + (o.ws || 0) * 4, -26, 184, 52, 24, o7(P.jog, 58));
+      { const l = TX(tn, -92), r = TX(tn, 92); G.rrect(ctx, l + (o.ws || 0) * 4, -26, r - l, 52, 24, o7(P.jog, 58)); }
     }
   }
 
@@ -220,23 +229,43 @@
   }
 
   function upper(ctx, o) {
-    const SH = -170;
-    const aL = Object.assign({ h: [-96, -30], hand: 'open' }, o.armL || {});
-    const aR = Object.assign({ h: [96, -30], hand: 'open' }, o.armR || {});
-    // arms that go behind (rare)
+    const SH = -170, tn = clamp(o.bodyTurn ?? o.turn ?? 0, -1, 1);
+    // hand targets follow the turned body: a hand at the far side comes in with that side, one in front
+    // of the chest slides with the front of the hoodie
+    const turnH = (a) => (tn && a.h ? Object.assign({}, a, { h: [TX(tn, a.h[0], Math.abs(a.h[0]) < 90 ? 0.5 : 0.15), a.h[1]], smear: a.smear ? [TX(tn, a.smear[0], 0.3), a.smear[1]] : a.smear }) : a);
+    const aL = turnH(Object.assign({ h: [-96, -30], hand: 'open' }, o.armL || {}));
+    const aR = turnH(Object.assign({ h: [96, -30], hand: 'open' }, o.armR || {}));
+    const X = (x, d) => TX(tn, x, d);
+    // the far arm, when it hangs at the side, goes behind the body (o.armsBehind: both, for hands behind the back)
+    const behind = (a, sd) => o.armsBehind || (tn && sd * tn < 0 && Math.abs(tn) > 0.25 && a.h[0] * sd > 70 && a.h[1] > -120 && !a.prop && !o.armsFront);
+    const SHL = [X(-80, 0.05), SH + 26], SHR = [X(80, 0.05), SH + 26];
+    if (!o.crossed) { if (behind(aL, -1)) arm(ctx, SHL, aL, -1, o); if (behind(aR, 1)) arm(ctx, SHR, aR, 1, o); }
     // torso (hoodie)
-    const torso = G.shape(ctx, smoothPts([[-90, 12], [-106, -46], [-99, SH + 52], [-80, SH + 8], [-38, SH - 6], [38, SH - 6], [80, SH + 8], [99, SH + 52], [106, -46], [90, 12]], 4), o7(P.hoodie, 20, { amp: 0.3 }));
-    shadeIn(ctx, torso, 34, 10, 'rgba(150,70,0,0.22)'); outline(ctx, torso);
-    G.rrect(ctx, -92, -14, 184, 30, 14, o7(P.hoodieD, 21, { lw: DETAIL })); // waistband
-    G.poly(ctx, [[-52, -30], [52, -30], [62, -92], [-62, -92]], o7(P.hoodieD, 22, { lw: DETAIL, step: 14 })); // pocket
+    const torso = G.shape(ctx, smoothPts([[-90, 12], [-106, -46], [-99, SH + 52], [-80, SH + 8], [-38, SH - 6], [38, SH - 6], [80, SH + 8], [99, SH + 52], [106, -46], [90, 12]].map(([x, y]) => [X(x, Math.abs(x) < 50 ? 0.25 : 0), y]), 4), o7(P.hoodie, 20, { amp: 0.3 }));
+    shadeIn(ctx, torso, 34 - tn * 20, 10, 'rgba(150,70,0,0.22)');
+    if (Math.abs(tn) > 0.05) { // turned: the far side of the hoodie shows as a darker side panel
+      ctx.save(); ctx.beginPath(); G.path(ctx, torso, true); ctx.clip();
+      const fx = X(tn > 0 ? -106 : 106), w = 70 * Math.abs(tn);
+      ctx.fillStyle = 'rgba(150,70,0,0.30)'; ctx.fillRect(tn > 0 ? fx - 10 : fx - w + 10, SH - 40, w, 260);
+      ctx.restore();
+      G.line(ctx, [[tn > 0 ? fx + w - 6 : fx - w + 6, SH + 40], [tn > 0 ? fx + w : fx - w, -20]], { lw: 3.5, color: 'rgba(120,55,0,0.45)', seed: 26, amp: 0.4 });
+    }
+    outline(ctx, torso);
+    { const l = X(-92), r = X(92); G.rrect(ctx, l, -14, r - l, 30, 14, o7(P.hoodieD, 21, { lw: DETAIL })); } // waistband
+    const pocket = () => G.poly(ctx, [[-52, -30], [52, -30], [62, -92], [-62, -92]].map(([x, y]) => [X(x, 1), y]), o7(P.hoodieD, 22, { lw: DETAIL, step: 14 }));
+    pocket();
     // hood around the neck
-    G.rrect(ctx, -29, SH - 56, 58, 60, 22, o7(P.skinD, 25, { lw: DETAIL })); // neck
-    G.ellipse(ctx, 0, SH + 6, 92, 22, o7(P.hoodieD, 23, { lw: 4.5 })); // collar
-    for (const sd of [-1, 1]) G.line(ctx, [[sd * 22, SH + 18], [sd * 26, SH + 80]], { lw: 5, color: '#FFF4DE', seed: 24 + sd, amp: 0.5 });
-    if (o.crossed) crossedArms(ctx, SH);
-    const arms = () => { if (o.armLLast) { arm(ctx, [80, SH + 26], aR, 1, o); arm(ctx, [-80, SH + 26], aL, -1, o); } else { arm(ctx, [-80, SH + 26], aL, -1, o); arm(ctx, [80, SH + 26], aR, 1, o); } };
+    G.rrect(ctx, X(-29, 0.5), SH - 56, 58 * (1 - 0.1 * Math.abs(tn)), 60, 22, o7(P.skinD, 25, { lw: DETAIL })); // neck
+    G.ellipse(ctx, X(0, 0.45), SH + 6, 92 * (1 - 0.1 * Math.abs(tn)), 22, o7(P.hoodieD, 23, { lw: 4.5 })); // collar
+    for (const sd of [-1, 1]) G.line(ctx, [[X(sd * 22, 1), SH + 18], [X(sd * 26, 1), SH + 80]], { lw: 5, color: '#FFF4DE', seed: 24 + sd, amp: 0.5 });
+    if (o.crossed) { ctx.save(); ctx.translate(tn * 14, 0); crossedArms(ctx, SH); ctx.restore(); }
+    const arms = () => {
+      const L = () => { if (!behind(aL, -1)) arm(ctx, SHL, aL, -1, o); }, R = () => { if (!behind(aR, 1)) arm(ctx, SHR, aR, 1, o); };
+      if (o.armLLast) { R(); L(); } else { L(); R(); }
+      if (o.pocketOver) pocket(); // hands in the pocket: its front goes over the cuffs
+    };
     if (!o.crossed && !o.armsFront) arms();
-    head(ctx, o);
+    ctx.save(); ctx.translate(tn * 18, 0); head(ctx, o); ctx.restore();
     if (o.armsFront && !o.crossed) arms();
     if (o.blanket) blanket(ctx, o);
     if (o.prop) o.prop(ctx);

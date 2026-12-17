@@ -21,7 +21,12 @@ function build() {
   const WIDE_SAFE = visible('set').filter((e) => e.manifest.wideSafe).map((e) => e.name);
 
   const CAMS = ['face', 'close', 'medium', 'wide'];
-  const CAM_MOVES = ['push', 'pull', 'crash', 'handheld', 'dutch', 'static'];
+  const CAM_MOVES = ['push', 'pull', 'crash', 'handheld', 'dutch', 'drift', 'open', 'static'];
+  // phone screens: card (an app card: app/big/title/sub/button), chat (a thread), story (a friend's post)
+  const PHONE_KINDS = ['card', 'chat', 'story'];
+  const STORY_SCENES = ['beach', 'gym', 'food', 'party', 'sunset'];
+  // idle variants the engine picks from when action is idle (force one with idle: "<name>", or idle: "plain")
+  const IDLES = ['hands_hips', 'hand_hip', 'hands_pockets', 'scratch_head', 'rub_neck', 'arms_behind'];
   const TRANSITIONS = ['cut', 'whip', 'zoom', 'flash'];
   const TIMES = ['day', 'evening', 'night', 'late', 'dawn'];
   const CAT = ['none', 'asleep', 'judging', 'watching', 'shocked', 'facepalm'];
@@ -31,7 +36,7 @@ function build() {
   const OBJECTS = ['snack', 'clock', 'phone', 'mug', 'bottle']; // what the insert close-up can drop in (object: ...)
   const MUSIC = ['bouncy', 'sneaky', 'tense', 'sleepy', 'sad', 'heroic', 'silence'];
 
-  return { SCENES, MOODS, ACTIONS, MOTIONS, PROPS, OBJECTS, CAMS, CAM_MOVES, TRANSITIONS, TIMES, FX, CAT, TV_STATES, BGS, SFX, MUSIC, FORMATS, WIDE_SAFE };
+  return { SCENES, MOODS, ACTIONS, MOTIONS, PROPS, OBJECTS, CAMS, CAM_MOVES, PHONE_KINDS, STORY_SCENES, IDLES, TRANSITIONS, TIMES, FX, CAT, TV_STATES, BGS, SFX, MUSIC, FORMATS, WIDE_SAFE };
 }
 
 // reload() re-reads the plugin files in place, so a long-running process (the studio server) sees a new

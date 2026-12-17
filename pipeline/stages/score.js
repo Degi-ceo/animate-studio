@@ -40,6 +40,13 @@ function build(ep, words, { fps = 30 } = {}) {
       const sh = Object.assign({}, s, { at, beat: bi });
       const st = s.stamp ? [].concat(s.stamp) : [];
       sh.stamps = st.map((x) => { const tw = x.at ? A.find(x.at) : null; return { text: String(x.text || '').toUpperCase(), t: tw != null ? tw : at + (sh.motion === 'plop' ? 0.45 : 0.25), hit: !!x.hit, color: x.color, size: x.size, y: x.y, x: x.x, dur: x.dur, sfx: x.sfx }; });
+      // a chat thread: each message, the read receipt and "typing…" can land on a spoken word of this beat
+      if (sh.phone && (sh.phone.kind === 'chat' || sh.phone.kind === 'story')) {
+        const ph = sh.phone = Object.assign({}, sh.phone), tw = (w) => (w ? A.find(w) : null);
+        if (Array.isArray(ph.msgs)) ph.msgs = ph.msgs.map((m) => { const t = tw(m.at); return Object.assign({}, m, { t: t != null ? Math.max(at + 0.2, t) : null }); });
+        const st = tw(ph.seenAt); if (st != null) ph.seenT = Math.max(at + 0.25, st);
+        const ty = tw(ph.typingAt); if (ty != null) ph.typingT = Math.max(at + 0.2, ty);
+      }
       shots.push(sh);
     });
     // beat-level sound effects: "name" (at the beat start) or "name@word"
@@ -47,6 +54,8 @@ function build(ep, words, { fps = 30 } = {}) {
   });
   // close the shots, then derive overlays and their sounds
   shots.forEach((sh, i) => { sh.end = i + 1 < shots.length ? shots[i + 1].at : DURATION; });
+  // the camera director fills the moves the episode left open (punch-ins, push/drift, the opening ease-in)
+  if (ep.director !== false) require('../lib/direct').direct(shots, words, new Set((ep.punch || []).flatMap((w) => tokens(w))));
   // the flop's alarm clock tells the time last shown on screen (2:00 AM → "2:00"), never a fixed 6:05
   let shown = null;
   shots.forEach((sh) => {
@@ -61,7 +70,12 @@ function build(ep, words, { fps = 30 } = {}) {
     const dur = sh.end - sh.at, show = (d) => [sh.at + 0.03, Math.min(sh.end, sh.at + d)];
     if (sh.title) { titles.push([...show(2.4), String(sh.title).toUpperCase()]); sfx.push({ t: sh.at + 0.03, name: 'pop' }); }
     if (sh.clock) { times.push([...show(2.2), String(sh.clock).toUpperCase()]); sfx.push({ t: sh.at + 0.03, name: 'pop' }); }
-    if (sh.phone) { phones.push(Object.assign({ t0: sh.at + 0.1, t1: sh.end }, sh.phone)); sfx.push({ t: sh.at + 0.1, name: 'ding' }); }
+    if (sh.phone) {
+      phones.push(Object.assign({ t0: sh.at + 0.1, t1: sh.end }, sh.phone)); sfx.push({ t: sh.at + 0.1, name: 'ding' });
+      // a soft tick for a message arriving mid-shot and for the read receipt (never two within 0.4 s)
+      const pops = [...(sh.phone.msgs || []).map((m) => m.t), sh.phone.seenT].filter((t) => t != null && t > sh.at + 0.3 && t < sh.end).sort((a, b) => a - b);
+      let lastPop = -1; for (const t of pops) if (t - lastPop >= 0.4) { sfx.push({ t, name: 'tick', gain: 0.9 }); lastPop = t; }
+    }
     if (sh.in === 'flash') flash.push(sh.at);
     if (sh.in === 'whip') sfx.push({ t: sh.at - 0.12, name: 'whoosh' });
     if (sh.in === 'zoom') sfx.push({ t: sh.at - 0.05, name: 'whoosh' });

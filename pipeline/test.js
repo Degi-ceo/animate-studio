@@ -63,4 +63,37 @@ assert.strictEqual(R.episode(seq([{ time: 'day', clock: '11:58 AM' }, { time: 'e
 assert.strictEqual(R.episode(seq([{ time: 'day', clock: '11:58 AM' }, { time: 'evening', in: 'whip' }])).errors.length, 0, 'a whip is a time jump');
 assert.strictEqual(R.episode(seq([{ time: 'dawn', bedClock: '6:00' }, { time: 'night', timeJump: true }])).errors.length, 0, 'timeJump: true is deliberate');
 ok('rules: clock vs time, time continuity, catalogue, title+clock, min shot, pop spam');
+
+// ---- camera director: punch-ins rationed, push/drift alternate, the opening eases in, explicit moves kept ----
+const D = require('./lib/direct');
+{
+  const W = [['so', 0.5], ['BOOM', 1.2], ['and', 2.0], ['BOOM', 2.4], ['then', 4.0], ['BOOM', 6.5], ['BOOM', 9.8]].map(([text, start]) => ({ text, start, end: start + 0.3 }));
+  const S = [{ at: 0, end: 2, cam: 'close', fx: [], stamps: [] }, { at: 2, end: 4.5, cam: 'close', fx: [], stamps: [] }, { at: 4.5, end: 7, cam: 'medium', fx: [], stamps: [] },
+    { at: 7, end: 9.5, cam: 'wide', fx: [], stamps: [] }, { at: 9.5, end: 11, camMove: 'crash', fx: [], stamps: [] }];
+  D.direct(S, W, new Set(['boom']));
+  assert.strictEqual(S[0].camMove, 'open', 'the first shot eases in');
+  assert.deepStrictEqual(S[0].punchIns, [1.2], 'a punch word gets a punch-in');
+  assert.strictEqual(S[1].punchIns, undefined, 'none within 2.5 s of the last one');
+  assert.notStrictEqual(S[1].camMove, S[2].camMove, 'no move twice in a row');
+  assert.strictEqual(S[3].camMove, 'drift', 'a wide shot drifts, never pushes');
+  assert.strictEqual(S[4].camMove, 'crash', "the writer's move is kept");
+  assert.strictEqual(S[4].punchIns, undefined, 'no punch-in on top of a crash');
+  const all = S.flatMap((x) => x.punchIns || []); for (let i = 1; i < all.length; i++) assert(all[i] - all[i - 1] >= D.PUNCH_GAP, 'punch-ins 2.5 s apart');
+  ok('director: opening ease-in, rationed punch-ins, push/drift alternation, explicit moves kept');
+}
+
+// ---- phone kinds: chat / story validated (bubble length, who, words, story scene) ----
+{
+  const V = require('./lib/episode');
+  const ep = (phone, extra) => ({ title: 'T', slug: 't', cast: { hero: 'me' }, beats: [{ say: 'Sam texts me back.', shots: [Object.assign({ scene: 'sofa', action: 'phone', phone }, extra)] }] });
+  const errs = (phone, extra) => V.validate(ep(phone, extra)).filter((e) => /phone|turn|idle/.test(e));
+  assert.deepStrictEqual(errs({ kind: 'chat', name: 'Sam', msgs: [{ who: 'them', text: 'hey!!', at: 'texts' }], seen: true, seenAt: 'back' }), [], 'a good chat passes');
+  assert.strictEqual(errs({ kind: 'chat', msgs: [{ who: 'bob', text: 'x'.repeat(41), at: 'pizza' }] }).length, 3, 'bad who, long bubble, foreign word');
+  assert.strictEqual(errs({ kind: 'chat', msgs: [] }).length, 1, 'a chat needs messages');
+  assert.strictEqual(errs({ kind: 'story', name: 'Sam', scene: 'moon' }).length, 1, 'unknown story scene');
+  assert.strictEqual(errs({ kind: 'hologram' }).length, 1, 'unknown kind');
+  assert.strictEqual(errs({ app: 'Alarm', big: '7:00' }).length, 0, 'the classic card still passes');
+  assert.strictEqual(errs(null, { turn: 2, idle: 'moonwalk' }).length, 2, 'turn out of range, unknown idle');
+  ok('phone kinds: chat / story validation, turn and idle fields');
+}
 console.log('pipeline: all good');

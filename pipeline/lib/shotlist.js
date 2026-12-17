@@ -24,7 +24,8 @@ function events(tl) {
   (tl.SFX || []).forEach((x) => ev.push({ t: x.t, kind: 'sfx', text: `♪ ${x.name}` }));
   (tl.TITLES || []).forEach(([a, , txt]) => ev.push({ t: a, kind: 'overlay', text: `title "${txt}"` }));
   (tl.TIMES || []).forEach(([a, , txt]) => ev.push({ t: a, kind: 'overlay', text: `clock ${txt}` }));
-  (tl.PHONES || []).forEach((p) => ev.push({ t: p.t0, kind: 'overlay', text: `phone ${p.app}: ${p.big}${p.title ? ' / ' + p.title : ''}` }));
+  (tl.PHONES || []).forEach((p) => ev.push({ t: p.t0, kind: 'overlay', text: p.kind === 'chat' ? `phone chat: ${p.group || p.name || ''} (${(p.msgs || []).length} msg${p.seen ? ', seen' : ''}${p.draft ? ', draft' : ''}${p.thumb ? ', thumb' : ''})` : p.kind === 'story' ? `phone story: ${p.name || ''} ${p.scene || ''}` : `phone ${p.app}: ${p.big}${p.title ? ' / ' + p.title : ''}` }));
+  tl.SHOTS.forEach((s) => (s.punchIns || []).forEach((t) => ev.push({ t, kind: 'punch', text: 'camera punch-in' })));
   (tl.HUD || []).slice(1).forEach((h) => ev.push({ t: h.t, kind: 'overlay', text: `HUD ${h.items.map((x) => `${x.label} ${x.bad ? '!' : ''}${x.value}`).join(', ')}` }));
   (tl.FLASH || []).forEach((t) => ev.push({ t, kind: 'flash', text: 'flash' }));
   (tl.REWIND || []).forEach(([a]) => ev.push({ t: a, kind: 'overlay', text: 'VHS rewind' }));
