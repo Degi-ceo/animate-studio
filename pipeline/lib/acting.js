@@ -10,7 +10,7 @@ const C = require('../catalog');
 
 const SMILES = new Set(['happy', 'excited', 'proud', 'dreamy', 'smug']);
 // the voice tag -> the face that fits it
-const TONE = { deadpan: 'neutral', sighs: 'tired', sigh: 'tired', whispering: 'nervous', tired: 'tired', bored: 'tired', annoyed: 'annoyed', offended: 'annoyed', 'voice cracking': 'sad', sad: 'sad' };
+const TONE = { deadpan: 'deadpan', sighs: 'tired', sigh: 'tired', whispering: 'nervous', tired: 'tired', bored: 'tired', annoyed: 'annoyed', offended: 'annoyed', 'voice cracking': 'sad', sad: 'sad' };
 const HERO_FREE = new Set(['card', 'cat', 'insert', 'birds', 'chat']); // sets that never show the hero's face
 
 const tags = (say) => [...String(say || '').matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].trim().toLowerCase());

@@ -43,8 +43,10 @@
       const t0 = sh.at, hit = t0 + 0.22;
       const y = kf(t, [[t0, 1440], [hit, 1530, ease.inQuad]]), sq = t > hit ? 1 - 0.3 * Math.exp(-(t - hit) * 8) : 1.12;
       const grow = 0.6 + 0.4 * ease.outBack(clamp((t - t0) / 0.22));
-      ctx.save(); ctx.translate(560, y); ctx.scale((2 - sq) * grow, sq * grow);
       const obj = sh.object || 'snack';
+      // crumbs fly out to the sides from behind the packet: never over its label
+      if (t > hit && obj === 'snack') for (let i = 0; i < 14; i++) { const sd = i % 2 ? 1 : -1, a = -PI / 2 + sd * PI * (0.18 + 0.3 * U.hash(i, 30)), v = 300 + U.hash(i, 31) * 500, dt = t - hit; ctx.fillStyle = '#F2C14E'; ctx.beginPath(); ctx.arc(560 + sd * 70 + Math.cos(a) * v * dt, 1480 + Math.sin(a) * v * dt + 900 * dt * dt, 9, 0, 2 * PI); ctx.fill(); }
+      ctx.save(); ctx.translate(560, y); ctx.scale((2 - sq) * grow, sq * grow);
       if (obj === 'clock') { // a digital alarm clock showing the time of the story, ringing as it lands
         const ring = t > hit ? Math.sin(t * 60) * 0.06 : 0, on = Math.floor((t - t0) * 2.5) % 2 === 0;
         ctx.rotate(ring);
@@ -58,9 +60,11 @@
       else if (obj === 'bottle') { G.rrect(ctx, -46, -220, 92, 220, 30, { fill: '#3FA7E0', lw: 6, seed: 1740, stroke: INK }); G.rrect(ctx, -30, -262, 60, 48, 10, { fill: '#2A2A33', lw: 5, seed: 1741, stroke: INK }); G.rrect(ctx, -46, -150, 92, 50, 0, { fill: '#FFFFFF', lw: 0, seed: 1742 }); }
       else if (obj === 'phone') { G.rrect(ctx, -60, -150, 120, 150, 16, { fill: '#1B1A1F', lw: 6, seed: 1710, stroke: INK }); G.rrect(ctx, -50, -140, 100, 130, 8, { fill: '#9FD4FF', lw: 0, seed: 1711 }); }
       else if (obj === 'mug') { G.rrect(ctx, -60, -130, 120, 130, 16, { fill: '#F3EDE2', lw: 6, seed: 1720, stroke: INK }); G.ellipse(ctx, 70, -64, 26, 36, { fill: null, lw: 9, seed: 1721, stroke: INK }); }
-      else { G.poly(ctx, [[-60, 0], [-50, -120], [50, -126], [60, 0]], { fill: '#7BC86A', lw: 6, seed: 1310, stroke: INK, step: 14 }); G.text(ctx, sh.objectLabel || 'EMPTY', 0, -50, { size: 26, fam: 'Bungee', color: '#FFF', align: 'center', boil: 0 }); }
+      else { // the packet: its label fitted to the packet with an ink outline, so it reads at a glance
+        G.poly(ctx, [[-60, 0], [-50, -120], [50, -126], [60, 0]], { fill: '#7BC86A', lw: 6, seed: 1310, stroke: INK, step: 14 });
+        fitText(ctx, sh.objectLabel || 'EMPTY', 0, -50, 30, 92, { fam: 'Bungee', color: '#FFF', stroke: INK, strokeW: 7, boil: 0 });
+      }
       ctx.restore();
-      if (t > hit && obj === 'snack') for (let i = 0; i < 14; i++) { const a = -PI * (0.1 + 0.8 * U.hash(i, 30)), v = 300 + U.hash(i, 31) * 500, dt = t - hit; ctx.fillStyle = '#F2C14E'; ctx.beginPath(); ctx.arc(560 + Math.cos(a) * v * dt, 1520 + Math.sin(a) * v * dt + 900 * dt * dt, 9, 0, 2 * PI); ctx.fill(); }
       void mode;
     };
   });

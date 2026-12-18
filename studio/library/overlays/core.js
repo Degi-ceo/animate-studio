@@ -283,8 +283,9 @@
     })).filter((st) => st.text);
     const sx = W / 1080, sy = H / 1920, ss = FMT.stampScale;
     const SY = FMT.stampY || [0, 1920];
-    function stamps(ctx, t) { for (const st of STAMPS) stamp(ctx, st.text, clamp(st.x ?? 540, 320, 760) * sx, clamp(st.y ?? 700, SY[0], SY[1]) * sy, t, st.t, { size: (st.size || 120) * ss, color: st.color, dur: st.dur, until: st.until }); }
+    function stamps(ctx, t) { for (const st of STAMPS) stamp(ctx, st.text, (st.x ?? 540) * sx, clamp(st.y ?? 700, SY[0], SY[1]) * sy, t, st.t, { size: (st.size || 120) * ss, color: st.color, dur: st.dur, until: st.until }); }
     // word-by-word captions in chunks of up to 3 words, broken at punctuation and pauses
+    const LEAD = new Set(['a', 'an', 'the', 'to', 'of', 'and', 'or', 'but', 'in', 'on', 'at', 'for', 'with', 'my', 'your', 'his', 'her', 'our', 'their', 'is', 'are', 'was', 'i', 'you', 'we', 'it', 'that', 'this', 'from', 'into', 'by', 'so', 'just']);
     const CH = []; { let cur = null; WORDS.forEach((w, i) => { const prev = WORDS[i - 1]; const brk = !cur || cur.w.length >= 3 || /[.,?!…]["”]?$/.test(prev[0]) || w[1] - prev[2] > 0.3; if (brk) { cur = { w: [], a: w[1] }; CH.push(cur); } cur.w.push(w); });
       // no one-letter orphans ("I", "a") alone on screen: they flash like a stray bar. Join them to a neighbour.
       for (let i = 0; i < CH.length; i++) {
@@ -293,6 +294,18 @@
         if (next && (!prev || /[.,?!…]["”]?$/.test(prev.w[prev.w.length - 1][0]) || prev.w.length >= 3)) { next.w.unshift(c.w[0]); next.a = c.a; CH.splice(i--, 1); }
         else if (prev) { prev.w.push(c.w[0]); CH.splice(i--, 1); }
       }
+      // a line never ends on a word that leads into the next one ("YOU OPEN THE"): it moves to the next chunk
+      const ends = (c) => /[.,?!…]["”]?$/.test(c.w[c.w.length - 1][0]);
+      for (let i = 0; i < CH.length - 1; i++) {
+        const c = CH[i], next = CH[i + 1], last = c.w[c.w.length - 1];
+        if (ends(c) || !LEAD.has(norm(last[0])) || next.w.length >= 4 || next.a - last[2] > 0.3) continue;
+        // the moved word shows up together with the word it leads into, so the line before stays until then
+        if (c.w.length === 1) { next.w.unshift(...c.w); CH.splice(i--, 1); continue; }
+        next.w.unshift(c.w.pop());
+      }
+      CH.forEach((c, i) => { c.b = CH[i + 1] ? Math.min(CH[i + 1].a, c.w[c.w.length - 1][2] + 0.6) : c.w[c.w.length - 1][2] + 0.5; });
+      // every line stays up at least 0.25 s: a shorter one joins the next (when it fits) instead of flashing
+      for (let i = 0; i < CH.length - 1; i++) { const c = CH[i], next = CH[i + 1]; if (c.b - c.a < 0.25 && c.w.length + next.w.length <= 4 && !ends(c)) { next.w.unshift(...c.w); next.a = c.a; CH.splice(i--, 1); } }
       CH.forEach((c, i) => { c.b = CH[i + 1] ? Math.min(CH[i + 1].a, c.w[c.w.length - 1][2] + 0.6) : c.w[c.w.length - 1][2] + 0.5; });
       // a line said before a cut ends at the cut: no old words hanging over the first frames of the next shot
       const CUTS = S.SHOTS.map((q) => q.at).filter((x) => x > 0).sort((p, q) => p - q);
@@ -302,7 +315,7 @@
       const c = CH.find((q) => t >= q.a && t < q.b); if (!c) return;
       const words = c.w.map((w) => ({ txt: w[0].replace(/["“”]/g, '').toUpperCase(), raw: norm(w[0]), t: w[1] }));
       // a one-letter word ("I", "a") opening a chunk appears with the next word, never alone on screen
-      if (words.length > 1 && words[0].txt.replace(/[^A-Z0-9]/g, '').length <= 1) words[0].t = words[1].t;
+      if (words.length > 1 && (words[0].txt.replace(/[^A-Z0-9]/g, '').length <= 1 || (LEAD.has(words[0].raw) && words[0].t < c.a))) words[0].t = words[1].t;
       // the gap holds the outline of both words (strokeW 18) and the pop of the active word (up to +22 %),
       // so the active word never runs into its neighbours
       const SW = 18, POP = 0.22, sp = CAP * 0.3 + SW;

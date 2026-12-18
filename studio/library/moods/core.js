@@ -2,6 +2,7 @@
 (function () {
   const FACES = {
     neutral: { eyes: 'open', brows: 'neutral', mouth: 'smile' },
+    deadpan: { eyes: 'open', lid: 0.3, brows: 'neutral', mouth: 'flat' }, // a flat read: no smile, no tiredness, half-lidded
     happy: { eyes: 'happy', brows: 'up', mouth: 'grin' },
     smug: { eyes: 'open', brows: 'smug', squint: 0.5, mouth: 'smirk', tilt: -0.08 },
     excited: { eyes: 'wide', es: 1.12, brows: 'up', mouth: 'big', blush: 0.7 },
