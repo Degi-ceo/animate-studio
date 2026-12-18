@@ -70,20 +70,18 @@
           "scene": "sofa",
           "time": "day",
           "mood": "tired",
-          "action": "hold",
-          "prop": "clothes",
+          "action": "idle",
           "cam": "face",
           "camMove": "crash",
           "cat": "judging",
-          "title": "I really don't want to go"
+          "idle": "plain"
         },
         {
           "at": "go",
           "scene": "sofa",
           "time": "day",
           "mood": "dead",
-          "action": "hold",
-          "prop": "clothes",
+          "action": "idle",
           "motion": "slump",
           "cam": "wide",
           "cat": "judging",
@@ -94,7 +92,8 @@
             "text": "NOPE",
             "at": "go",
             "y": 480
-          }
+          },
+          "idle": "plain"
         }
       ]
     },
@@ -105,7 +104,7 @@
           "scene": "sofa",
           "time": "day",
           "mood": "nervous",
-          "action": "phone",
+          "action": "idle",
           "cam": "medium",
           "turn": 0.3,
           "cat": "watching",
@@ -114,9 +113,10 @@
             "big": "SAT 8 PM",
             "title": "GROUP HANGOUT",
             "sub": "EVERYONE'S COMING",
-            "button": "GOING ✓",
+            "button": "GOING \u2713",
             "color": "#3A7BE6"
-          }
+          },
+          "idle": "plain"
         },
         {
           "at": "group",
@@ -489,7 +489,7 @@
         "scene": "sofa",
         "time": "evening",
         "mood": "nervous",
-        "action": "phone",
+        "action": "idle",
         "cam": "face",
         "camMove": "push",
         "turn": 0.2,
@@ -506,7 +506,8 @@
             }
           ],
           "typing": "them"
-        }
+        },
+        "idle": "plain"
       }
     },
     {
@@ -516,7 +517,7 @@
           "scene": "sofa",
           "time": "evening",
           "mood": "shocked",
-          "action": "phone",
+          "action": "idle",
           "cam": "close",
           "camMove": "push",
           "cat": "watching",
@@ -534,11 +535,12 @@
               {
                 "who": "them",
                 "name": "Mia",
-                "text": "so sorry guys, have to cancel 😭",
+                "text": "so sorry guys, have to cancel \ud83d\ude2d",
                 "at": "sorry"
               }
             ]
-          }
+          },
+          "idle": "plain"
         },
         {
           "at": "cancel",
@@ -609,7 +611,7 @@
           "scene": "sofa",
           "time": "evening",
           "mood": "excited",
-          "action": "phone",
+          "action": "idle",
           "motion": "bounce",
           "cam": "medium",
           "cat": "watching",
@@ -627,7 +629,7 @@
               {
                 "who": "them",
                 "name": "Mia",
-                "text": "so sorry guys, have to cancel 😭"
+                "text": "so sorry guys, have to cancel \ud83d\ude2d"
               },
               {
                 "who": "them",
@@ -636,12 +638,13 @@
               },
               {
                 "who": "me",
-                "text": "oh no, so sad 😢",
+                "text": "oh no, so sad \ud83d\ude22",
                 "at": "oh"
               }
             ],
             "seen": true
-          }
+          },
+          "idle": "plain"
         },
         {
           "at": "so",
@@ -898,7 +901,7 @@
         "scene": "sofa",
         "time": "night",
         "mood": "suspicious",
-        "action": "phone",
+        "action": "idle",
         "cam": "face",
         "camMove": "push",
         "cat": "watching",
@@ -923,7 +926,8 @@
               "text": "count me in"
             }
           ]
-        }
+        },
+        "idle": "plain"
       }
     },
     {
@@ -932,7 +936,7 @@
         "scene": "sofa",
         "time": "night",
         "mood": "nervous",
-        "action": "phone",
+        "action": "idle",
         "cam": "close",
         "cat": "watching",
         "lipsync": false,
@@ -960,7 +964,8 @@
               "text": "count me in"
             }
           ]
-        }
+        },
+        "idle": "plain"
       }
     },
     {
@@ -971,7 +976,8 @@
         "card": {
           "big": "3 WEEKS AGO",
           "sub": "sent by: ???",
-          "bg": "dark"
+          "bg": "dark",
+          "subColor": "#FFE066"
         }
       }
     },
@@ -1050,7 +1056,7 @@
           "scene": "sofa",
           "time": "night",
           "mood": "excited",
-          "action": "phone",
+          "action": "idle",
           "cam": "face",
           "turn": 0.2,
           "cat": "watching",
@@ -1065,13 +1071,14 @@
             "msgs": [
               {
                 "who": "me",
-                "text": "oh no, so sad 😢"
+                "text": "oh no, so sad \ud83d\ude22"
               }
             ],
             "draft": "Guys, we should all hang out Saturday!",
             "draftType": true,
             "thumb": true
-          }
+          },
+          "idle": "plain"
         },
         {
           "at": "hang",
@@ -1084,15 +1091,9 @@
       ]
     }
   ],
-  "missing_assets": [
-    "a wardrobe or pile of identical orange hoodies for the hoodie montage (shown as a clothes-flinging montage and a SAME stamp instead)",
-    "Mia and Leo as on-screen characters at the hangout (shown only as chat bubbles)",
-    "a real dance animation for the victory dance (used cheer + jump + handheld)",
-    "a chat scroll-up animation (shown as a SWIPE stamp and older messages in the phone card)",
-    "a dying battery icon for SOCIAL BATTERY (shown as the HUD counter and a 12% stamp)"
-  ],
+  "missing_assets": [],
   "post": {
-    "caption": "the plans were my idea the whole time 💀",
+    "caption": "the plans were my idea the whole time \ud83d\udc80",
     "hashtags": [
       "#storytime",
       "#relatable",

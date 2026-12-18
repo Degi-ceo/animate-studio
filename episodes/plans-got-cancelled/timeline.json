@@ -774,12 +774,11 @@
    "scene": "sofa",
    "time": "day",
    "mood": "tired",
-   "action": "hold",
-   "prop": "clothes",
+   "action": "idle",
    "cam": "face",
    "camMove": "crash",
    "cat": "judging",
-   "title": "I really don't want to go",
+   "idle": "plain",
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -793,8 +792,7 @@
    "scene": "sofa",
    "time": "day",
    "mood": "dead",
-   "action": "hold",
-   "prop": "clothes",
+   "action": "idle",
    "motion": "slump",
    "cam": "wide",
    "cat": "judging",
@@ -806,6 +804,7 @@
     "at": "go",
     "y": 480
    },
+   "idle": "plain",
    "in": "cut",
    "beat": 0,
    "stamps": [
@@ -834,16 +833,14 @@
     "button": "GOING ✓",
     "color": "#3A7BE6"
    },
+   "idle": "plain",
    "fx": [],
    "motion": "none",
    "in": "cut",
    "at": 2.033333333333333,
    "beat": 1,
    "stamps": [],
-   "end": 3.1666666666666665,
-   "auto": {
-    "action": "phone"
-   }
+   "end": 3.1666666666666665
   },
   {
    "at": 3.1666666666666665,
@@ -1354,16 +1351,14 @@
     ],
     "typing": "them"
    },
+   "idle": "plain",
    "fx": [],
    "motion": "none",
    "in": "cut",
    "at": 30.6,
    "beat": 17,
    "stamps": [],
-   "end": 32.333333333333336,
-   "auto": {
-    "action": "phone"
-   }
+   "end": 32.333333333333336
   },
   {
    "scene": "sofa",
@@ -1394,16 +1389,14 @@
      }
     ]
    },
+   "idle": "plain",
    "fx": [],
    "motion": "none",
    "in": "cut",
    "at": 32.333333333333336,
    "beat": 18,
    "stamps": [],
-   "end": 33.833333333333336,
-   "auto": {
-    "action": "phone"
-   }
+   "end": 33.833333333333336
   },
   {
    "at": 33.833333333333336,
@@ -1514,6 +1507,7 @@
     ],
     "seen": true
    },
+   "idle": "plain",
    "fx": [],
    "in": "cut",
    "at": 37.13333333333333,
@@ -1526,10 +1520,7 @@
      "y": 1150
     }
    ],
-   "end": 39,
-   "auto": {
-    "action": "phone"
-   }
+   "end": 39
   },
   {
    "at": 39,
@@ -1918,6 +1909,7 @@
      }
     ]
    },
+   "idle": "plain",
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -1931,10 +1923,7 @@
      "y": 1150
     }
    ],
-   "end": 60.833333333333336,
-   "auto": {
-    "action": "phone"
-   }
+   "end": 60.833333333333336
   },
   {
    "scene": "sofa",
@@ -1972,22 +1961,21 @@
      }
     ]
    },
+   "idle": "plain",
    "motion": "none",
    "in": "cut",
    "at": 60.833333333333336,
    "beat": 34,
    "stamps": [],
-   "end": 62.06666666666667,
-   "auto": {
-    "action": "phone"
-   }
+   "end": 62.06666666666667
   },
   {
    "scene": "card",
    "card": {
     "big": "3 WEEKS AGO",
     "sub": "sent by: ???",
-    "bg": "dark"
+    "bg": "dark",
+    "subColor": "#FFE066"
    },
    "fx": [],
    "mood": "neutral",
@@ -2101,16 +2089,14 @@
     "draftType": true,
     "thumb": true
    },
+   "idle": "plain",
    "fx": [],
    "motion": "none",
    "in": "cut",
    "at": 66.23333333333333,
    "beat": 38,
    "stamps": [],
-   "end": 67.66666666666667,
-   "auto": {
-    "action": "phone"
-   }
+   "end": 67.66666666666667
   },
   {
    "at": 67.66666666666667,
@@ -2136,11 +2122,6 @@
   }
  ],
  "TITLES": [
-  [
-   0.03,
-   1.0666666666666667,
-   "I REALLY DON'T WANT TO GO"
-  ],
   [
    67.69666666666667,
    69.13333333333334,
@@ -2569,7 +2550,7 @@
  ],
  "SFX": [
   {
-   "t": 0.03,
+   "t": 1.157,
    "name": "pop"
   },
   {

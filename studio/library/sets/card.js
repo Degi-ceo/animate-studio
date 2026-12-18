@@ -13,10 +13,15 @@
       const c = sh.card || {}, cols = BG[c.bg || 'dark'] || BG.dark;
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, cols[1]); g.addColorStop(1, G.tint(cols[1], -0.35)); ctx.fillStyle = g; ctx.fillRect(X0, 0, XW, H);
       const k = clamp((t - sh.at) / 0.35);
-      ctx.save(); ctx.translate(W / 2, 840); ctx.scale(lerp(1.5, 1, ease.outCubic(k)), lerp(1.5, 1, ease.outCubic(k))); ctx.globalAlpha = k;
+      ctx.save(); ctx.translate(W / 2, 840); ctx.scale(lerp(1.15, 1, ease.outCubic(k)), lerp(1.15, 1, ease.outCubic(k))); // full alpha: a faded fill over its own stroke reads muddy
       fitText(ctx, c.big || '...', 0, 0, 150, W - 160, { fam: 'Bungee', color: '#FFFFFF', stroke: INK, strokeW: 16 });
       ctx.restore();
-      if (c.sub && t > sh.at + 0.35) fitText(ctx, c.sub, W / 2, 1000, 60, W - 200, { fam: 'Bungee', color: c.subColor || '#FFD23F', stroke: INK, strokeW: 10, alpha: clamp((t - sh.at - 0.35) / 0.3) });
+      if (c.sub && t > sh.at + 0.3) { // pops in at full alpha (a fade made the yellow read dark brown over the stroke)
+        const p = clamp((t - sh.at - 0.3) / 0.18), s = 1 + 0.18 * Math.sin(p * PI);
+        ctx.save(); ctx.translate(W / 2, 1000); ctx.scale(s, s);
+        fitText(ctx, c.sub, 0, 0, 70, W - 200, { fam: 'Bungee', color: c.subColor || '#FFD23F', stroke: INK, strokeW: 6 });
+        ctx.restore();
+      }
     };
   });
 })();

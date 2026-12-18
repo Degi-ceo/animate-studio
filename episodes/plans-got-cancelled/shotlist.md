@@ -6,8 +6,8 @@
 
 | # | czas | tekst | co widać |
 |---|---|---|---|
-| 1 | 0.0–1.1 | I really don't want to | sofa · day · cam face/crash · tired + hold · cat judging |
-| 2 | 1.1–2.0 | go. | sofa · day · cam wide · dead + hold + slump · cat judging · fx sweat |
+| 1 | 0.0–1.1 | I really don't want to | sofa · day · cam face/crash · tired · cat judging |
+| 2 | 1.1–2.0 | go. | sofa · day · cam wide · dead + slump · cat judging · fx sweat |
 | 3 | 2.0–3.2 | Saturday. | sofa · day · cam medium · nervous · cat watching |
 | 4 | 3.2–4.2 | Group hangout. | void · day · cam face/crash · panic + hands_head + tremble · fx sweat,exclaim |
 | 5 | 4.2–5.7 | Past me said yes. | outside · day · cam medium · happy + thumbs_up + jump · fx rewind,stars |
@@ -64,8 +64,8 @@
 
 | s | mówi | na ekranie | zdarzenia |
 |---|---|---|---|
-| 0:00 | I really don't want to | #1 sofa | 0.0 music → bouncy; 0.0 ♪ pop; 0.0 title "I REALLY DON'T WANT TO GO" |
-| 0:01 | go. | #1 sofa → #2 sofa | 1.2 stamp "NOPE" |
+| 0:00 | I really don't want to | #1 sofa | 0.0 music → bouncy |
+| 0:01 | go. | #1 sofa → #2 sofa | 1.2 stamp "NOPE"; 1.2 ♪ pop |
 | 0:02 | Saturday. | #2 sofa → #3 sofa | 2.1 ♪ ding; 2.1 phone Calendar: SAT 8 PM / GROUP HANGOUT |
 | 0:03 | Group hangout. | #3 sofa → #4 void | 3.7 ♪ rewind; 3.7 VHS rewind |
 | 0:04 | Past me | #4 void → #5 outside | 4.1 ♪ whoosh; 4.2 ♪ boing; 4.2 ♪ rewind; 4.8 camera punch-in |
