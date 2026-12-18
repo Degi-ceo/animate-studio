@@ -5,6 +5,7 @@
 //   node pipeline/cli.js make "<idea>" [--slug x] [--draft]     the whole pipeline for one idea
 //   node pipeline/cli.js make --from-ideas [--count 3]          the next N unused ideas from ideas.json
 //   node pipeline/cli.js run <slug> [--from stage] [--to stage] re-run stages of an episode
+//   node pipeline/cli.js doctor [--offline]                     free pre-flight: keys, TTS route, stray files, temp keys
 //   node pipeline/cli.js check <slug>                           validate episode.json
 //   node pipeline/cli.js stills <slug> [t ...]                  frames for review (default: every shot)
 //   node pipeline/cli.js autopilot [--draft|--auto] [--topic "..."] [--count N] [--dry-run]
@@ -48,7 +49,7 @@ function parseArgs(argv) {
 }
 
 function context(slug, o = {}, root = ROOT) {
-  const dir = path.join(root, 'episodes', slug);
+  const dir = path.join(require('./lib/paths').episodes(root), slug);
   fs.mkdirSync(dir, { recursive: true });
   const ctx = {
     root, studio: path.join(root, 'studio'), dir, slug, draft: !!o.draft, review: !!o.review, opts: o,
@@ -100,6 +101,12 @@ async function main() {
   if (cmd === 'more') { const r = await require('./stages/ideate').more({ root: ROOT, slug: pos[1] }); console.log(`✓ ${pos[1]}: ${r.candidates.length} candidates`); return; }
   if (cmd === 'pick') { const idea = require('./stages/ideate').select(ROOT, pos[1], pos[2]); console.log(`✓ ${pos[1]}: now "${idea.title}" (run: node pipeline/cli.js run ${pos[1]} --to write)`); return; }
 
+  if (cmd === 'doctor') { // free pre-flight: keys, TTS route, stray files under episodes/, temp key files (reads only)
+    const D = require('./lib/doctor'), list = await D.run({ offline: !!o.offline });
+    console.log(D.format(list));
+    if (list.some((x) => x.level === 'fail')) process.exitCode = 1;
+    return;
+  }
   if (cmd === 'ideas') { await require('./stages/write').ideas({ root: ROOT, n: +(o.n || 10), theme: o.theme }); return; }
 
   if (cmd === 'make') {
@@ -135,7 +142,8 @@ async function main() {
     if (!errs.length) {
       const R = require('./lib/rules'), G = require('./lib/gate'), a = R.episode(E.normalize(ep));
       const n = G.wordCount(ep);
-      if (n < G.WORDS.min || n > G.WORDS.max) console.log(`⚠ ${n} spoken words: a new voice take needs ${G.WORDS.min}-${G.WORDS.max} (the gate before ElevenLabs)`);
+      const WW = G.range(ep);
+      if (n < WW.min || n > WW.max) console.log(`⚠ ${n} spoken words: a new voice take needs ${WW.min}-${WW.max} for ${require('./lib/config').profile(ep).name} (the gate before ElevenLabs)`);
       const tl = fs.existsSync(ctx.file('timeline.json')) ? R.timeline(JSON.parse(fs.readFileSync(ctx.file('timeline.json'), 'utf8'))) : { errors: [], warnings: [] };
       errs.push(...a.errors, ...tl.errors);
       [...a.warnings, ...tl.warnings].forEach((w) => console.log('⚠ ' + w));

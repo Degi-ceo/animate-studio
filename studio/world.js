@@ -284,10 +284,14 @@
     if (open > 0) {
       G.rrect(ctx, fx, fy, fw, fh, 26, o6('#FFF7D6', 1010));
       for (let k = 1; k < 4; k++) G.rrect(ctx, fx + 20, fy + k * 230, fw - 40, 14, 4, o6('#E2EAF2', 1011 + k, { lw: 4 }));
+      if (o.fridge === 'empty') { // sceneState: one lonely bottle on bare shelves
+        G.rrect(ctx, fx + 300, fy + 330, 56, 130, 16, o6('#BFE3F2', 1015)); G.rrect(ctx, fx + 314, fy + 300, 28, 40, 6, o6('#4C72B6', 1016));
+      } else {
       G.rrect(ctx, fx + 60, fy + 120, 80, 110, 10, o6('#FFFFFF', 1015)); G.rrect(ctx, fx + 170, fy + 150, 130, 80, 30, o6('#F2B84B', 1016)); G.rrect(ctx, fx + 330, fy + 130, 100, 100, 50, o6('#E6402E', 1017));
       G.poly(ctx, [[fx + 80, fy + 460], [fx + 220, fy + 400], [fx + 220, fy + 460]], o6('#FF9FB8', 1018, { step: 12 }));
       G.rrect(ctx, fx + 260, fy + 380, 160, 80, 12, o6('#7BC86A', 1019));
       G.rrect(ctx, fx + 80, fy + 610, 120, 80, 12, o6('#F3EDE2', 1020)); G.ellipse(ctx, fx + 320, fy + 650, 70, 40, o6('#C8664F', 1021));
+      }
       // the open door swings toward camera on the left
       const dw = lerp(fw, 140, ease.outBack(clamp(open)));
       G.rrect(ctx, fx - dw * 0.9 + 20, fy - 20, dw, fh + 40, 26, o6('#F4F6FA', 1022));
@@ -306,6 +310,17 @@
       ctx.restore();
       G.ellipse(ctx, fx + 110, fy + 160, 26, 26, o6('#4C72B6', 1036, { lw: 4 })); G.rrect(ctx, fx + 200, fy + 130, 60, 60, 8, o6('#7BC86A', 1037, { lw: 4 }));
     }
+  };
+
+  // the cold cone of light an open fridge throws across a dark kitchen floor (drawn after the room's light)
+  Wd.fridgeCone = (ctx, k = 1) => {
+    if (k <= 0) return;
+    const fx = 290, fy = 420, fw = 500, fh = 1000;
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.4 * k;
+    ctx.beginPath(); ctx.moveTo(fx + 30, fy + 40); ctx.lineTo(fx + fw, fy + 40); ctx.lineTo(X1 + 200, H); ctx.lineTo(fx - 160, H); ctx.closePath(); ctx.clip();
+    const g = ctx.createLinearGradient(fx + fw / 2, fy, fx + fw / 2 + 200, H); g.addColorStop(0, 'rgba(206,232,255,0.9)'); g.addColorStop(0.55, 'rgba(170,210,255,0.35)'); g.addColorStop(1, 'rgba(150,200,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(X0 - 200, fy, XW + 400, H); ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.35 * k; ctx.fillStyle = '#DDF0FF'; ctx.fillRect(fx, fy, fw, fh); ctx.restore(); // the cold box itself glows
   };
 
   // ---------- bedroom ----------

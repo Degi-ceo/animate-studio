@@ -20,6 +20,11 @@ function build() {
   // sets whose walls and floors reach past the stage, so a landscape (16:9) wide shot can see all of them
   const WIDE_SAFE = visible('set').filter((e) => e.manifest.wideSafe).map((e) => e.name);
 
+  // where the thing a hero reaches or points at stands in a set (manifest target: 'left'|'right'), and the sets
+  // that can draw the cat next to him (manifest companion: true)
+  const TARGET_SIDE = Object.fromEntries(visible('set').filter((e) => e.manifest.target).map((e) => [e.name, e.manifest.target]));
+  const COMPANION_SETS = visible('set').filter((e) => e.manifest.companion).map((e) => e.name);
+
   const CAMS = ['face', 'close', 'medium', 'wide'];
   const CAM_MOVES = ['push', 'pull', 'crash', 'handheld', 'dutch', 'drift', 'open', 'static'];
   // phone screens: card (an app card: app/big/title/sub/button), chat (a thread), story (a friend's post)
@@ -34,9 +39,11 @@ function build() {
   const BGS = ['yellow', 'red', 'blue', 'pink', 'green', 'purple', 'dark'];
   const SFX = ['whoosh', 'pop', 'thud', 'boing', 'click', 'crunch', 'ding', 'scratch', 'chirps', 'tick', 'stab', 'timpani', 'zap', 'hum', 'cricket', 'rewind', 'fanfare', 'sigh', 'heartbeat', 'glass', 'alarm'];
   const OBJECTS = ['snack', 'clock', 'phone', 'mug', 'bottle']; // what the insert close-up can drop in (object: ...)
+  const FRIDGE_STATES = ['empty', 'full']; // sceneState.kitchen.fridge
+  const SIDES = ['left', 'right']; // shot.targetSide
   const MUSIC = ['bouncy', 'sneaky', 'tense', 'sleepy', 'sad', 'heroic', 'silence'];
 
-  return { SCENES, MOODS, ACTIONS, MOTIONS, PROPS, OBJECTS, CAMS, CAM_MOVES, PHONE_KINDS, STORY_SCENES, IDLES, TRANSITIONS, TIMES, FX, CAT, TV_STATES, BGS, SFX, MUSIC, FORMATS, WIDE_SAFE };
+  return { SCENES, MOODS, ACTIONS, MOTIONS, PROPS, OBJECTS, CAMS, CAM_MOVES, PHONE_KINDS, STORY_SCENES, IDLES, TRANSITIONS, TIMES, FX, CAT, TV_STATES, BGS, SFX, MUSIC, FORMATS, WIDE_SAFE, TARGET_SIDE, COMPANION_SETS, FRIDGE_STATES, SIDES };
 }
 
 // reload() re-reads the plugin files in place, so a long-running process (the studio server) sees a new

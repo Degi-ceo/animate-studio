@@ -4,6 +4,14 @@
 const fs = require('fs');
 const path = require('path');
 
+// how far each bus dips under the voice (gain 1 - depth): music −5.2 dB, sfx −3.7 dB. Fast attack so the
+// first syllable is clear; the sfx release is shorter, so a hit right after a word still lands.
+const DUCK = {
+  music: { depth: 0.45, attack: 0.03, release: 0.35, threshold: 0.05 },
+  sfx: { depth: 0.35, attack: 0.01, release: 0.2, threshold: 0.05 },
+};
+const duckDb = (d) => +(20 * Math.log10(1 - d.depth)).toFixed(1);
+
 function run(ctx) {
   const STUDIO = ctx.studio;
   const { SR, Bus, rng } = require(path.join(STUDIO, 'engine/audio/dsp'));
@@ -145,7 +153,9 @@ function run(ctx) {
   const vo = MIX.loadAudio(ctx.file('voice/vo.mp3'), { length: D });
   let pk = 0; for (let i = 0; i < vo.n; i++) pk = Math.max(pk, Math.abs(vo.L[i]), Math.abs(vo.R[i]));
   const vg = 0.8 / (pk || 1); for (let i = 0; i < vo.n; i++) { vo.L[i] *= vg; vo.R[i] *= vg; }
-  MIX.duck([mus], vo, { depth: 0.55, attack: 0.03, release: 0.35, threshold: 0.05 });
+  // sidechain: the music bed and the sound effects (notification dings, the alarm) dip under every spoken word
+  MIX.duck([mus], vo, DUCK.music);
+  MIX.duck([sfx], vo, DUCK.sfx);
   const out = MIX.mixdown({ vo, mus, sfx }, { vo: 1.0, mus: 0.24, sfx: 0.55 });
   MIX.highpass(out, 30);
   MIX.fadeOut(out, D - 0.12, D);
@@ -155,4 +165,4 @@ function run(ctx) {
   ctx.log(`sound: ${tl.SFX.length} effects, music ${tl.MUSIC.map((s) => s.mood).join(' → ')}, ${D.toFixed(2)} s → build/out/music.wav`);
 }
 
-module.exports = { run };
+module.exports = { run, DUCK, duckDb };

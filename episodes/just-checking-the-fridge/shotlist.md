@@ -40,8 +40,8 @@
 | 32 | 39.2–40.2 | up on the food. | fridgeInside · evening · cam close · excited |
 | 33 | 40.2–42.1 | Zero foods were surprised. | card "0" · cam medium |
 | 34 | 42.1–43.1 | Nine p.m. | sofa · evening · cam medium · tired + phone · cat watching |
-| 35 | 43.1–44.8 | Jordan posts dinner. | sofa · evening · cam face · sad + phone · cat watching |
-| 36 | 44.8–46.0 | Captioned, | sofa · evening · cam close/push · annoyed + phone · fx vein |
+| 35 | 43.1–44.8 | Jordan posts dinner. | sofa · evening · cam face · sad · cat watching |
+| 36 | 44.8–46.0 | Captioned, | sofa · evening · cam close/push · annoyed · fx vein |
 | 37 | 46.0–47.3 | "Cooked from scratch." | void · evening · cam medium/handheld · angry + rant · fx vein |
 | 38 | 47.3–48.5 | I eat crumbs from an | sofa · evening · cam face · chewing + eat · cat judging |
 | 39 | 48.5–49.7 | empty snack bag. | insert · evening · cam medium · snack "CRUMBS" |
@@ -62,16 +62,16 @@
 | 54 | 68.0–69.8 | This time, I close the door | kitchen · late · cam face · tired + reach |
 | 55 | 69.8–70.6 | and my phone | kitchen · late · cam wide/drift · tired |
 | 56 | 70.6–72.1 | buzzes with a reminder. | insert · late · cam medium/push · phone |
-| 57 | 72.1–73.3 | "Buy food." | kitchen · late · cam face/crash · shocked + hold · fx exclaim |
+| 57 | 72.1–73.3 | "Buy food." | kitchen · late · cam face/crash · shocked · fx exclaim |
 | 58 | 73.3–75.6 | Set by me. Two weeks ago. | void · late · cam medium/handheld · shocked + hands_head · fx speedLines |
 | 59 | 75.6–77.1 | Past me knew. | twoShot · late · cam medium · angry · with self (argue) · fx vein |
 | 60 | 77.1–79.0 | Past me did nothing. | stand · late · cam medium/handheld · angry + fist_shake · fx symbols |
 | 61 | 79.0–79.9 | Then | kitchen · late · cam wide · tired + hands_pockets |
 | 62 | 79.9–80.8 | the cat walks in. | cat · late · cam medium · cat watching |
 | 63 | 80.8–82.6 | She stares at the fridge. | cat · late · cam close/push · cat watching |
-| 64 | 82.6–83.7 | Same face as me. | kitchen · late · cam face · dreamy + hands_pockets |
+| 64 | 82.6–83.7 | Same face as me. | kitchen · late · cam face · nervous + hands_pockets |
 | 65 | 83.7–85.3 | So we wait together. | kitchen · late · cam wide/drift · tired + arms_behind · fx zzz |
-| 66 | 85.3–87.1 | Maybe something appeared since then. | kitchen · late · cam face · dreamy + reach · fx stars |
+| 66 | 85.3–87.1 | Maybe something appeared since then. | kitchen · late · cam face · neutral + reach · fx stars |
 
 ## Sekunda po sekundzie
 

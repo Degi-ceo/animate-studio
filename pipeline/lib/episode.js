@@ -8,6 +8,20 @@ const HERO = Object.freeze({ hoodie: '#E9A92B', hair: '#5A3A24', skin: '#F2C4A0'
 const oneOf = (list, v) => (Array.isArray(list) ? list : Object.keys(list)).includes(v);
 const stripTags = (s) => String(s || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
 
+// sceneState: what stays true about a place for the whole episode, so every shot draws it the same way
+// (an empty fridge is empty in every shot, the note on it says the same thing in every shot)
+const lines = (n) => (Array.isArray(n) ? n.map(String) : wrap(String(n || '')));
+function wrap(s, max = 10) { // "NO MORE MIDNIGHT SNACKS!!" -> ["NO MORE", "MIDNIGHT", "SNACKS!!"]
+  const out = []; for (const w of s.trim().split(/\s+/).filter(Boolean)) { const l = out[out.length - 1]; if (l != null && (l + ' ' + w).length <= max) out[out.length - 1] = l + ' ' + w; else out.push(w); }
+  return out;
+}
+const SCENE_STATE = {
+  kitchen: {
+    fridge: { test: (v) => C.FRIDGE_STATES.includes(v), msg: `one of ${C.FRIDGE_STATES.join('|')}` },
+    note: { test: (v) => { const l = lines(v); return l.length >= 1 && l.length <= 3 && l.every((x) => x.trim() && x.length <= 14); }, msg: 'the fridge note: 1-3 lines of up to 14 characters (a list, or one string we wrap)' },
+  },
+};
+
 function validate(ep) {
   const errs = [];
   const err = (path, msg) => errs.push(`${path}: ${msg}`);
@@ -21,6 +35,14 @@ function validate(ep) {
   if (v.tempo != null && !(typeof v.tempo === 'number' && v.tempo >= 0.8 && v.tempo <= 1.3)) err('voice.tempo', 'a number from 0.8 to 1.3 (1.1 = 10% faster, same pitch)');
   for (const k of Object.keys(v.gaps || {})) if (!['inBeat', 'between', 'pause', 'lead'].includes(k) || !(typeof v.gaps[k] === 'number' && v.gaps[k] >= 0 && v.gaps[k] <= 2)) err(`voice.gaps.${k}`, 'inBeat|between|pause|lead: seconds from 0 to 2');
   if (ep.missing_assets != null && !Array.isArray(ep.missing_assets)) err('missing_assets', 'a list of names');
+  const ss = ep.sceneState;
+  if (ss != null) {
+    if (typeof ss !== 'object' || Array.isArray(ss)) err('sceneState', 'an object: { kitchen: { fridge, note } }');
+    else for (const k of Object.keys(ss)) {
+      if (!SCENE_STATE[k]) { err(`sceneState.${k}`, `unknown (one of ${Object.keys(SCENE_STATE).join('|')})`); continue; }
+      for (const [f, ok] of Object.entries(ss[k] || {})) if (!SCENE_STATE[k][f]) err(`sceneState.${k}.${f}`, `unknown (one of ${Object.keys(SCENE_STATE[k]).join('|')})`); else if (ok != null && !SCENE_STATE[k][f].test(ok)) err(`sceneState.${k}.${f}`, SCENE_STATE[k][f].msg);
+    }
+  }
   (ep.beats || []).forEach((b, i) => {
     const P = `beats[${i}]`;
     if (!stripTags(b.say)) err(P + '.say', 'empty narration');
@@ -49,6 +71,14 @@ function validate(ep) {
       if (j > 0 && !s.at) err(Q + '.at', 'every shot after the first in a beat needs at: a word from this beat\'s "say"');
       if (s.at && !words.includes(String(s.at).toLowerCase().replace(/[^a-z0-9ąćęłńóśźż']/g, ''))) err(Q + '.at', `"${s.at}" is not a word of this beat`);
       if (s.turn != null && !(typeof s.turn === 'number' && s.turn >= -1 && s.turn <= 1)) err(Q + '.turn', 'a number from -1 (facing his right) to 1');
+      if (s.targetSide != null && !C.SIDES.includes(s.targetSide)) err(Q + '.targetSide', 'left or right: where the thing he reaches or points at is');
+      if (s.contrast != null && typeof s.contrast !== 'boolean') err(Q + '.contrast', 'true or false (true keeps a smile on a [deadpan]/[sighs] line on purpose)');
+      if (s.companion != null) {
+        const c = typeof s.companion === 'string' ? { who: s.companion } : s.companion || {};
+        if (c.who !== 'cat') err(Q + '.companion', '"cat" or { who: "cat", pose }');
+        else if (c.pose && !C.CAT.includes(c.pose)) err(Q + '.companion.pose', `"${c.pose}" is not one of ${C.CAT.join('|')}`);
+        if (s.scene && !(C.COMPANION_SETS || []).includes(s.scene)) err(Q + '.companion', `"${s.scene}" cannot draw a companion (only ${(C.COMPANION_SETS || []).join('|')})`);
+      }
       if (s.idle != null && s.idle !== 'plain' && !(C.IDLES || []).includes(s.idle)) err(Q + '.idle', `"${s.idle}" is not one of plain|${(C.IDLES || []).join('|')}`);
       const isWord = (w) => words.includes(String(w).toLowerCase().replace(/[^a-z0-9ąćęłńóśźż']/g, ''));
       const ph = s.phone;
@@ -92,6 +122,7 @@ function normalize(ep) {
   e.cast = e.cast || {};
   e.cast.hero = Object.assign({}, e.cast.hero || {}, HERO); // the series look always wins over the JSON
   e.cast.extras = e.cast.extras || {};
+  if (e.sceneState && e.sceneState.kitchen && e.sceneState.kitchen.note != null) e.sceneState.kitchen.note = lines(e.sceneState.kitchen.note).map((l) => l.toUpperCase());
   e.beats.forEach((b) => {
     b.shots = b.shots || [b.shot];
     delete b.shot;
@@ -110,4 +141,4 @@ function normalize(ep) {
 const slugify = (s) => String(s || 'episode').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'episode';
 const narration = (ep, { tags = true } = {}) => ep.beats.map((b) => (tags ? b.say : stripTags(b.say))).join(' ').replace(/\s+/g, ' ').trim();
 
-module.exports = { validate, normalize, slugify, stripTags, narration, HERO };
+module.exports = { validate, normalize, slugify, stripTags, narration, HERO, noteLines: lines };

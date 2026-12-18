@@ -1061,11 +1061,6 @@
    "action": "reach",
    "cam": "close",
    "camMove": "static",
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
-   ],
    "stamp": {
     "text": "CLUNK",
     "at": "close",
@@ -1084,7 +1079,11 @@
      "y": 1200
     }
    ],
-   "end": 2.9
+   "end": 2.9,
+   "auto": {
+    "targetSide": true
+   },
+   "targetSide": "left"
   },
   {
    "scene": "kitchen",
@@ -1096,11 +1095,6 @@
    "turn": 0.5,
    "fx": [
     "question"
-   ],
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
    ],
    "motion": "none",
    "at": 2.9,
@@ -1204,11 +1198,6 @@
    "fx": [
     "sweat"
    ],
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
-   ],
    "motion": "none",
    "in": "cut",
    "at": 9.933333333333334,
@@ -1289,7 +1278,7 @@
    "mood": "excited",
    "action": "reach",
    "cam": "medium",
-   "turn": 0.4,
+   "turn": -0.4,
    "stamp": {
     "text": "FWUMP",
     "at": "door",
@@ -1308,7 +1297,12 @@
      "y": 600
     }
    ],
-   "end": 16.933333333333334
+   "end": 16.933333333333334,
+   "auto": {
+    "targetSide": true,
+    "turn": 0.4
+   },
+   "targetSide": "left"
   },
   {
    "scene": "insert",
@@ -1527,7 +1521,7 @@
    "mood": "nervous",
    "action": "reach",
    "cam": "face",
-   "turn": 0.6,
+   "turn": -0.6,
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -1535,12 +1529,15 @@
    "beat": 13,
    "stamps": [],
    "end": 28.666666666666668,
+   "auto": {
+    "targetSide": true,
+    "turn": 0.6,
+    "punchIns": 1
+   },
+   "targetSide": "left",
    "punchIns": [
     28.205
-   ],
-   "auto": {
-    "punchIns": 1
-   }
+   ]
   },
   {
    "at": 28.666666666666668,
@@ -1672,26 +1669,24 @@
    "action": "reach",
    "cam": "face",
    "camMove": "push",
-   "turn": 0.6,
+   "turn": -0.6,
    "fx": [
     "sweat"
-   ],
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
    ],
    "motion": "none",
    "in": "cut",
    "beat": 16,
    "stamps": [],
    "end": 38.46666666666667,
+   "auto": {
+    "targetSide": true,
+    "turn": 0.6,
+    "punchIns": 1
+   },
+   "targetSide": "left",
    "punchIns": [
     37.884
-   ],
-   "auto": {
-    "punchIns": 1
-   }
+   ]
   },
   {
    "scene": "kitchen",
@@ -1701,11 +1696,6 @@
    "cam": "wide",
    "camMove": "drift",
    "turn": 0.5,
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
-   ],
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -1782,7 +1772,7 @@
    "scene": "sofa",
    "time": "evening",
    "mood": "sad",
-   "action": "phone",
+   "action": "idle",
    "cam": "face",
    "cat": "watching",
    "snacks": 0,
@@ -1798,13 +1788,16 @@
    "in": "cut",
    "beat": 19,
    "stamps": [],
-   "end": 44.766666666666666
+   "end": 44.766666666666666,
+   "auto": {
+    "action": "phone"
+   }
   },
   {
    "scene": "sofa",
    "time": "evening",
    "mood": "annoyed",
-   "action": "phone",
+   "action": "idle",
    "cam": "close",
    "camMove": "push",
    "snacks": 0,
@@ -1823,7 +1816,10 @@
    "at": 44.766666666666666,
    "beat": 20,
    "stamps": [],
-   "end": 46
+   "end": 46,
+   "auto": {
+    "action": "phone"
+   }
   },
   {
    "at": 46,
@@ -1922,11 +1918,6 @@
    "action": "arms_crossed",
    "cam": "medium",
    "turn": -0.5,
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
-   ],
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -1941,11 +1932,6 @@
    "action": "hand_hip",
    "cam": "face",
    "turn": -0.5,
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
-   ],
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -1961,11 +1947,6 @@
    "action": "idle",
    "cam": "wide",
    "camMove": "drift",
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
-   ],
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -1996,11 +1977,6 @@
    "mood": "neutral",
    "action": "hands_pockets",
    "cam": "medium",
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
-   ],
    "stamp": {
     "text": "HMMMM",
     "at": "hums",
@@ -2099,11 +2075,6 @@
    "action": "arms_behind",
    "cam": "face",
    "turn": 0.3,
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
-   ],
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -2226,7 +2197,11 @@
      "y": 1150
     }
    ],
-   "end": 69.83333333333333
+   "end": 69.83333333333333,
+   "auto": {
+    "targetSide": true
+   },
+   "targetSide": "left"
   },
   {
    "scene": "kitchen",
@@ -2235,11 +2210,6 @@
    "action": "idle",
    "cam": "wide",
    "camMove": "drift",
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
-   ],
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -2287,8 +2257,7 @@
    "scene": "kitchen",
    "time": "late",
    "mood": "shocked",
-   "action": "hold",
-   "prop": "phone",
+   "action": "idle",
    "cam": "face",
    "camMove": "crash",
    "in": "zoom",
@@ -2320,7 +2289,10 @@
      "hit": true
     }
    ],
-   "end": 73.26666666666667
+   "end": 73.26666666666667,
+   "auto": {
+    "action": "hold"
+   }
   },
   {
    "scene": "void",
@@ -2405,11 +2377,6 @@
    "mood": "tired",
    "action": "hands_pockets",
    "cam": "wide",
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
-   ],
    "fx": [],
    "motion": "none",
    "in": "cut",
@@ -2470,22 +2437,21 @@
   {
    "scene": "kitchen",
    "time": "late",
-   "mood": "dreamy",
+   "mood": "nervous",
    "action": "hands_pockets",
    "cam": "face",
    "turn": -0.3,
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
-   ],
+   "companion": "cat",
    "fx": [],
    "motion": "none",
    "in": "cut",
    "at": 82.63333333333334,
    "beat": 38,
    "stamps": [],
-   "end": 83.7
+   "end": 83.7,
+   "auto": {
+    "mood": "dreamy"
+   }
   },
   {
    "scene": "kitchen",
@@ -2497,14 +2463,10 @@
    "fx": [
     "zzz"
    ],
-   "note": [
-    "NO",
-    "SNACKING",
-    "AFTER 8"
-   ],
    "hud": {
     "HOPE": "!1%"
    },
+   "companion": "cat",
    "motion": "none",
    "in": "cut",
    "at": 83.7,
@@ -2515,11 +2477,11 @@
   {
    "scene": "kitchen",
    "time": "late",
-   "mood": "dreamy",
+   "mood": "neutral",
    "action": "reach",
    "cam": "face",
    "in": "whip",
-   "turn": 0.5,
+   "turn": -0.5,
    "fx": [
     "stars"
    ],
@@ -2533,12 +2495,16 @@
    "beat": 40,
    "stamps": [],
    "end": 87.06666666666666,
+   "auto": {
+    "mood": "dreamy",
+    "targetSide": true,
+    "turn": 0.5,
+    "punchIns": 1
+   },
+   "targetSide": "left",
    "punchIns": [
     85.902
-   ],
-   "auto": {
-    "punchIns": 1
-   }
+   ]
   }
  ],
  "TITLES": [
@@ -3371,7 +3337,17 @@
     "pants": "#5D6470"
    }
   },
-  "tv": null
+  "tv": null,
+  "sceneState": {
+   "kitchen": {
+    "fridge": "empty",
+    "note": [
+     "NO",
+     "SNACKING",
+     "AFTER 8"
+    ]
+   }
+  }
  },
  "beats": [
   {

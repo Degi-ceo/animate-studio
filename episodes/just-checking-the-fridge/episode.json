@@ -87,11 +87,6 @@
         "action": "reach",
         "cam": "close",
         "camMove": "static",
-        "note": [
-          "NO",
-          "SNACKING",
-          "AFTER 8"
-        ],
         "stamp": {
           "text": "CLUNK",
           "at": "close",
@@ -115,11 +110,6 @@
           "turn": 0.5,
           "fx": [
             "question"
-          ],
-          "note": [
-            "NO",
-            "SNACKING",
-            "AFTER 8"
           ]
         },
         {
@@ -191,11 +181,6 @@
           "camMove": "dutch",
           "fx": [
             "sweat"
-          ],
-          "note": [
-            "NO",
-            "SNACKING",
-            "AFTER 8"
           ]
         },
         {
@@ -508,11 +493,6 @@
           "turn": 0.6,
           "fx": [
             "sweat"
-          ],
-          "note": [
-            "NO",
-            "SNACKING",
-            "AFTER 8"
           ]
         }
       ]
@@ -527,12 +507,7 @@
           "action": "arms_behind",
           "cam": "wide",
           "camMove": "drift",
-          "turn": 0.5,
-          "note": [
-            "NO",
-            "SNACKING",
-            "AFTER 8"
-          ]
+          "turn": 0.5
         },
         {
           "at": "up",
@@ -692,12 +667,7 @@
           "mood": "suspicious",
           "action": "arms_crossed",
           "cam": "medium",
-          "turn": -0.5,
-          "note": [
-            "NO",
-            "SNACKING",
-            "AFTER 8"
-          ]
+          "turn": -0.5
         }
       ]
     },
@@ -709,12 +679,7 @@
         "mood": "smug",
         "action": "hand_hip",
         "cam": "face",
-        "turn": -0.5,
-        "note": [
-          "NO",
-          "SNACKING",
-          "AFTER 8"
-        ]
+        "turn": -0.5
       }
     },
     {
@@ -729,12 +694,7 @@
           "mood": "neutral",
           "action": "idle",
           "cam": "wide",
-          "camMove": "drift",
-          "note": [
-            "NO",
-            "SNACKING",
-            "AFTER 8"
-          ]
+          "camMove": "drift"
         },
         {
           "at": "Listening",
@@ -758,11 +718,6 @@
           "mood": "neutral",
           "action": "hands_pockets",
           "cam": "medium",
-          "note": [
-            "NO",
-            "SNACKING",
-            "AFTER 8"
-          ],
           "stamp": {
             "text": "HMMMM",
             "at": "hums",
@@ -826,12 +781,7 @@
           "mood": "sleepy",
           "action": "arms_behind",
           "cam": "face",
-          "turn": 0.3,
-          "note": [
-            "NO",
-            "SNACKING",
-            "AFTER 8"
-          ]
+          "turn": 0.3
         },
         {
           "at": "Surprise",
@@ -931,12 +881,7 @@
           "mood": "tired",
           "action": "idle",
           "cam": "wide",
-          "camMove": "drift",
-          "note": [
-            "NO",
-            "SNACKING",
-            "AFTER 8"
-          ]
+          "camMove": "drift"
         },
         {
           "at": "buzzes",
@@ -1058,12 +1003,7 @@
           "time": "late",
           "mood": "tired",
           "action": "hands_pockets",
-          "cam": "wide",
-          "note": [
-            "NO",
-            "SNACKING",
-            "AFTER 8"
-          ]
+          "cam": "wide"
         },
         {
           "at": "cat",
@@ -1101,11 +1041,7 @@
         "action": "hands_pockets",
         "cam": "face",
         "turn": -0.3,
-        "note": [
-          "NO",
-          "SNACKING",
-          "AFTER 8"
-        ]
+        "companion": "cat"
       }
     },
     {
@@ -1120,14 +1056,10 @@
         "fx": [
           "zzz"
         ],
-        "note": [
-          "NO",
-          "SNACKING",
-          "AFTER 8"
-        ],
         "hud": {
           "HOPE": "!1%"
-        }
+        },
+        "companion": "cat"
       }
     },
     {
@@ -1173,5 +1105,15 @@
   "format": "9:16",
   "voice": {
     "tempo": 1.1
+  },
+  "sceneState": {
+    "kitchen": {
+      "fridge": "empty",
+      "note": [
+        "NO",
+        "SNACKING",
+        "AFTER 8"
+      ]
+    }
   }
 }

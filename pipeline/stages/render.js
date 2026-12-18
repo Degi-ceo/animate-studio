@@ -61,16 +61,33 @@ function glitches(file, tl, fps = 30) {
   const band = wide ? [0.74, 0.92] : [0.62, 0.8];
   const c0 = Math.floor(H * band[0]) * W, c1 = Math.ceil(H * band[1]) * W, px = W * H - (c1 - c0);
   for (let i = 1; i < n; i++) { let s = 0; const a = (i - 1) * W * H, b = i * W * H; for (let k = 0; k < W * H; k++) if (k < c0 || k >= c1) s += Math.abs(buf[b + k] - buf[a + k]); d[i - 1] = s / px; }
-  const ev = require('../lib/shotlist').events(tl);
-  // a camera punch-in must be gentle enough to pass on its own: it explains nothing
+  return flag(d, tl, fps);
+}
+
+// camera effects shake the whole frame on purpose (handheld, shake, crash, speed lines, a punch-in): on those
+// frames a jump must be CAM_K times bigger than elsewhere to count, so a real glitch inside them is still caught
+const CAM_K = 2.5;
+const CAM_MOVES = new Set(['handheld', 'crash', 'dutch']), CAM_FX = new Set(['handheld', 'shake', 'speedLines']);
+function camFx(tl) {
+  const spans = [];
+  for (const s of tl.SHOTS || []) {
+    if (CAM_MOVES.has(s.camMove) || (s.fx || []).some((f) => CAM_FX.has(f))) spans.push([s.at, s.end]);
+    for (const p of s.punchIns || []) spans.push([p - 0.15, p + 0.5]);
+  }
+  return (t) => spans.some(([a, b]) => t >= a && t <= b);
+}
+// d[i]: the mean grey-level change from frame i to frame i+1 -> the unexplained jumps
+function flag(d, tl, fps = 30) {
+  const ev = require('../lib/shotlist').events(tl), cam = camFx(tl);
+  // a camera punch-in must be gentle enough to pass on its own: it explains nothing (it only raises the bar)
   const explained = (t) => ev.some((e) => { if (e.kind === 'punch') return false; const after = e.kind === 'overlay' ? 0.6 : e.kind === 'cut' ? 0.35 : 0.3; return t >= e.t - 0.12 && t <= e.t + after; });
   const out = [];
   for (let i = 0; i < d.length; i++) {
     const win = Array.from(d.slice(Math.max(0, i - 15), Math.min(d.length, i + 16))).sort((x, y) => x - y), med = win[win.length >> 1];
-    const t = (i + 1) / fps;
-    if (d[i] > Math.max(4, med * 3) && !explained(t)) {
+    const t = (i + 1) / fps, onCam = cam(t);
+    if (d[i] > Math.max(4, med * 3) * (onCam ? CAM_K : 1) && !explained(t)) {
       const last = out[out.length - 1];
-      if (last && t - last.to < 0.15) { last.to = t; last.peak = Math.max(last.peak, d[i]); } else out.push({ from: t, to: t, peak: d[i] });
+      if (last && t - last.to < 0.15) { last.to = t; last.peak = Math.max(last.peak, d[i]); } else out.push({ from: t, to: t, peak: d[i], camFx: onCam || undefined });
     }
   }
   return out;
@@ -79,4 +96,4 @@ function glitches(file, tl, fps = 30) {
 // qa lives in stages/qa.js (kept here too for older callers)
 const qa = (ctx) => require('./qa').run(ctx);
 
-module.exports = { run, stills, qa, stageStudio, glitches, engine };
+module.exports = { run, stills, qa, stageStudio, glitches, flag, camFx, CAM_K, engine };

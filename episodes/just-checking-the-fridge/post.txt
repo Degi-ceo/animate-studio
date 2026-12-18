@@ -4,7 +4,11 @@ HASHTAGS: #storytime #relatable #animation #fridge #justchecking
 DURATION: 87.07 s
 LOUDNESS: -14 LUFS, true peak -1.9 dBTP
 QA: PASS with warnings
-  ⚠ 1 possible animation glitch(es) (sudden jumps mid-shot): 74.27 s  → check with: stills <slug> <t>
+  ⚠ beats[19].shots[1]: the phone overlay is his phone: the score drops the phone in his hand for this shot (no double phone)
+  ⚠ beats[20].shots[0]: the phone overlay is his phone: the score drops the phone in his hand for this shot (no double phone)
+  ⚠ beats[32]: the phone overlay is his phone: the score drops the phone in his hand for this shot (no double phone)
+  ⚠ beats[38].mood: "dreamy" on a [whispering] line: the score draws "nervous" instead (contrast: true keeps the smile on purpose)
+  ⚠ beats[40].mood: "dreamy" on a [deadpan] line: the score draws "neutral" instead (contrast: true keeps the smile on purpose)
 VIDEO: episodes/just-checking-the-fridge/just-checking-the-fridge.mp4
 SHOTSHEET: episodes/just-checking-the-fridge/shotsheet.jpg
 

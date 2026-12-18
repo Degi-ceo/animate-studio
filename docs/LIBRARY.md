@@ -33,6 +33,8 @@ Serwer studia czyta pluginy na nowo przy każdym zapytaniu, więc nie trzeba go 
     anchors: { face: [540, 1080] },              // gdzie jest twarz na planie: tu celuje kamera
     tags: ['hero', 'outdoor'],                   // 'hero' = bohater w kadrze (telefon pojawia się z boku)
     wideSafe: true,                              // tło sięga za krawędzie planu: działa w 16:9 "wide"
+    target: 'left',                              // gdzie stoi obiekt sceny: reach/point celują w tę stronę (shot.targetSide nadpisuje)
+    companion: true,                             // set umie narysować kota obok bohatera (shot.companion: "cat")
     // cam: { zoom: { close: 1.2, '*': 1.0 }, lockY: 930 },  // opcjonalnie: własne zoomy, stała wysokość kadru
     // cam: { keep: { bedClock: [870, 950, 1050, 1060] } },  // opcjonalnie: gdy ujęcie ma to pole, ten prostokąt zostaje w kadrze
     // tv: true,                                 // scena pokazuje telewizor (screen{} z ujęcia)

@@ -35,8 +35,9 @@ function catalogue() {
 }
 
 function systemPrompt(root) {
-  const W = require('../lib/config').target().words;
-  const tpl = fs.readFileSync(path.join(__dirname, '../prompts/write.md'), 'utf8').replace(/180-205/g, `${W.min}-${W.max}`);
+  const P = require('../lib/config').profile(), W = P.words; // the studio's default voice: its measured reading speed
+  const tpl = fs.readFileSync(path.join(__dirname, '../prompts/write.md'), 'utf8').replace(/180-205/g, `${W.min}-${W.max}`)
+    .replace(/\{\{WPS\}\}/g, String(P.wps)).replace(/\{\{VOICE\}\}/g, P.name).replace(/\{\{SECONDS\}\}/g, `${Math.round(W.min / P.wps)}-${Math.round(W.max / P.wps)}`);
   const example = fs.readFileSync(path.join(root, 'examples/just-one-episode/episode.json'), 'utf8');
   return tpl.replace('{{CATALOGUE}}', catalogue()).replace('{{EXAMPLE}}', example);
 }
@@ -65,7 +66,7 @@ async function run(ctx) {
   G.clear(ctx);
   if (ep.post) fs.writeFileSync(ctx.file('post.txt'), `${ep.post.caption || ''}\n\n${(ep.post.hashtags || []).join(' ')}\n`);
   const words = G.wordCount(ep);
-  ctx.log(`"${ep.title}": ${ep.beats.length} beats, ${words} words (~${Math.round(words / 2.9)} s), ${r.attempts} attempt(s)`);
+  ctx.log(`"${ep.title}": ${ep.beats.length} beats, ${words} words (~${Math.round(words / require('../lib/config').profile(ep).wps)} s), ${r.attempts} attempt(s)`);
   return ep;
 }
 

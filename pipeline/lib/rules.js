@@ -38,6 +38,10 @@ function hero(ep) {
 
 function episode(ep) {
   const errors = hero(ep), warnings = [];
+  const A = require('./acting');
+  const kit = (ep.sceneState && ep.sceneState.kitchen) || {}, want = kit.note ? require('./episode').noteLines(kit.note).join(' ').toUpperCase() : null;
+  const bare = []; // kitchen shots that would fall back to the default note
+  const notes = new Map(); // note text -> first place it shows (without a sceneState note, two different notes are a slip)
   let time = 'day', shown = null; // shown: the last clock on screen, in force until a new clock or a time jump
   ep.beats.forEach((b, bi) => (b.shots || [b.shot]).forEach((s, si) => {
     const P = `beats[${bi}]${b.shots && b.shots.length > 1 ? `.shots[${si}]` : ''}`;
@@ -52,11 +56,22 @@ function episode(ep) {
       const part = partOfDay(s[field], assumeAM);
       if (part && !ALLOWED[part].includes(time)) errors.push(`${P}.${field}: "${s[field]}" does not fit time "${time}" (use ${ALLOWED[part].join(' or ')})`);
     }
+    if (s.note) {
+      const n = [].concat(s.note).join(' ').toUpperCase();
+      if (want && n !== want) errors.push(`${P}.note: "${n}" differs from sceneState.kitchen.note "${want}": drop the shot's note (the sceneState one is drawn) or change sceneState`);
+      if (!notes.has(n)) notes.set(n, P);
+    } else if (!want && s.scene === 'kitchen' && !s.fridgeOpen && !s.open) bare.push(P);
+    if (kit.fridge === 'empty' && s.scene === 'fridgeInside' && s.full) errors.push(`${P}.full: sceneState.kitchen.fridge is "empty"`);
+    const clash = A.toneClash(b.say, s);
+    if (clash) warnings.push(`${P}.mood: "${s.mood}" on a [${clash.tag}] line: the score draws "${clash.mood}" instead (contrast: true keeps the smile on purpose)`);
+    if (s.phone && A.holdsPhone(s)) warnings.push(`${P}: the phone overlay is his phone: the score drops the phone in his hand for this shot (no double phone)`);
     if (s.title && s.clock) errors.push(`${P}: a title and a clock in the same shot collide: give one of them its own shot`);
     if (s.prop && !C.PROPS.includes(s.prop)) errors.push(`${P}.prop: "${s.prop}" is not in the catalogue (${C.PROPS.join('|')}): list it in missing_assets instead`);
     if (s.hold && !C.PROPS.includes(s.hold)) errors.push(`${P}.hold: "${s.hold}" is not in the catalogue (${C.PROPS.join('|')})`);
     if (s.object && !C.OBJECTS.includes(s.object)) errors.push(`${P}.object: "${s.object}" is not in the catalogue (${C.OBJECTS.join('|')}): list it in missing_assets instead`);
   }));
+  if (!want && notes.size && bare.length) warnings.push(`${bare.join(', ')}: no note, so the default one is drawn there, not "${[...notes.keys()][0]}": set sceneState.kitchen.note once`);
+  if (!want && notes.size > 1) warnings.push(`the fridge note changes between shots (${[...notes].map(([n, p]) => `"${n}" at ${p}`).join(', ')}): set sceneState.kitchen.note once`);
   return { errors, warnings };
 }
 

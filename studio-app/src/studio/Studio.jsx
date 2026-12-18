@@ -65,7 +65,7 @@ export default function Studio({ slug }) {
   const savedView = useMemo(() => savedTl && { ...savedTl, beats: beatSpans(savedTl.SHOTS) }, [savedTl]);
   const tlFor = useMemo(() => (mode === 'final' || !live ? savedView : { DURATION: live.DURATION, MUSIC: live.MUSIC, SFX: live.SFX, SHOTS: live.SHOTS, beats: live.beats, format: savedTl && savedTl.format }), [mode, live, savedView, savedTl]);
   const estimated = !tlFor && draft;
-  const spans = useMemo(() => (tlFor ? tlFor.beats : draft ? estimateSpans(draft.beats) : []), [tlFor, draft]);
+  const spans = useMemo(() => (tlFor ? tlFor.beats : draft ? estimateSpans(draft.beats, check && check.wps) : []), [tlFor, draft, check]);
   const D = tlFor ? tlFor.DURATION : spans.length ? spans[spans.length - 1].end : 60;
   const music = useMemo(() => {
     if (tlFor && tlFor.MUSIC && tlFor.MUSIC.length) return tlFor.MUSIC.map((m, i) => ({ ...m, end: i < tlFor.MUSIC.length - 1 ? tlFor.MUSIC[i + 1].t : D }));
@@ -194,7 +194,7 @@ function TopBar({ ep, draft, check, target, ms, dirty, saving, running, job, pct
             <div className={`w-2.5 h-2.5 rounded-full bg-gradient-to-r ${ms.gradient} shrink-0`} style={{ boxShadow: `0 0 12px ${ms.bar}` }} />
             <h1 className="text-[15px] font-bold tracking-tight text-white truncate">{ep.title}</h1>
           </div>
-          <div title={`${target ? `${target.label} · ` : ''}${hint} · counted live from the draft (~2.86 words/s after tightening)`}
+          <div title={`${target ? `${target.label} · ` : ''}${hint} · counted live from the draft (${c.voice || 'voice'}: ~${c.wps || 2.86} words/s after tightening)`}
             className={`flex items-center gap-2.5 px-3 py-1.5 rounded-full text-[11px] font-mono border backdrop-blur-md transition shrink-0 ${good ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.2)]' : 'bg-[#121629]/80 border-indigo-400/25 text-slate-300'}`}>
             <span className="text-white font-semibold">{known ? w : '–'}/{r.min}–{r.max}w</span>
             <span className="text-white/20">·</span>

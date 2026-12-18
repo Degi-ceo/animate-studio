@@ -278,6 +278,7 @@
         if (sh.scene === 'bed') { o.x = 800; o.y = (st.y ?? 700) + 120; } // the face sits left in bed shots: the wall on the right is free
         else { o.x = st.x == null ? 270 : st.x > 540 ? Math.min(1080 - st.x, 330) : Math.min(st.x, 330); o.y = (st.y ?? 700) + 160; }
       }
+      else if (sh.scene === 'insert' && st.x == null) o.x = 320; // a close-up's prop sits mid-frame: the sound word goes beside it, not on it
       return o;
     })).filter((st) => st.text);
     const sx = W / 1080, sy = H / 1920, ss = FMT.stampScale;

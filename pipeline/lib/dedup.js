@@ -38,7 +38,7 @@ function gags(ep) {
 
 // one record per episode folder (folders without episode.json and idea.json are not episodes yet)
 function history(root, { exclude = [] } = {}) {
-  const dir = path.join(root, 'episodes');
+  const dir = require('./paths').episodes(root);
   if (!fs.existsSync(dir)) return [];
   const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } };
   return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && !exclude.includes(d.name)).map((d) => {

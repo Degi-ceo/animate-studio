@@ -24,18 +24,31 @@ pipeline/                 the production line: node pipeline/cli.js run <slug> [
   stages/qa.js            sheet, loudness, pacing, glitches, file size, rules → qa.txt (rule errors fail)
   lib/episode.js          schema validation + normalize
   lib/repair.js           bounded auto-repair (maxRetries 2): only violations + current JSON go back to Claude
-  lib/gate.js             the hard gate before ElevenLabs: schema + rules + 180-205 words (~1:05) + no narration about
+  lib/gate.js             the hard gate before ElevenLabs: schema + rules + the voice's word window + no narration about
                           missing_assets; blocked.json
+  lib/config.js           Settings + voice tempo PROFILES (per voiceId:model): Elliot/eleven_v3 reads ~2.05 words/s →
+                          61 s+ = 135-155 words at 1.0x (scaled by voice.tempo); unmeasured voices: generic 180-205
+                          (2.86 w/s). gate, write prompt ({{WPS}}), /validate and the UI estimate all read it
+  lib/acting.js           applied in score (sh.auto records it): [deadpan]/[sighs]/… lines never wear a wide smile
+                          (contrast: true opts out); a phone overlay drops the phone in his hand; reach/point aim at
+                          the set's target (manifest target: kitchen = left) and the body turns with the arm
+  lib/doctor.js           `cli.js doctor [--offline]`: free pre-flight: key shape + free status reads (masked, never
+                          printed), user_read, TTS route (API vs connector --audio/--words), stray files under
+                          episodes/, temp key files in scratch folders (warn only, never deletes)
+  lib/paths.js            episodes dir (ANIMATE_EPISODES overrides: test:ui runs on a temp copy)
   lib/dedup.js            series memory: past titles/ideas, every spoken line and on-screen gag (ideate + write)
   lib/costs.js            FREE / PAID per step + usage estimate (CLI --dry-run and /api/stages)
   lib/missing.js          episodes/missing-assets.json (count + slugs)
   lib/post.js             post.txt publishing pack
-  lib/rules.js            story logic: clock vs time, time continuity, catalogue-only props/objects, title+clock, min shot 0.65 s,
+  lib/rules.js            story logic: sceneState note vs shot notes, deadpan smile / double phone warnings, clock vs time, time continuity, catalogue-only props/objects, title+clock, min shot 0.65 s,
                           hero palette is a series constant (episode.HERO: mustard hoodie)
   lib/tighten.js          pause trimming + atempo with the word-time map
   lib/align.js            script beats ↔ spoken words
   tools/shotsheet.js      one frame per shot (+ --pair before/after): the review sheet for every visual change
   tools/actsheet.js       action × turn grid on one set (--actions, --turns, --scene, --mood, --cam): acting review
+  stages/sound.js         sidechain: music −5.2 dB and sfx −3.7 dB under every spoken word (DUCK), −14 LUFS master
+  stages/render.js        glitches(): frames of handheld/crash/dutch, shake/handheld/speedLines fx and punch-ins need a
+                          2.5× bigger jump (CAM_K) to count; real glitches inside them are still flagged
   lib/direct.js           camera director (in score): fills unset camMove (opening ease-in, push/drift on long
                           shots) and rationed punch-ins on punch words (1/shot, ≥2.5 s apart); sh.auto marks it
 studio/                   the renderer (runs in the browser)
@@ -79,6 +92,11 @@ assets/audio/             optional samples: music/<mood>, sfx/<name> (see its RE
 - Autopilot `--auto`/`--draft` calls paid APIs: only with the user's OK. `--dry-run` is free.
 - Never edit `vo.mp3` / `words.json` by hand: change `voice.tempo` / `voice.gaps` / a beat's `pause` in episode.json.
 - `timeline.json` and `build/` are generated: edit episode.json and re-run `--from score`.
+- Scene continuity lives in episode.json `sceneState` (e.g. `kitchen: { fridge: "empty"|"full", note: [≤3 lines] }`):
+  every shot and insert draws it the same way; a shot `note` that contradicts it fails `check`. Put the cat next to
+  the hero with `companion: "cat"` (sets with manifest companion: true; the kitchen puts her on the fridge).
+- Before a paid run: `node pipeline/cli.js doctor`. The word window depends on the voice: add a measured
+  PROFILES entry in lib/config.js for a new voice/model instead of changing the generic TARGETS.
 - Determinism: frames are a pure function of t. Use `U.hash`, never `Math.random`.
 - Visual changes: make a before/after with `node pipeline/tools/shotsheet.js <slug> --pair` and look at it.
 - Work in sprints and stop for the user's acceptance after each one.
@@ -88,7 +106,9 @@ assets/audio/             optional samples: music/<mood>, sfx/<name> (see its RE
 
 ```
 npm test                                         tighten + rules + autopilot (mocked) + server tests
-npm run test:ui                                  UI end-to-end audit in headless Chromium (free; needs Playwright)
+npm run test:ui                                  UI end-to-end audit in headless Chromium (free; needs Playwright); runs on a
+                                                 temp copy of episodes/, cleaned up on exit, SIGINT/SIGTERM and UI_TIMEOUT
+node pipeline/cli.js doctor                      free pre-flight (keys, TTS route, stray files, temp keys)
 npm run test:ui:all                              the same in Chromium, WebKit and Firefox (UI_BROWSER=webkit|firefox for one)
 node pipeline/cli.js autopilot --dry-run --auto  the plan and usage estimate (no API calls)
 node pipeline/cli.js check <slug>                schema + rules

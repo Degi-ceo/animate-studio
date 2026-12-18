@@ -106,14 +106,13 @@ route('PUT', /^\/api\/episodes\/([a-z0-9-]+)\/episode$/, async (req, m) => {
   return S.detail(m[1]);
 });
 // live validation of an unsaved script (Beats Editor): every gate check, mapped to its beat, nothing written
-const WPS = 2.86; // spoken words per second after tightening (pipeline/lib/gate.js)
 function check(ep) {
   require('../pipeline/catalog').reload();
   const G = require('../pipeline/lib/gate'), list = G.script(JSON.parse(JSON.stringify(ep)));
   const errors = list.map((msg) => { const m = /beats\[(\d+)\]/.exec(msg) || /\bbeat (\d+)\b/i.exec(msg); return { beat: m ? +m[1] : null, msg }; });
   let words = 0; try { words = G.wordCount(ep); } catch (e) { words = 0; }
-  const range = G.range();
-  return { ok: !errors.length, errors, words, range, estSeconds: +(words / WPS).toFixed(1), inWindow: words >= range.min && words <= range.max };
+  const P = require('../pipeline/lib/config').profile(ep), range = P.words; // this voice's measured reading speed
+  return { ok: !errors.length, errors, words, range, voice: P.name, wps: P.wps, estSeconds: +(words / P.wps).toFixed(1), inWindow: words >= range.min && words <= range.max };
 }
 route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/validate$/, async (req, m) => { S.dirOf(m[1]); const b = await body(req); if (!b || !Array.isArray(b.beats)) throw Object.assign(new Error('send the episode (with beats)'), { status: 400 }); return check(b); });
 // live preview of an unsaved script: re-score it against the recorded words into build/live/ (free, nothing saved)

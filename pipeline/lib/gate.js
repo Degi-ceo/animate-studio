@@ -5,10 +5,11 @@ const E = require('./episode');
 const R = require('./rules');
 const { GateError } = require('./repair');
 
-// the word window comes from the length target (Settings): 61 s+ → 180-205 words (≈ 63-72 s after tightening,
-// 2.86 words/s, aim ~1:05); ~50 s → 140-160. WORDS is read on use, so a changed target applies at once.
+// the word window comes from the length target (Settings) AND the voice that will read it (config.profile):
+// Elliot on eleven_v3 reads ~2.05 words/s, so 61 s+ → 135-155 words at 1.0x; an unmeasured voice gets the
+// generic 180-205 (2.86 words/s). voice.tempo scales the window. Read on use, so a changed setting applies at once.
 const C = require('./config');
-const range = () => C.target().words;
+const range = (ep) => C.profile(ep).words;
 
 // every word the engine can draw: catalogue names and the words its scene/action/motion descriptions use
 let VOCAB = null;
@@ -45,8 +46,8 @@ function script(ep) {
   errs.push(...R.episode(E.normalize(JSON.parse(JSON.stringify(ep)))).errors);
   errs.push(...missingTalk(ep));
   const n = wordCount(ep);
-  const WORDS = range();
-  if (n < WORDS.min || n > WORDS.max) errs.push(`narration: ${n} spoken words, must be ${WORDS.min}-${WORDS.max} (${n < WORDS.min ? 'add' : 'cut'} ${n < WORDS.min ? WORDS.min - n : n - WORDS.max})`);
+  const WORDS = range(ep);
+  if (n < WORDS.min || n > WORDS.max) errs.push(`narration: ${n} spoken words, must be ${WORDS.min}-${WORDS.max} for ${C.profile(ep).name} at ${C.profile(ep).tempo}x (${n < WORDS.min ? 'add' : 'cut'} ${n < WORDS.min ? WORDS.min - n : n - WORDS.max})`);
   return errs;
 }
 

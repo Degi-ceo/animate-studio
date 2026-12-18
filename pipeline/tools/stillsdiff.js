@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), { spawnSync } = require('child
 const [slug, ref] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const save = process.argv.includes('--save');
 if (!slug || !ref) { console.error('usage: stillsdiff.js <slug> <refDir> [--save]'); process.exit(2); }
-const root = path.join(__dirname, '..', '..'), ep = path.join(root, 'episodes', slug);
+const root = path.join(__dirname, '..', '..'), ep = path.join(require('../lib/paths').episodes(root), slug);
 const D = JSON.parse(fs.readFileSync(path.join(ep, 'timeline.json'), 'utf8')).DURATION;
 const ts = []; for (let t = 0.4; t < D; t += 1.1) ts.push(t.toFixed(2));
 fs.rmSync(path.join(ep, 'build/out/stills'), { recursive: true, force: true });

@@ -54,6 +54,8 @@ function build(ep, words, { fps = 30 } = {}) {
   });
   // close the shots, then derive overlays and their sounds
   shots.forEach((sh, i) => { sh.end = i + 1 < shots.length ? shots[i + 1].at : DURATION; });
+  // acting rules: the face follows the voice tag, no phone in hand under a phone overlay, gestures aim at the set's target
+  require('../lib/acting').apply(shots, ep.beats);
   // the camera director fills the moves the episode left open (punch-ins, push/drift, the opening ease-in)
   if (ep.director !== false) require('../lib/direct').direct(shots, words, new Set((ep.punch || []).flatMap((w) => tokens(w))));
   // the flop's alarm clock tells the time last shown on screen (2:00 AM → "2:00"), never a fixed 6:05
@@ -120,7 +122,7 @@ function build(ep, words, { fps = 30 } = {}) {
     title: ep.title, slug: ep.slug, format: ep.format || '9:16', fps, DURATION, alignQuality: beats.quality,
     WORDS, PUNCH: [...punch], SHOTS: shots, TITLES: titles, TIMES: times, PHONES: phones, HUD: hud, FLASH: flash.sort((a, b) => a - b), REWIND: rewind,
     SFX: sfx.filter((x) => x.t >= 0 && x.t < DURATION).sort((a, b) => a.t - b.t), MUSIC: music, markers,
-    EPISODE: { cast: ep.cast, tv: ep.tv || null },
+    EPISODE: { cast: ep.cast, tv: ep.tv || null, sceneState: ep.sceneState || null },
     beats: beats.map((b, i) => ({ i, start: b.start, end: b.end })),
     late,
   };
