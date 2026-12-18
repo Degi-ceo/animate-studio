@@ -32,7 +32,7 @@
         G.poly(ctx, [[255, 1390], [425, 1390], [390, 1250], [290, 1250]], { fill: mode === 'day' ? '#EADFC8' : '#F6D98A', lw: 6, seed: 1761, stroke: INK });
         if (mode !== 'day') Wd.light(ctx, 'late', { x: 340, y: 1330, r: 460 });
       }
-      else if (room === 'kitchen') Wd.kitchen(ctx, t, 0, {});
+      else if (room === 'kitchen') Wd.kitchen(ctx, t, 0, { noteDy: 200 }); // close-up: the note sits below the HUD
       else sofaRoom(ctx, t, Object.assign({}, sh, { cat: 'none' }), () => {});
       if (room !== 'living') { // a nightstand top / kitchen counter to land on
         G.rrect(ctx, X0 - 20, 1520, XW + 40, 520, 18, { fill: room === 'bedroom' ? '#A86A3E' : '#D9C9A8', lw: 6, seed: 1730, stroke: INK });

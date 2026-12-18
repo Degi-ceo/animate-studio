@@ -300,7 +300,7 @@
       G.line(ctx, [[fx, fy + 330], [fx + fw, fy + 330]], { lw: 6, seed: 1031 });
       G.rrect(ctx, fx + fw - 60, fy + 120, 22, 160, 10, o6('#B8C2CC', 1032)); G.rrect(ctx, fx + fw - 60, fy + 400, 22, 220, 10, o6('#B8C2CC', 1033));
       // note + magnets
-      ctx.save(); ctx.translate(fx + 320, fy + 560); ctx.rotate(-0.06); // on the right half of the door: the kitchen zoom never cuts its first word
+      ctx.save(); ctx.translate(fx + 320, fy + 560 + (o.noteDy || 0)); ctx.rotate(-0.06); // on the right half of the door: the kitchen zoom never cuts its first word
       G.rrect(ctx, -135, -90, 270, 190, 6, o6('#FFF59A', 1034)); G.ellipse(ctx, 0, -86, 16, 16, o6('#E6402E', 1035, { lw: 4 }));
       (o.note || ['NO MORE', 'MIDNIGHT', 'SNACKS!!']).slice(0, 3).forEach((ln, i) => { ctx.save(); ctx.translate(0, -20 + i * 46); const k = Math.min(1, 240 / Math.max(1, G.measure(ctx, ln, 38, 'Permanent Marker', 400))); ctx.scale(k, k); G.text(ctx, ln, 0, 0, { size: 38, fam: 'Permanent Marker', color: '#D02A2A', align: 'center' }); ctx.restore(); });
       ctx.restore();
