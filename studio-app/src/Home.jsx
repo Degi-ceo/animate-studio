@@ -9,10 +9,11 @@ const GATE_LABEL = { script: 'after the script', voice: 'after the voiceover', s
 export function NewEpisode({ onMade }) {
   const [premise, setPremise] = useState(''), [title, setTitle] = useState('');
   const [gates, setGates] = useState({ script: true, voice: false, storyboard: true, publish: true });
-  const [format, setFormat] = useState('9:16'), [draft, setDraft] = useState(false), [err, setErr] = useState(null), [sending, setSending] = useState(false);
+  const [format, setFormat] = useState('9:16'), [draft, setDraft] = useState(false), [err, setErr] = useState(null), [sending, setSending] = useState(false), [ask, setAsk] = useState(false);
+  // starting runs the write stage (Claude): only the confirmation below sends paid: true
   const make = async (start) => {
-    setSending(true); setErr(null);
-    try { onMade(await api.post('/api/episodes', { premise, title, gates, draft, format, start })); } catch (e) { setErr(e.message); } finally { setSending(false); }
+    setSending(true); setErr(null); setAsk(false);
+    try { onMade(await api.post('/api/episodes', { premise, title, gates, draft, format, start, ...(start ? { paid: true } : {}) })); } catch (e) { setErr(e.message); } finally { setSending(false); }
   };
   return (
     <div>
@@ -27,7 +28,10 @@ export function NewEpisode({ onMade }) {
         </div>
       </div>
       {err && <div className="err">{err}</div>}
-      <div className="row"><button className="btn primary" disabled={!premise.trim() || sending} onClick={() => make(true)}>Create and start</button><button className="btn quiet" disabled={!premise.trim() || sending} onClick={() => make(false)}>Create only</button></div>
+      <div className="row"><button className="btn primary" disabled={!premise.trim() || sending} onClick={() => setAsk(true)}>Create and start<PaidTag label="Claude · PAID" title="Writes the script with Claude" /></button><button className="btn quiet" disabled={!premise.trim() || sending} onClick={() => make(false)}>Create only</button></div>
+      {ask && <PaidConfirm title="Create and start" claude="1–3 calls (script + auto-repair up to 2)" eleven={gates.script ? '0 chars (stops at the script gate)' : 'a voice take after the script'} steps={['write', 'voice']} busy={sending} onCancel={() => setAsk(false)} onConfirm={() => make(true)}>
+        <p>Claude writes the script from your idea{gates.script ? ', then it stops for your review before any voice take.' : ', then the voice take runs without a stop.'}</p>
+      </PaidConfirm>}
     </div>
   );
 }
@@ -44,7 +48,7 @@ export function Ideas({ ideas, busy }) {
         {fresh.map((x, i) => <li key={i} className="p-3 rounded-2xl bg-[#070912]/80 border border-white/[0.08] flex items-start gap-3"><div className="flex-1 min-w-0"><b className="block text-xs text-white">{x.title}</b><span className="text-[11px] text-slate-400">{x.premise}</span></div><button className="btn small" onClick={() => make(x)}>Use</button></li>)}
         {!fresh.length && <li className="text-[11px] text-slate-400">No unused ideas yet.</li>}
       </ul>
-      {ask && <PaidConfirm title="Brainstorm 10 ideas" claude="1 call" eleven="0 chars (Claude only)" onCancel={() => setAsk(false)} onConfirm={() => { setAsk(false); api.post('/api/ideas', { n: 10, theme }); }}><p>Claude writes 10 episode ideas{theme.trim() ? ` about “${theme.trim()}”` : ''}. Nothing is produced until you use one.</p></PaidConfirm>}
+      {ask && <PaidConfirm title="Brainstorm 10 ideas" claude="1 call" eleven="0 chars (Claude only)" onCancel={() => setAsk(false)} onConfirm={() => { setAsk(false); api.post('/api/ideas', { n: 10, theme, confirm: true }); }}><p>Claude writes 10 episode ideas{theme.trim() ? ` about “${theme.trim()}”` : ''}. Nothing is produced until you use one.</p></PaidConfirm>}
     </div>
   );
 }

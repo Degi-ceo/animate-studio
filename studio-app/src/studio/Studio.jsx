@@ -28,7 +28,7 @@ export default function Studio({ slug }) {
   const [note, setNote] = useState(''), [err, setErr] = useState(null), [toast, showToast] = useToast();
   const [draft, setDraft] = useState(null), [dirty, setDirty] = useState(false), [sayChanged, setSayChanged] = useState(false);
   const [check, setCheck] = useState(null), [live, setLive] = useState(null), [liveMsg, setLiveMsg] = useState(null), [savedTl, setSavedTl] = useState(null);
-  const [mode, setMode] = useState(null), [safe, setSafe] = useState('off'), [beat, setBeat] = useState(0), [ask, setAsk] = useState(null), [saving, setSaving] = useState(false);
+  const [mode, setMode] = useState(null), [safe, setSafe] = useState('off'), [beat, setBeat] = useState(0), [ask, setAsk] = useState(null), [saving, setSaving] = useState(false), [paid, setPaid] = useState(null);
   const [more, setMore] = useState(null), [focus, setFocus] = useState(null), [playing, setPlaying] = useState(false);
   const pv = useRef(null), liveTimer = useRef(0), checkTimer = useRef(0), liveSeq = useRef(0), pack = useRef(null);
 
@@ -117,8 +117,15 @@ export default function Studio({ slug }) {
   if (error) return <div className="max-w-[1240px] mx-auto px-6 pt-8"><div className="err">{error}</div></div>;
   if (!ep) return <div className="max-w-[1240px] mx-auto px-6 pt-8 text-sm text-slate-400">Loading…</div>;
   const running = job && (job.status === 'running' || job.status === 'queued');
-  const act = async (fn) => { setErr(null); try { await fn(); reload(); } catch (e) { setErr(e.message); } };
-  const run = (from, to = 'qa', extra = {}) => act(() => api.post(`/api/episodes/${slug}/run`, { from, to, ...extra }));
+  // a run the server refuses with 402 would spend credits (a redo, a missing take): ask, then send it again with paid: true
+  const act = async (fn, label) => {
+    setErr(null);
+    try { await fn(false); reload(); } catch (e) {
+      if (e.status === 402) setPaid({ label, msg: e.message, steps: (e.data && e.data.paid) || [], go: async () => { setPaid(null); try { await fn(true); reload(); } catch (x) { setErr(x.message); } } });
+      else setErr(e.message);
+    }
+  };
+  const run = (from, to = 'qa', extra = {}) => act((paid) => api.post(`/api/episodes/${slug}/run`, { from, to, ...extra, ...(paid ? { paid: true } : {}) }), `${STAGE_LABEL[from] || from} → ${STAGE_LABEL[to] || to}`);
   const p = ep.paused;
   const target = settings && settings.targets && settings.config ? settings.targets.find((t) => t.id === settings.config.target) || null : null;
   const land = (draft && draft.format === '16:9') || (savedTl && savedTl.format === '16:9');
@@ -136,7 +143,7 @@ export default function Studio({ slug }) {
         onStop={() => act(() => api.post(`/api/jobs/${job.id}/cancel`))} />
 
       <div className="max-w-[1240px] 2xl:max-w-[1480px] w-full mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-40 space-y-6">
-        {p && !running && <GateNotice p={p} note={note} setNote={setNote} run={run} approve={() => act(() => api.post(`/api/episodes/${slug}/approve`))} />}
+        {p && !running && <GateNotice p={p} note={note} setNote={setNote} run={run} approve={() => act((paid) => api.post(`/api/episodes/${slug}/approve`, paid ? { paid: true } : {}), p && p.next ? `Approve · ${STAGE_LABEL[p.next]}` : 'Approve')} />}
         {err && <div className="err">{err}</div>}
 
         {!draft ? (
@@ -175,6 +182,12 @@ export default function Studio({ slug }) {
         const go = () => produce(st, through ? 'post' : st, true);
         if (ask.save) await save(go); else await go();
       }} />}
+      {paid && <PaidConfirm title={`${paid.label} · paid`} onCancel={() => setPaid(null)} onConfirm={paid.go} steps={paid.steps}
+        claude={paid.steps.some((s) => s === 'write' || s === 'plan') ? '1–3 calls (auto-repair up to 2)' : 'none'}
+        eleven={paid.steps.includes('voice') ? 'a fresh voice take (TTS + STT)' : '0 chars'}>
+        <p>{paid.msg}</p>
+        {paid.steps.includes('voice') && <p className="text-slate-400">The gate checks the script first; if it fails, nothing is sent to ElevenLabs.</p>}
+      </PaidConfirm>}
       {toast && <Toast {...toast} />}
     </div>
   );

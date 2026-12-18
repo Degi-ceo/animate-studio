@@ -38,15 +38,22 @@ const body = (req) => new Promise((resolve, reject) => {
 
 // a file under base, with Range support (the browser seeks audio and video)
 function serveFile(req, res, base, rel) {
-  const f = path.resolve(base, '.' + path.posix.normalize('/' + decodeURIComponent(rel)));
+  let dec; try { dec = decodeURIComponent(rel); } catch (e) { return send(res, 400, { error: 'bad path' }); }
+  const f = path.resolve(base, '.' + path.posix.normalize('/' + dec));
   if (!f.startsWith(base + path.sep) && f !== base) return send(res, 403, { error: 'forbidden' });
   // the engine probes an optional brand kit next to every page: a missing one is "no brand", not an error
   let st; try { st = fs.statSync(f); } catch (e) { return path.basename(f) === 'brand.json' ? send(res, 200, null) : send(res, 404, { error: 'not found' }); }
   if (st.isDirectory()) return serveFile(req, res, base, path.posix.join(rel, 'index.html'));
   const type = TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream';
   const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
-  if (range) {
-    const a = range[1] ? +range[1] : 0, b = range[2] ? Math.min(+range[2], st.size - 1) : st.size - 1;
+  if (range && (range[1] || range[2])) {
+    let a, b;
+    if (range[1]) { a = +range[1]; b = range[2] ? Math.min(+range[2], st.size - 1) : st.size - 1; }
+    else { a = Math.max(0, st.size - +range[2]); b = st.size - 1; } // "bytes=-500": the last 500 bytes
+    if (!(a <= b) || a >= st.size) { // past the end (or reversed): 416, never a crash
+      res.writeHead(416, { 'content-range': `bytes */${st.size}`, 'cache-control': 'no-store' });
+      return res.end();
+    }
     res.writeHead(206, { 'content-type': type, 'content-range': `bytes ${a}-${b}/${st.size}`, 'accept-ranges': 'bytes', 'content-length': b - a + 1, 'cache-control': 'no-store' });
     return fs.createReadStream(f, { start: a, end: b }).pipe(res);
   }
@@ -65,6 +72,30 @@ const raw = (req, max) => new Promise((resolve, reject) => {
 const routes = [];
 const route = (method, re, fn) => routes.push({ method, re, fn });
 
+// Would running stages from..to of this episode spend Claude or ElevenLabs credits? A paid stage only spends
+// when it has to make something new: write without episode.json (or a rewrite), voice without a raw take or its
+// words (or a re-voice), plan without plan.json (or a re-plan). Reruns that keep their takes stay free.
+function spends(slug, from, to, redo) {
+  const { RUN_STAGES } = require('../pipeline/cli');
+  const i = RUN_STAGES.indexOf(from), j = to ? RUN_STAGES.indexOf(to) : RUN_STAGES.length - 1;
+  if (i < 0) return [];
+  const dir = S.dirOf(slug), has = (f) => fs.existsSync(path.join(dir, f));
+  const range = RUN_STAGES.slice(i, (j < 0 ? RUN_STAGES.length - 1 : j) + 1), out = [];
+  for (const st of range) {
+    if (!COSTS.describe(st).paid) continue;
+    const again = !!redo && st === from;
+    if (st === 'write' && (again || !has('episode.json'))) out.push(st);
+    if (st === 'voice' && (again || !has('voice/vo.raw.mp3') || !has('voice/words.raw.json'))) out.push(st);
+    if (st === 'plan' && (again || !has('plan.json'))) out.push(st);
+  }
+  return out;
+}
+// 402 unless the UI's paid confirmation sent { paid: true }
+function requirePaid(slug, from, to, b) {
+  const paid = spends(slug, from, to, b.redo);
+  if (paid.length && b.paid !== true) throw Object.assign(new Error(`${paid.join(' + ')} would call paid APIs: confirm first (paid: true)`), { status: 402, paid });
+}
+
 route('GET', /^\/api\/episodes$/, () => S.list());
 route('GET', /^\/api\/episodes\/([a-z0-9-]+)$/, (req, m) => S.detail(m[1]) || Promise.reject(Object.assign(new Error('no such episode'), { status: 404 })));
 route('POST', /^\/api\/episodes$/, async (req) => {
@@ -72,6 +103,7 @@ route('POST', /^\/api\/episodes$/, async (req) => {
   const premise = String(b.premise || '').trim();
   if (!premise) throw Object.assign(new Error('premise is required'), { status: 400 });
   if (b.format && !require('../pipeline/catalog').FORMATS.includes(b.format)) throw Object.assign(new Error(`unknown format ${b.format}`), { status: 400 });
+  if (b.start && b.paid !== true) throw Object.assign(new Error('starting writes the script with Claude (PAID): confirm first (paid: true), or create it without starting'), { status: 402, paid: ['write'] });
   const E = require('../pipeline/lib/episode');
   let slug = E.slugify(b.slug || b.title || premise.split(/\s+/).slice(0, 6).join(' '));
   for (let i = 2; fs.existsSync(path.join(S.EPISODES, slug)); i++) slug = `${slug.replace(/-\d+$/, '')}-${i}`;
@@ -139,14 +171,16 @@ function beatTimes(tl) {
   return out.filter(Boolean);
 }
 route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/run$/, async (req, m) => {
-  const b = await body(req), set = S.settings(m[1]);
-  return J.enqueue({ slug: m[1], from: b.from || 'write', to: b.to || 'qa', opts: { notes: b.notes ? String(b.notes).slice(0, 2000) : '', redo: !!b.redo, draft: 'draft' in b ? !!b.draft : set.draft } });
+  const b = await body(req), set = S.settings(m[1]), from = String(b.from || 'write'), to = String(b.to || 'qa');
+  requirePaid(m[1], from, to, b);
+  return J.enqueue({ slug: m[1], from, to, opts: { notes: b.notes ? String(b.notes).slice(0, 2000) : '', redo: !!b.redo && b.paid === true, draft: 'draft' in b ? !!b.draft : set.draft } });
 });
 // go on past the gate the episode is waiting at
 route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/approve$/, async (req, m) => {
   const set = S.settings(m[1]), p = set.paused;
   if (!p) throw Object.assign(new Error('not paused'), { status: 409 });
   if (!p.next) { S.saveSettings(m[1], { paused: null, approved: Date.now() }); return S.detail(m[1]); }
+  requirePaid(m[1], p.next, 'qa', await body(req));
   return J.enqueue({ slug: m[1], from: p.next, to: 'qa', opts: { draft: set.draft } });
 });
 // make build/ current (studio files + score.js) so the browser can play the film live
@@ -168,7 +202,7 @@ route('POST', /^\/api\/episodes\/([a-z0-9-]+)\/produce$/, async (req, m) => {
   return J.enqueue({ kind: 'produce', slug: m[1], from, to, opts: { draft: !!b.draft, redo: !!b.redo && b.paid === true } });
 });
 route('GET', /^\/api\/ideas$/, () => S.readJSON(path.join(S.ROOT, 'ideas.json'), []));
-route('POST', /^\/api\/ideas$/, async (req) => { const b = await body(req); return J.enqueue({ kind: 'ideas', opts: { n: Math.min(20, +b.n || 10), theme: b.theme ? String(b.theme).slice(0, 300) : '' } }); });
+route('POST', /^\/api\/ideas$/, async (req) => { const b = await body(req); if (b.confirm !== true) throw Object.assign(new Error('brainstorming ideas calls Claude (PAID): confirm first (confirm: true)'), { status: 402, plan: { claude: { calls: { min: 1, max: 1 } }, elevenlabs: null } }); return J.enqueue({ kind: 'ideas', opts: { n: Math.min(20, +b.n || 10), theme: b.theme ? String(b.theme).slice(0, 300) : '' } }); });
 // autopilot: start a series, see its plan and cost first, pick another candidate idea, missing assets
 route('POST', /^\/api\/autopilot$/, async (req) => {
   const b = await body(req);
@@ -280,9 +314,25 @@ function events(req, res) {
   req.on('close', () => { off(); clearInterval(ping); });
 }
 
+// This server runs paid jobs for whoever can reach it, so it only answers the local machine's own pages:
+// the Host must be a loopback name (blocks DNS rebinding) and a state-changing request from a browser must come
+// from a loopback page (blocks other websites posting to it). Any port: the Vite dev proxy keeps its own.
+const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
+const hostOf = (h) => { try { return new URL(`http://${h}`).hostname; } catch (e) { return null; } };
+function localOnly(req) {
+  if (!LOOPBACK.has(hostOf(req.headers.host || ''))) return 'requests must be addressed to 127.0.0.1 or localhost';
+  const origin = req.headers.origin;
+  if (origin && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    let o = null; try { o = new URL(origin).hostname; } catch (e) { /* "null" or garbage */ }
+    if (!LOOPBACK.has(o)) return `cross-site request from ${String(origin).slice(0, 80)} refused`;
+  }
+  return null;
+}
 const server = http.createServer(async (req, res) => {
   const url = req.url.split('?')[0];
   try {
+    const why = localOnly(req);
+    if (why) return send(res, 403, { error: why });
     if (url === '/api/events') return events(req, res);
     if (url.startsWith('/lib-preview/')) return serveFile(req, res, PREVIEW, url.slice('/lib-preview/'.length));
     { const m = /^\/api\/episodes\/([a-z0-9-]+)\/thumb\.jpg$/.exec(url); if (m) { const f = S.thumb(m[1]); if (!f) return send(res, 404, { error: 'no shot sheet or film yet' }); return serveFile(req, res, path.dirname(f), 'thumb.jpg'); } }
