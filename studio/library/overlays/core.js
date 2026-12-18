@@ -24,7 +24,7 @@
         ctx.save(); ctx.translate(x + w / 2, y + 32); ctx.scale(sc, sc); ctx.translate(-w / 2, -32);
         ctx.fillStyle = 'rgba(18,16,28,0.82)'; ctx.beginPath(); ctx.roundRect(0, 0, w, 64, 32); ctx.fill();
         ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
-        ctx.fillStyle = it.dot || '#2FBF71'; ctx.beginPath(); ctx.arc(34, 32, 10, 0, 2 * PI); ctx.fill();
+        ctx.fillStyle = it.bad ? '#FF5A4A' : (it.dot || '#2FBF71'); /* a bad value turns its dot red too */ ctx.beginPath(); ctx.arc(34, 32, 10, 0, 2 * PI); ctx.fill();
         G.text(ctx, it.label, 56, 43, { size: 30, fam: 'Inter', weight: 800, color: '#B9BCD0', boil: 0 });
         G.text(ctx, it.value, 56 + w1 + 14, 44, { size: 34, fam: 'Inter', weight: 800, color: it.bad ? '#FF5A4A' : '#FFFFFF', boil: 0 });
         ctx.restore();

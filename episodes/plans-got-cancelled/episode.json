@@ -35,7 +35,7 @@
     },
     {
       "label": "EXCUSES",
-      "value": "2",
+      "value": "0",
       "color": "#FF3A30"
     }
   ],
@@ -74,7 +74,8 @@
           "cam": "face",
           "camMove": "crash",
           "cat": "judging",
-          "idle": "plain"
+          "idle": "plain",
+          "title": "I really don't want to go"
         },
         {
           "at": "go",
@@ -113,7 +114,7 @@
             "big": "SAT 8 PM",
             "title": "GROUP HANGOUT",
             "sub": "EVERYONE'S COMING",
-            "button": "GOING \u2713",
+            "button": "GOING ✓",
             "color": "#3A7BE6"
           },
           "idle": "plain"
@@ -311,9 +312,6 @@
             "rays",
             "stars"
           ],
-          "hud": {
-            "EXCUSES": "!0"
-          },
           "stamp": {
             "text": "PURR",
             "at": "healthier",
@@ -349,7 +347,7 @@
         "camMove": "push",
         "turn": 0.3,
         "hud": {
-          "EXCUSES": "1"
+          "EXCUSES": "2"
         }
       }
     },
@@ -358,17 +356,15 @@
       "shot": {
         "scene": "sofa",
         "time": "day",
-        "mood": "neutral",
-        "action": "shrug",
+        "mood": "dead",
+        "action": "idle",
         "cam": "medium",
         "camMove": "static",
         "cat": "facepalm",
         "fx": [
           "tumbleweed"
         ],
-        "hud": {
-          "EXCUSES": "!0"
-        }
+        "idle": "plain"
       }
     },
     {
@@ -381,7 +377,7 @@
         "time": "day",
         "mood": "tired",
         "action": "hold",
-        "prop": "clothes",
+        "prop": "hoodies",
         "cam": "wide",
         "in": "whip",
         "clock": "6:00 PM",
@@ -398,7 +394,7 @@
           "time": "day",
           "mood": "annoyed",
           "action": "hold",
-          "prop": "clothes",
+          "prop": "hoodies",
           "motion": "jump",
           "cam": "medium",
           "camMove": "handheld",
@@ -417,7 +413,7 @@
           "time": "day",
           "mood": "suspicious",
           "action": "hold",
-          "prop": "clothes",
+          "prop": "hoodies",
           "cam": "face",
           "turn": -0.5,
           "fx": [
@@ -535,7 +531,7 @@
               {
                 "who": "them",
                 "name": "Mia",
-                "text": "so sorry guys, have to cancel \ud83d\ude2d",
+                "text": "so sorry guys, have to cancel 😭",
                 "at": "sorry"
               }
             ]
@@ -629,7 +625,7 @@
               {
                 "who": "them",
                 "name": "Mia",
-                "text": "so sorry guys, have to cancel \ud83d\ude2d"
+                "text": "so sorry guys, have to cancel 😭"
               },
               {
                 "who": "them",
@@ -638,7 +634,7 @@
               },
               {
                 "who": "me",
-                "text": "oh no, so sad \ud83d\ude22",
+                "text": "oh no, so sad 😢",
                 "at": "oh"
               }
             ],
@@ -740,7 +736,7 @@
           "snacks": 3,
           "clock": "7:40 PM",
           "hud": {
-            "SOCIAL BATTERY": "120%"
+            "SOCIAL BATTERY": "!120%"
           }
         },
         {
@@ -771,7 +767,7 @@
           },
           "clock": "7:50 PM",
           "hud": {
-            "SOCIAL BATTERY": "150%"
+            "SOCIAL BATTERY": "!150%"
           }
         },
         {
@@ -925,7 +921,8 @@
               "name": "Leo",
               "text": "count me in"
             }
-          ]
+          ],
+          "day": "3 weeks ago"
         },
         "idle": "plain"
       }
@@ -963,7 +960,8 @@
               "name": "Leo",
               "text": "count me in"
             }
-          ]
+          ],
+          "day": "3 weeks ago"
         },
         "idle": "plain"
       }
@@ -1062,7 +1060,7 @@
           "cat": "watching",
           "hud": {
             "SOCIAL BATTERY": "100%",
-            "EXCUSES": "0"
+            "EXCUSES": "2"
           },
           "phone": {
             "kind": "chat",
@@ -1071,7 +1069,7 @@
             "msgs": [
               {
                 "who": "me",
-                "text": "oh no, so sad \ud83d\ude22"
+                "text": "oh no, so sad 😢"
               }
             ],
             "draft": "Guys, we should all hang out Saturday!",
@@ -1093,7 +1091,7 @@
   ],
   "missing_assets": [],
   "post": {
-    "caption": "the plans were my idea the whole time \ud83d\udc80",
+    "caption": "the plans were my idea the whole time 💀",
     "hashtags": [
       "#storytime",
       "#relatable",

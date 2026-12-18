@@ -1,6 +1,6 @@
 # Plans Got Cancelled: plan sekunda po sekundzie
 
-69.1 s · 53 ujęć · średnio 1.3 s na ujęcie · 79 efektów dźwiękowych
+69.1 s · 53 ujęć · średnio 1.3 s na ujęcie · 78 efektów dźwiękowych
 
 ## Ujęcia
 
@@ -23,7 +23,7 @@
 | 15 | 17.1–18.1 | looked healthier. | cat · day · cam close · cat judging · fx rays,stars |
 | 16 | 18.1–19.2 | Excuse two. | desk · day · cam medium · smug + type |
 | 17 | 19.2–20.5 | I'm working late. | desk · day · cam face/push · smug + lean_back |
-| 18 | 20.5–22.0 | I don't work Saturdays. | sofa · day · cam medium/static · neutral + shrug · cat facepalm · fx tumbleweed |
+| 18 | 20.5–22.0 | I don't work Saturdays. | sofa · day · cam medium/static · dead · cat facepalm · fx tumbleweed |
 | 19 | 22.0–23.5 | Six p.m. | stand · day · cam wide · tired + hold |
 | 20 | 23.5–24.6 | I try every | stand · day · cam medium/handheld · annoyed + hold + jump · fx speedLines |
 | 21 | 24.6–25.6 | hoodie I own. | stand · day · cam face · suspicious + hold · fx question |
@@ -64,8 +64,8 @@
 
 | s | mówi | na ekranie | zdarzenia |
 |---|---|---|---|
-| 0:00 | I really don't want to | #1 sofa | 0.0 music → bouncy |
-| 0:01 | go. | #1 sofa → #2 sofa | 1.2 stamp "NOPE"; 1.2 ♪ pop |
+| 0:00 | I really don't want to | #1 sofa | 0.0 music → bouncy; 0.0 ♪ pop; 0.0 title "I REALLY DON'T WANT TO GO" |
+| 0:01 | go. | #1 sofa → #2 sofa | 1.2 stamp "NOPE" |
 | 0:02 | Saturday. | #2 sofa → #3 sofa | 2.1 ♪ ding; 2.1 phone Calendar: SAT 8 PM / GROUP HANGOUT |
 | 0:03 | Group hangout. | #3 sofa → #4 void | 3.7 ♪ rewind; 3.7 VHS rewind |
 | 0:04 | Past me | #4 void → #5 outside | 4.1 ♪ whoosh; 4.2 ♪ boing; 4.2 ♪ rewind; 4.8 camera punch-in |
@@ -81,17 +81,17 @@
 | 0:14 | one. | #12 stand → #13 sofa | 14.9 HUD SOCIAL BATTERY !12%, EXCUSES 1 |
 | 0:15 | My cat is sick. | #13 sofa | 15.8 camera punch-in |
 | 0:16 | She has never | #13 sofa → #14 cat |  |
-| 0:17 | looked healthier. | #14 cat → #15 cat | 17.2 ♪ pop; 17.2 HUD SOCIAL BATTERY !12%, EXCUSES !0; 17.5 stamp "PURR" |
+| 0:17 | looked healthier. | #14 cat → #15 cat | 17.5 stamp "PURR"; 17.5 ♪ pop |
 | 0:18 | Excuse two. | #15 cat → #16 desk | 18.1 ♪ whoosh; 18.2 ♪ tick; 18.3 ♪ tick; 18.4 ♪ tick; 18.5 ♪ tick; 18.6 ♪ tick; 18.8 ♪ tick; 18.8 stamp "CLACK"; 18.9 ♪ tick; 19.0 ♪ tick |
-| 0:19 | I'm working | #16 desk → #17 desk | 19.1 ♪ tick; 19.3 HUD SOCIAL BATTERY !12%, EXCUSES 1 |
-| 0:20 | late. I don't work | #17 desk → #18 sofa | 20.5 ♪ pop; 20.5 HUD SOCIAL BATTERY !12%, EXCUSES !0; 20.6 ♪ cricket |
-| 0:21 | Saturdays. | #18 sofa → #19 stand | 21.1 camera punch-in; 21.8 ♪ whoosh; 22.0 ♪ tick; 22.0 clock 6:00 PM; 22.0 HUD SOCIAL BATTERY !8%, EXCUSES !0 |
+| 0:19 | I'm working | #16 desk → #17 desk | 19.1 ♪ tick; 19.3 HUD SOCIAL BATTERY !12%, EXCUSES 2 |
+| 0:20 | late. I don't work | #17 desk → #18 sofa | 20.6 ♪ cricket |
+| 0:21 | Saturdays. | #18 sofa → #19 stand | 21.1 camera punch-in; 21.8 ♪ whoosh; 22.0 ♪ tick; 22.0 ♪ pop; 22.0 clock 6:00 PM; 22.0 HUD SOCIAL BATTERY !8%, EXCUSES 2 |
 | 0:22 | Six | #19 stand |  |
 | 0:23 | p.m. I | #19 stand → #20 stand | 23.6 ♪ boing |
-| 0:24 | try every hoodie | #20 stand → #21 stand | 24.3 stamp "SWISH"; 24.3 ♪ pop |
+| 0:24 | try every hoodie | #20 stand → #21 stand | 24.3 stamp "SWISH" |
 | 0:25 | I own. They're | #21 stand → #22 void | 25.6 ♪ whoosh |
 | 0:26 | all this hoodie. | #22 void | 26.7 stamp "SAME" (HIT); 26.7 ♪ thud; 26.7 flash |
-| 0:27 | Seven-thirty. | #22 void → #23 sofa | 27.1 ♪ whoosh; 27.3 music → tense; 27.3 ♪ pop; 27.3 clock 7:30 PM; 27.3 HUD SOCIAL BATTERY !3%, EXCUSES !0; 27.5 ♪ sigh |
+| 0:27 | Seven-thirty. | #22 void → #23 sofa | 27.1 ♪ whoosh; 27.3 music → tense; 27.3 ♪ pop; 27.3 clock 7:30 PM; 27.3 HUD SOCIAL BATTERY !3%, EXCUSES 2; 27.5 ♪ sigh |
 | 0:28 | · | #23 sofa |  |
 | 0:29 | My phone buzzes. | #23 sofa → #24 insert | 29.6 ♪ crunch; 30.0 stamp "VRRR"; 30.0 ♪ ding |
 | 0:30 | Mia, | #24 insert → #25 sofa | 30.7 ♪ ding; 30.7 phone chat: Saturday Squad (1 msg) |
@@ -100,7 +100,7 @@
 | 0:33 | guys, have to cancel." | #26 sofa → #27 cat |  |
 | 0:34 | Plans | #27 cat → #28 stand | 34.7 ♪ whoosh; 34.7 music → silence; 34.8 ♪ cricket |
 | 0:35 | are cancelled. | #28 stand |  |
-| 0:36 | I'm free! | #28 stand → #29 void | 36.3 music → heroic; 36.3 flash; 36.3 ♪ fanfare; 36.3 ♪ boing; 36.3 ♪ pop; 36.3 HUD SOCIAL BATTERY 100%, EXCUSES !0; 36.6 stamp "FREE!!" (HIT); 36.6 ♪ thud; 36.6 flash |
+| 0:36 | I'm free! | #28 stand → #29 void | 36.3 music → heroic; 36.3 flash; 36.3 ♪ fanfare; 36.3 ♪ boing; 36.3 ♪ pop; 36.3 HUD SOCIAL BATTERY 100%, EXCUSES 2; 36.6 stamp "FREE!!" (HIT); 36.6 ♪ thud; 36.6 flash |
 | 0:37 | I reply, | #29 void → #30 sofa | 37.1 music → bouncy; 37.2 ♪ ding; 37.2 phone chat: Saturday Squad (3 msg, seen); 37.6 stamp "TAP" |
 | 0:38 | "Oh no, | #30 sofa | 38.2 ♪ tick |
 | 0:39 | so sad." While | #31 cat → #32 stand | 39.4 camera punch-in; 39.8 ♪ boing |
@@ -108,16 +108,16 @@
 | 0:41 | dance. Snacks | #32 stand → #33 insert |  |
 | 0:42 | out. Feet | #33 insert → #34 sofa | 42.1 ♪ crunch; 42.4 stamp "RIP!"; 42.8 stamp "FLUMP" |
 | 0:43 | up. Best | #34 sofa → #35 tvBack | 43.1 ♪ thud |
-| 0:44 | night ever. | #35 tvBack → #36 sofa | 44.8 ♪ whoosh; 45.0 ♪ pop; 45.0 clock 7:40 PM; 45.0 HUD SOCIAL BATTERY 120%, EXCUSES !0 |
+| 0:44 | night ever. | #35 tvBack → #36 sofa | 44.8 ♪ whoosh; 45.0 ♪ pop; 45.0 clock 7:40 PM; 45.0 HUD SOCIAL BATTERY !120%, EXCUSES 2 |
 | 0:45 | Seven-forty. | #36 sofa | 45.2 ♪ crunch; 45.9 ♪ crunch |
 | 0:46 | · | #36 sofa | 46.5 ♪ crunch |
 | 0:47 | This is amazing. | #37 sofa | 47.6 camera punch-in |
-| 0:48 | Seven-fifty. | #37 sofa → #38 tvScreen | 48.3 ♪ whoosh; 48.4 music → sleepy; 48.5 ♪ pop; 48.5 clock 7:50 PM; 48.5 HUD SOCIAL BATTERY 150%, EXCUSES !0 |
+| 0:48 | Seven-fifty. | #37 sofa → #38 tvScreen | 48.3 ♪ whoosh; 48.4 music → sleepy; 48.5 ♪ pop; 48.5 clock 7:50 PM; 48.5 HUD SOCIAL BATTERY !150%, EXCUSES 2 |
 | 0:49 | This is | #38 tvScreen → #39 sofa |  |
-| 0:50 | fine. Seven | #39 sofa → #40 tvRemote | 50.5 ♪ whoosh; 50.6 music → silence; 50.6 ♪ cricket; 50.7 clock 7:52 PM; 50.7 HUD SOCIAL BATTERY !180%, EXCUSES !0; 50.7 stamp "CLICK" |
+| 0:50 | fine. Seven | #39 sofa → #40 tvRemote | 50.5 ♪ whoosh; 50.6 music → silence; 50.6 ♪ cricket; 50.7 clock 7:52 PM; 50.7 HUD SOCIAL BATTERY !180%, EXCUSES 2; 50.7 stamp "CLICK" |
 | 0:51 | fifty-two. | #40 tvRemote | 51.0 ♪ zap |
 | 0:52 | Too quiet. | #41 sofa | 52.1 ♪ cricket; 52.5 camera punch-in |
-| 0:53 | Eight | #41 sofa → #42 rooftop | 53.4 ♪ whoosh; 53.5 music → sad; 53.5 ♪ pop; 53.5 clock 8:00 PM; 53.5 HUD SOCIAL BATTERY !200%, EXCUSES !0; 53.5 ♪ sigh |
+| 0:53 | Eight | #41 sofa → #42 rooftop | 53.4 ♪ whoosh; 53.5 music → sad; 53.5 ♪ pop; 53.5 clock 8:00 PM; 53.5 HUD SOCIAL BATTERY !200%, EXCUSES 2; 53.5 ♪ sigh |
 | 0:54 | p.m. I | #42 rooftop → #43 rooftop |  |
 | 0:55 | miss them. The | #43 rooftop → #44 void | 55.1 camera punch-in |
 | 0:56 | people I was avoiding. | #44 void |  |
@@ -130,7 +130,7 @@
 | 1:03 | It was me. | #48 card → #49 void | 63.4 flash; 63.4 ♪ stab; 63.7 stamp "ME." (HIT); 63.7 ♪ thud; 63.7 flash; 63.9 ♪ rewind; 63.9 VHS rewind |
 | 1:04 | Past | #49 void → #50 outside | 64.0 ♪ whoosh; 64.1 music → sneaky; 64.2 ♪ rewind |
 | 1:05 | me strikes again. | #50 outside → #51 twoShot | 65.0 ♪ whoosh |
-| 1:06 | "Guys, | #51 twoShot → #52 sofa | 66.2 music → bouncy; 66.3 ♪ pop; 66.3 HUD SOCIAL BATTERY 100%, EXCUSES 0; 66.3 ♪ ding; 66.3 phone chat: Saturday Squad (1 msg, draft, thumb) |
+| 1:06 | "Guys, | #51 twoShot → #52 sofa | 66.2 music → bouncy; 66.3 ♪ pop; 66.3 HUD SOCIAL BATTERY 100%, EXCUSES 2; 66.3 ♪ ding; 66.3 phone chat: Saturday Squad (1 msg, draft, thumb) |
 | 1:07 | we should all hang out | #52 sofa → #53 cat | 67.7 title "GUYS, WE SHOULD ALL HANG OUT SATURDAY!" |
 | 1:08 | Saturday!" | #53 cat | 68.2 camera punch-in |
 | 1:09 | · | #53 cat |  |
