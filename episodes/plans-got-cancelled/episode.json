@@ -65,55 +65,92 @@
     {
       "say": "[deadpan] I really don't want to go.",
       "music": "bouncy",
-      "shot": {
-        "scene": "sofa",
-        "time": "evening",
-        "mood": "tired",
-        "action": "hold",
-        "prop": "clothes",
-        "motion": "slump",
-        "cam": "face",
-        "camMove": "pull",
-        "cat": "judging",
-        "title": "I really don't want to go",
-        "hud": {
-          "SOCIAL BATTERY": "12%",
-          "EXCUSES": "2"
+      "shots": [
+        {
+          "scene": "sofa",
+          "time": "day",
+          "mood": "tired",
+          "action": "hold",
+          "prop": "clothes",
+          "cam": "face",
+          "camMove": "crash",
+          "cat": "judging",
+          "title": "I really don't want to go"
+        },
+        {
+          "at": "go",
+          "scene": "sofa",
+          "time": "day",
+          "mood": "dead",
+          "action": "hold",
+          "prop": "clothes",
+          "motion": "slump",
+          "cam": "wide",
+          "cat": "judging",
+          "fx": [
+            "sweat"
+          ],
+          "stamp": {
+            "text": "NOPE",
+            "at": "go",
+            "y": 480
+          }
         }
-      }
+      ]
     },
     {
       "say": "Saturday. Group hangout.",
-      "shot": {
-        "scene": "sofa",
-        "time": "evening",
-        "mood": "nervous",
-        "action": "arms_crossed",
-        "cam": "medium",
-        "in": "whip",
-        "turn": 0.3,
-        "cat": "watching",
-        "phone": {
-          "app": "Calendar",
-          "big": "SAT 8 PM",
-          "title": "GROUP HANGOUT",
-          "sub": "EVERYONE'S COMING",
-          "button": "GOING \u2713",
-          "color": "#3A7BE6"
+      "shots": [
+        {
+          "scene": "sofa",
+          "time": "day",
+          "mood": "nervous",
+          "action": "phone",
+          "cam": "medium",
+          "turn": 0.3,
+          "cat": "watching",
+          "phone": {
+            "app": "Calendar",
+            "big": "SAT 8 PM",
+            "title": "GROUP HANGOUT",
+            "sub": "EVERYONE'S COMING",
+            "button": "GOING ✓",
+            "color": "#3A7BE6"
+          }
+        },
+        {
+          "at": "group",
+          "scene": "void",
+          "time": "day",
+          "bg": "purple",
+          "mood": "panic",
+          "action": "hands_head",
+          "motion": "tremble",
+          "cam": "face",
+          "camMove": "crash",
+          "fx": [
+            "sweat",
+            "exclaim"
+          ]
         }
-      }
+      ]
     },
     {
       "say": "Past me said yes.",
+      "sfx": [
+        "rewind"
+      ],
       "shot": {
         "scene": "outside",
         "time": "day",
         "timeJump": true,
         "mood": "happy",
         "action": "thumbs_up",
+        "motion": "jump",
         "cam": "medium",
         "in": "whip",
         "fx": [
+          "rewind",
           "stars"
         ]
       }
@@ -125,6 +162,7 @@
         "time": "day",
         "mood": "excited",
         "action": "wave",
+        "motion": "bounce",
         "cam": "face",
         "turn": -0.3,
         "fx": [
@@ -134,55 +172,92 @@
     },
     {
       "say": "Present me loves this sofa.",
-      "shot": {
-        "scene": "sofa",
-        "time": "evening",
-        "mood": "dreamy",
-        "action": "lean_back",
-        "cam": "medium",
-        "in": "whip",
-        "cat": "watching",
-        "fx": [
-          "hearts"
-        ]
-      }
+      "shots": [
+        {
+          "scene": "sofa",
+          "time": "day",
+          "mood": "happy",
+          "action": "lean_back",
+          "motion": "plop",
+          "cam": "medium",
+          "in": "whip",
+          "cat": "watching",
+          "stamp": {
+            "text": "PLOP!",
+            "at": "present",
+            "y": 1150
+          }
+        },
+        {
+          "at": "this",
+          "scene": "sofa",
+          "time": "day",
+          "mood": "dreamy",
+          "action": "heart",
+          "cam": "face",
+          "camMove": "push",
+          "cat": "watching",
+          "fx": [
+            "hearts"
+          ]
+        }
+      ]
     },
     {
       "say": "Five p.m.",
+      "sfx": [
+        "tick"
+      ],
       "shot": {
         "scene": "sofa",
         "time": "day",
         "mood": "tired",
+        "action": "idle",
         "motion": "slump",
         "cam": "wide",
         "in": "whip",
         "cat": "asleep",
-        "clock": "5:00 PM",
-        "hud": {
-          "SOCIAL BATTERY": "12%",
-          "EXCUSES": "0"
-        }
+        "clock": "5:00 PM"
       }
     },
     {
       "say": "Social battery: twelve percent.",
-      "shot": {
-        "scene": "void",
-        "time": "day",
-        "bg": "red",
-        "mood": "dead",
-        "action": "idle",
-        "motion": "tremble",
-        "cam": "medium",
-        "fx": [
-          "sweat"
-        ],
-        "stamp": {
-          "text": "12%",
+      "sfx": [
+        "alarm@twelve"
+      ],
+      "shots": [
+        {
+          "scene": "stand",
+          "time": "day",
+          "mood": "yawning",
+          "action": "yawn_stretch",
+          "cam": "medium",
+          "camMove": "push"
+        },
+        {
           "at": "twelve",
-          "y": 480
+          "scene": "void",
+          "time": "day",
+          "bg": "red",
+          "mood": "dead",
+          "action": "idle",
+          "motion": "tremble",
+          "cam": "medium",
+          "camMove": "crash",
+          "fx": [
+            "sweat"
+          ],
+          "hud": {
+            "SOCIAL BATTERY": "!12%",
+            "EXCUSES": "0"
+          },
+          "stamp": {
+            "text": "12%",
+            "at": "twelve",
+            "y": 480
+          }
         }
-      }
+      ]
     },
     {
       "say": "Excuse one.",
@@ -191,7 +266,8 @@
         "time": "day",
         "mood": "suspicious",
         "action": "thinking",
-        "cam": "medium",
+        "cam": "face",
+        "camMove": "push",
         "turn": -0.4,
         "fx": [
           "question"
@@ -205,9 +281,12 @@
         "time": "day",
         "mood": "nervous",
         "action": "point",
-        "cam": "face",
+        "cam": "medium",
         "turn": 0.5,
         "cat": "watching",
+        "fx": [
+          "sweat"
+        ],
         "hud": {
           "EXCUSES": "1"
         }
@@ -215,16 +294,33 @@
     },
     {
       "say": "She has never looked healthier.",
-      "shot": {
-        "scene": "cat",
-        "time": "day",
-        "cat": "judging",
-        "cam": "medium",
-        "stamp": {
-          "text": "HMPH",
-          "y": 480
+      "shots": [
+        {
+          "scene": "cat",
+          "time": "day",
+          "cat": "watching",
+          "cam": "medium"
+        },
+        {
+          "at": "looked",
+          "scene": "cat",
+          "time": "day",
+          "cat": "judging",
+          "cam": "close",
+          "fx": [
+            "rays",
+            "stars"
+          ],
+          "hud": {
+            "EXCUSES": "!0"
+          },
+          "stamp": {
+            "text": "PURR",
+            "at": "healthier",
+            "y": 480
+          }
         }
-      }
+      ]
     },
     {
       "say": "Excuse two.",
@@ -234,12 +330,10 @@
         "mood": "smug",
         "action": "type",
         "cam": "medium",
-        "in": "whip",
-        "hud": {
-          "EXCUSES": "2"
-        },
+        "in": "zoom",
         "stamp": {
           "text": "CLACK",
+          "at": "two",
           "y": 1200
         }
       }
@@ -252,7 +346,11 @@
         "mood": "smug",
         "action": "lean_back",
         "cam": "face",
-        "turn": 0.3
+        "camMove": "push",
+        "turn": 0.3,
+        "hud": {
+          "EXCUSES": "1"
+        }
       }
     },
     {
@@ -262,22 +360,29 @@
         "time": "day",
         "mood": "neutral",
         "action": "shrug",
-        "cam": "face",
+        "cam": "medium",
+        "camMove": "static",
         "cat": "facepalm",
         "fx": [
           "tumbleweed"
-        ]
+        ],
+        "hud": {
+          "EXCUSES": "!0"
+        }
       }
     },
     {
       "say": "Six p.m.",
+      "sfx": [
+        "tick"
+      ],
       "shot": {
         "scene": "stand",
         "time": "day",
-        "mood": "neutral",
+        "mood": "tired",
         "action": "hold",
         "prop": "clothes",
-        "cam": "medium",
+        "cam": "wide",
         "in": "whip",
         "clock": "6:00 PM",
         "hud": {
@@ -287,18 +392,39 @@
     },
     {
       "say": "I try every hoodie I own.",
-      "shot": {
-        "scene": "stand",
-        "time": "day",
-        "mood": "suspicious",
-        "action": "hold",
-        "prop": "clothes",
-        "cam": "face",
-        "turn": -0.5,
-        "fx": [
-          "question"
-        ]
-      }
+      "shots": [
+        {
+          "scene": "stand",
+          "time": "day",
+          "mood": "annoyed",
+          "action": "hold",
+          "prop": "clothes",
+          "motion": "jump",
+          "cam": "medium",
+          "camMove": "handheld",
+          "fx": [
+            "speedLines"
+          ],
+          "stamp": {
+            "text": "SWISH",
+            "at": "every",
+            "y": 1150
+          }
+        },
+        {
+          "at": "hoodie",
+          "scene": "stand",
+          "time": "day",
+          "mood": "suspicious",
+          "action": "hold",
+          "prop": "clothes",
+          "cam": "face",
+          "turn": -0.5,
+          "fx": [
+            "question"
+          ]
+        }
+      ]
     },
     {
       "say": "They're all this hoodie.",
@@ -324,22 +450,38 @@
       "sfx": [
         "ding@buzzes"
       ],
-      "shot": {
-        "scene": "insert",
-        "time": "evening",
-        "room": "living",
-        "object": "phone",
-        "in": "whip",
-        "clock": "7:30 PM",
-        "hud": {
-          "SOCIAL BATTERY": "!3%"
+      "shots": [
+        {
+          "scene": "sofa",
+          "time": "evening",
+          "mood": "sleepy",
+          "action": "idle",
+          "motion": "slump",
+          "cam": "medium",
+          "camMove": "drift",
+          "in": "whip",
+          "cat": "asleep",
+          "fx": [
+            "zzz"
+          ],
+          "clock": "7:30 PM",
+          "hud": {
+            "SOCIAL BATTERY": "!3%"
+          }
         },
-        "stamp": {
-          "text": "VRRR",
-          "at": "buzzes",
-          "y": 1150
+        {
+          "at": "my",
+          "scene": "insert",
+          "time": "evening",
+          "room": "living",
+          "object": "phone",
+          "stamp": {
+            "text": "VRRR",
+            "at": "buzzes",
+            "y": 1150
+          }
         }
-      }
+      ]
     },
     {
       "say": "Mia, in the group chat:",
@@ -347,8 +489,9 @@
         "scene": "sofa",
         "time": "evening",
         "mood": "nervous",
-        "action": "idle",
+        "action": "phone",
         "cam": "face",
+        "camMove": "push",
         "turn": 0.2,
         "cat": "watching",
         "phone": {
@@ -368,34 +511,46 @@
     },
     {
       "say": "\"So sorry guys, have to cancel.\"",
-      "shot": {
-        "scene": "sofa",
-        "time": "evening",
-        "mood": "shocked",
-        "action": "idle",
-        "cam": "close",
-        "camMove": "push",
-        "cat": "watching",
-        "lipsync": false,
-        "phone": {
-          "kind": "chat",
-          "name": "Saturday Squad",
-          "group": "Saturday Squad",
-          "msgs": [
-            {
-              "who": "them",
-              "name": "Leo",
-              "text": "see you all at 8!"
-            },
-            {
-              "who": "them",
-              "name": "Mia",
-              "text": "so sorry guys, have to cancel \ud83d\ude2d",
-              "at": "sorry"
-            }
+      "shots": [
+        {
+          "scene": "sofa",
+          "time": "evening",
+          "mood": "shocked",
+          "action": "phone",
+          "cam": "close",
+          "camMove": "push",
+          "cat": "watching",
+          "lipsync": false,
+          "phone": {
+            "kind": "chat",
+            "name": "Saturday Squad",
+            "group": "Saturday Squad",
+            "msgs": [
+              {
+                "who": "them",
+                "name": "Leo",
+                "text": "see you all at 8!"
+              },
+              {
+                "who": "them",
+                "name": "Mia",
+                "text": "so sorry guys, have to cancel 😭",
+                "at": "sorry"
+              }
+            ]
+          }
+        },
+        {
+          "at": "cancel",
+          "scene": "cat",
+          "time": "evening",
+          "cat": "shocked",
+          "cam": "close",
+          "fx": [
+            "exclaim"
           ]
         }
-      }
+      ]
     },
     {
       "say": "Plans are cancelled.",
@@ -408,6 +563,7 @@
         "action": "idle",
         "motion": "freeze",
         "cam": "close",
+        "camMove": "static",
         "in": "zoom",
         "fx": [
           "exclaim"
@@ -448,39 +604,53 @@
     {
       "say": "I reply, \"Oh no, so sad.\"",
       "music": "bouncy",
-      "shot": {
-        "scene": "sofa",
-        "time": "evening",
-        "mood": "excited",
-        "action": "cheer",
-        "motion": "bounce",
-        "cam": "medium",
-        "cat": "shocked",
-        "contrast": true,
-        "phone": {
-          "kind": "chat",
-          "name": "Saturday Squad",
-          "group": "Saturday Squad",
-          "msgs": [
-            {
-              "who": "them",
-              "name": "Mia",
-              "text": "so sorry guys, have to cancel \ud83d\ude2d"
-            },
-            {
-              "who": "them",
-              "name": "Leo",
-              "text": "np! next time"
-            },
-            {
-              "who": "me",
-              "text": "oh no, so sad \ud83d\ude22",
-              "at": "oh"
-            }
-          ],
-          "seen": true
+      "shots": [
+        {
+          "scene": "sofa",
+          "time": "evening",
+          "mood": "excited",
+          "action": "phone",
+          "motion": "bounce",
+          "cam": "medium",
+          "cat": "watching",
+          "contrast": true,
+          "stamp": {
+            "text": "TAP",
+            "at": "reply",
+            "y": 1150
+          },
+          "phone": {
+            "kind": "chat",
+            "name": "Saturday Squad",
+            "group": "Saturday Squad",
+            "msgs": [
+              {
+                "who": "them",
+                "name": "Mia",
+                "text": "so sorry guys, have to cancel 😭"
+              },
+              {
+                "who": "them",
+                "name": "Leo",
+                "text": "np! next time"
+              },
+              {
+                "who": "me",
+                "text": "oh no, so sad 😢",
+                "at": "oh"
+              }
+            ],
+            "seen": true
+          }
+        },
+        {
+          "at": "so",
+          "scene": "cat",
+          "time": "evening",
+          "cat": "judging",
+          "cam": "close"
         }
-      }
+      ]
     },
     {
       "say": "While doing a victory dance.",
@@ -490,20 +660,25 @@
         "mood": "happy",
         "action": "cheer",
         "motion": "jump",
-        "cam": "medium",
+        "cam": "wide",
         "camMove": "handheld",
         "turn": 0.4,
         "fx": [
-          "notes"
+          "notes",
+          "speedLines"
         ],
         "stamp": {
           "text": "WOO!",
+          "at": "victory",
           "y": 520
         }
       }
     },
     {
       "say": "Snacks out.",
+      "sfx": [
+        "pop@out"
+      ],
       "shot": {
         "scene": "insert",
         "time": "evening",
@@ -512,6 +687,7 @@
         "objectLabel": "PARTY SIZE",
         "stamp": {
           "text": "RIP!",
+          "at": "out",
           "y": 1200
         }
       }
@@ -526,50 +702,88 @@
         "motion": "plop",
         "cam": "medium",
         "cat": "watching",
-        "snacks": 4
+        "snacks": 4,
+        "stamp": {
+          "text": "FLUMP",
+          "at": "feet",
+          "y": 1150
+        }
       }
     },
     {
       "say": "Best night ever.",
       "shot": {
-        "scene": "cat",
+        "scene": "tvBack",
         "time": "evening",
-        "cat": "judging",
-        "cam": "medium"
+        "screen": {
+          "state": "show"
+        },
+        "fx": [
+          "hearts"
+        ]
       }
     },
     {
       "say": "Seven-forty. This is amazing.",
-      "shot": {
-        "scene": "sofa",
-        "time": "evening",
-        "mood": "happy",
-        "action": "eat",
-        "cam": "face",
-        "in": "whip",
-        "cat": "asleep",
-        "snacks": 3,
-        "clock": "7:40 PM",
-        "hud": {
-          "SOCIAL BATTERY": "100%"
+      "shots": [
+        {
+          "scene": "sofa",
+          "time": "evening",
+          "mood": "chewing",
+          "action": "eat",
+          "cam": "face",
+          "in": "whip",
+          "cat": "asleep",
+          "snacks": 3,
+          "clock": "7:40 PM",
+          "hud": {
+            "SOCIAL BATTERY": "120%"
+          }
+        },
+        {
+          "at": "this",
+          "scene": "sofa",
+          "time": "evening",
+          "mood": "happy",
+          "action": "lean_back",
+          "cam": "medium",
+          "cat": "asleep",
+          "snacks": 3,
+          "fx": [
+            "stars"
+          ]
         }
-      }
+      ]
     },
     {
       "say": "Seven-fifty. This is fine.",
       "music": "sleepy",
-      "shot": {
-        "scene": "sofa",
-        "time": "evening",
-        "mood": "neutral",
-        "action": "idle",
-        "idle": "plain",
-        "cam": "medium",
-        "in": "whip",
-        "cat": "asleep",
-        "snacks": 1,
-        "clock": "7:50 PM"
-      }
+      "shots": [
+        {
+          "scene": "tvScreen",
+          "time": "evening",
+          "in": "whip",
+          "screen": {
+            "state": "credits"
+          },
+          "clock": "7:50 PM",
+          "hud": {
+            "SOCIAL BATTERY": "150%"
+          }
+        },
+        {
+          "at": "this",
+          "scene": "sofa",
+          "time": "evening",
+          "mood": "neutral",
+          "action": "idle",
+          "idle": "plain",
+          "cam": "face",
+          "camMove": "static",
+          "cat": "asleep",
+          "snacks": 1
+        }
+      ]
     },
     {
       "say": "Seven fifty-two. Too quiet.",
@@ -579,27 +793,33 @@
       ],
       "shots": [
         {
+          "scene": "tvRemote",
+          "time": "evening",
+          "in": "whip",
+          "screen": {
+            "state": "off"
+          },
+          "clock": "7:52 PM",
+          "hud": {
+            "SOCIAL BATTERY": "!180%"
+          },
+          "stamp": {
+            "text": "CLICK",
+            "at": "seven",
+            "y": 1150
+          }
+        },
+        {
+          "at": "too",
           "scene": "sofa",
           "time": "evening",
           "mood": "neutral",
           "action": "hands_pockets",
           "cam": "wide",
-          "in": "whip",
           "cat": "asleep",
           "snacks": 1,
-          "clock": "7:52 PM",
           "fx": [
             "tumbleweed"
-          ]
-        },
-        {
-          "at": "too",
-          "scene": "cat",
-          "time": "evening",
-          "cat": "asleep",
-          "cam": "medium",
-          "fx": [
-            "zzz"
           ]
         }
       ]
@@ -611,27 +831,31 @@
         "sigh"
       ],
       "shot": {
-        "scene": "stand",
+        "scene": "rooftop",
         "time": "night",
         "mood": "sad",
         "action": "hands_pockets",
         "motion": "slump",
-        "cam": "medium",
+        "cam": "wide",
+        "camMove": "drift",
         "in": "whip",
         "turn": -0.3,
-        "clock": "8:00 PM"
+        "clock": "8:00 PM",
+        "hud": {
+          "SOCIAL BATTERY": "!200%"
+        }
       }
     },
     {
       "say": "I miss them.",
       "shot": {
-        "scene": "sofa",
+        "scene": "rooftop",
         "time": "night",
         "mood": "sad",
         "action": "hug_self",
-        "cam": "close",
-        "cat": "asleep",
-        "snacks": 1
+        "motion": "tremble",
+        "cam": "face",
+        "camMove": "push"
       }
     },
     {
@@ -655,9 +879,10 @@
       "shot": {
         "scene": "stand",
         "time": "night",
-        "mood": "annoyed",
-        "action": "hand_hip",
-        "cam": "face",
+        "mood": "suspicious",
+        "action": "scratch_head",
+        "cam": "medium",
+        "camMove": "push",
         "turn": 0.5,
         "fx": [
           "question"
@@ -673,10 +898,15 @@
         "scene": "sofa",
         "time": "night",
         "mood": "suspicious",
-        "action": "idle",
+        "action": "phone",
         "cam": "face",
         "camMove": "push",
         "cat": "watching",
+        "stamp": {
+          "text": "SWIPE",
+          "at": "scroll",
+          "y": 1150
+        },
         "phone": {
           "kind": "chat",
           "name": "Saturday Squad",
@@ -702,10 +932,13 @@
         "scene": "sofa",
         "time": "night",
         "mood": "nervous",
-        "action": "idle",
+        "action": "phone",
         "cam": "close",
         "cat": "watching",
         "lipsync": false,
+        "fx": [
+          "sweat"
+        ],
         "phone": {
           "kind": "chat",
           "name": "Saturday Squad",
@@ -732,11 +965,12 @@
     },
     {
       "say": "Three weeks ago.",
+      "music": "silence",
       "shot": {
         "scene": "card",
         "card": {
           "big": "3 WEEKS AGO",
-          "sub": "sent by: you",
+          "sub": "sent by: ???",
           "bg": "dark"
         }
       }
@@ -750,40 +984,63 @@
         "scene": "void",
         "time": "night",
         "bg": "red",
-        "mood": "nervous",
+        "mood": "panic",
         "action": "hands_head",
         "motion": "tremble",
-        "cam": "close",
+        "cam": "face",
         "in": "flash",
         "fx": [
           "sweat"
         ],
         "stamp": {
-          "text": "",
+          "text": "ME.",
           "at": "me",
-          "hit": true
+          "hit": true,
+          "y": 480
         }
       }
     },
     {
       "say": "Past me strikes again.",
-      "shot": {
-        "scene": "twoShot",
-        "time": "night",
-        "bg": "room",
-        "with": {
-          "who": "self",
+      "music": "sneaky",
+      "sfx": [
+        "rewind"
+      ],
+      "shots": [
+        {
+          "scene": "outside",
+          "time": "day",
+          "timeJump": true,
           "mood": "smug",
-          "label": "PAST ME"
+          "action": "thumbs_up",
+          "cam": "medium",
+          "in": "whip",
+          "fx": [
+            "rewind",
+            "stars"
+          ]
         },
-        "interaction": "argue",
-        "mood": "angry",
-        "speaker": "hero",
-        "fxOn": "hero",
-        "fx": [
-          "vein"
-        ]
-      }
+        {
+          "at": "strikes",
+          "scene": "twoShot",
+          "time": "night",
+          "timeJump": true,
+          "in": "whip",
+          "bg": "room",
+          "with": {
+            "who": "self",
+            "mood": "smug",
+            "label": "PAST ME"
+          },
+          "interaction": "argue",
+          "mood": "angry",
+          "speaker": "hero",
+          "fxOn": "hero",
+          "fx": [
+            "vein"
+          ]
+        }
+      ]
     },
     {
       "say": "\"Guys, we should all hang out Saturday!\"",
@@ -793,7 +1050,7 @@
           "scene": "sofa",
           "time": "night",
           "mood": "excited",
-          "action": "idle",
+          "action": "phone",
           "cam": "face",
           "turn": 0.2,
           "cat": "watching",
@@ -808,7 +1065,7 @@
             "msgs": [
               {
                 "who": "me",
-                "text": "oh no, so sad \ud83d\ude22"
+                "text": "oh no, so sad 😢"
               }
             ],
             "draft": "Guys, we should all hang out Saturday!",
@@ -827,9 +1084,15 @@
       ]
     }
   ],
-  "missing_assets": [],
+  "missing_assets": [
+    "a wardrobe or pile of identical orange hoodies for the hoodie montage (shown as a clothes-flinging montage and a SAME stamp instead)",
+    "Mia and Leo as on-screen characters at the hangout (shown only as chat bubbles)",
+    "a real dance animation for the victory dance (used cheer + jump + handheld)",
+    "a chat scroll-up animation (shown as a SWIPE stamp and older messages in the phone card)",
+    "a dying battery icon for SOCIAL BATTERY (shown as the HUD counter and a 12% stamp)"
+  ],
   "post": {
-    "caption": "the plans were my idea the whole time \ud83d\udc80",
+    "caption": "the plans were my idea the whole time 💀",
     "hashtags": [
       "#storytime",
       "#relatable",

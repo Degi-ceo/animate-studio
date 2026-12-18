@@ -1,3 +1,20 @@
+TITLE: Plans Got Cancelled
+CAPTION: the plans were my idea the whole time 💀
+HASHTAGS: #storytime #relatable #animation #plansgotcancelled #introvert
+DURATION: 69.13 s
+LOUDNESS: -13.9 LUFS, true peak -1.9 dBTP
+QA: PASS with warnings
+  ⚠ beats[1].shots[0]: the phone overlay is his phone: the score drops the phone in his hand for this shot (no double phone)
+  ⚠ beats[17]: the phone overlay is his phone: the score drops the phone in his hand for this shot (no double phone)
+  ⚠ beats[18].shots[0]: the phone overlay is his phone: the score drops the phone in his hand for this shot (no double phone)
+  ⚠ beats[21].shots[0]: the phone overlay is his phone: the score drops the phone in his hand for this shot (no double phone)
+  ⚠ beats[33]: the phone overlay is his phone: the score drops the phone in his hand for this shot (no double phone)
+  ⚠ beats[34]: the phone overlay is his phone: the score drops the phone in his hand for this shot (no double phone)
+  ⚠ beats[38].shots[0]: the phone overlay is his phone: the score drops the phone in his hand for this shot (no double phone)
+VIDEO: episodes/plans-got-cancelled/plans-got-cancelled.mp4
+SHOTSHEET: episodes/plans-got-cancelled/shotsheet.jpg
+
+--- copy & paste ---
 the plans were my idea the whole time 💀
 
 #storytime #relatable #animation #plansgotcancelled #introvert

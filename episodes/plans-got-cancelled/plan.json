@@ -1,0 +1,454 @@
+{
+ "arc": [
+  {
+   "from": 0,
+   "to": 4.3,
+   "part": "hook",
+   "energy": 3,
+   "intent": "Crash in on a man melting into his sofa with his going-out clothes in hand, then the calendar shows the threat: tonight's group hangout."
+  },
+  {
+   "from": 4.3,
+   "to": 10.7,
+   "part": "setup",
+   "energy": 2,
+   "intent": "Rewind to sunny, people-loving Past Me, then whip back to Present Me in love with his sofa; the 5 PM clock starts the countdown."
+  },
+  {
+   "from": 10.7,
+   "to": 22,
+   "part": "escalation",
+   "energy": 3,
+   "intent": "Social battery at 12% and two excuses invented and killed on screen, with the EXCUSES counter ticking up and crashing back to 0 each time."
+  },
+  {
+   "from": 22,
+   "to": 30.7,
+   "part": "escalation",
+   "energy": 4,
+   "intent": "6 PM hoodie montage ends in a SAME hit, the battery drains to 3%, and at 7:30 the phone buzzes."
+  },
+  {
+   "from": 30.7,
+   "to": 34.86,
+   "part": "escalation",
+   "energy": 4,
+   "intent": "The group chat types, Mia cancels, the cat gasps."
+  },
+  {
+   "from": 34.86,
+   "to": 36.42,
+   "part": "twist",
+   "energy": 1,
+   "intent": "Drop: music cuts out, he freezes and goes grey while it sinks in."
+  },
+  {
+   "from": 36.42,
+   "to": 44.84,
+   "part": "payoff",
+   "energy": 5,
+   "intent": "FREE!! spike: fake-sad reply, victory dance, party-size snacks, feet up, best night ever."
+  },
+  {
+   "from": 44.84,
+   "to": 53.63,
+   "part": "setup",
+   "energy": 2,
+   "intent": "The comedown: each clock step is quieter (crunching, credits, TV off, crickets) while the battery overcharges."
+  },
+  {
+   "from": 53.63,
+   "to": 59.34,
+   "part": "escalation",
+   "energy": 3,
+   "intent": "8 PM loneliness on the rooftop, tears for the people he avoided, then suspicion: who planned this?"
+  },
+  {
+   "from": 59.34,
+   "to": 62.2,
+   "part": "escalation",
+   "energy": 4,
+   "intent": "Heartbeat as he scrolls up to the very first message."
+  },
+  {
+   "from": 62.2,
+   "to": 63.49,
+   "part": "twist",
+   "energy": 1,
+   "intent": "Held breath: a silent dark card, 3 WEEKS AGO, sender unknown."
+  },
+  {
+   "from": 63.49,
+   "to": 64.26,
+   "part": "twist",
+   "energy": 5,
+   "intent": "Flash and stab: it was him."
+  },
+  {
+   "from": 64.26,
+   "to": 66.35,
+   "part": "payoff",
+   "energy": 4,
+   "intent": "Callback to smug Past Me on the sunny path, then Present Me argues with him face to face."
+  },
+  {
+   "from": 66.35,
+   "to": 69.97,
+   "part": "loop",
+   "energy": 3,
+   "intent": "He happily types the same invite again, the cat facepalms, and it loops straight into 'I really don't want to go.'"
+  }
+ ],
+ "seconds": [
+  {
+   "t": 0,
+   "see": "Crash in on his tired face on the sofa, going-out clothes clutched in his hands, cat judging beside him; the title 'I really don't want to go' slams in, small punch-in on 'really'.",
+   "hear": "bouncy music kicks in"
+  },
+  {
+   "t": 1,
+   "see": "Cut wide on 'go': he slides down the sofa like a puddle, a sweat drop flies, the NOPE stamp lands.",
+   "hear": "stamp pop, bouncy music"
+  },
+  {
+   "t": 2,
+   "see": "Cut to medium: he stares down at his glowing phone, and a Calendar card pops up: SAT 8 PM, GROUP HANGOUT, GOING ✓.",
+   "hear": "card pop"
+  },
+  {
+   "t": 3,
+   "see": "Crash onto a purple sunburst on 'Group': he grabs his head and trembles, sweat and a '!' pop.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 4,
+   "see": "Whip with a rewind wobble to a sunny path between trees: Past Me hops and gives a thumbs up, stars sparkle.",
+   "hear": "whoosh + rewind sfx"
+  },
+  {
+   "t": 5,
+   "see": "Small punch-in on 'yes'; cut to Past Me's face waving wildly, hearts floating up.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 6,
+   "see": "Past Me bounces and waves, the hearts multiply.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 7,
+   "see": "Whip back to the sofa: Present Me drops onto the cushions and leans back, PLOP! stamp.",
+   "hear": "whoosh, plop"
+  },
+  {
+   "t": 8,
+   "see": "Cut to his face on 'this': hand on heart, dreamy eyes, hearts rising, slow push in on 'sofa'.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 9,
+   "see": "Whip wide: a 5:00 PM clock pops in, he slumps down the sofa, the cat asleep next to him.",
+   "hear": "whoosh, tick"
+  },
+  {
+   "t": 10,
+   "see": "Cut to him standing in the living room doing a huge yawn and stretch, slow push in.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 11,
+   "see": "Mid-yawn, his arms sag and his eyes droop.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 12,
+   "see": "Crash onto a red sunburst on 'twelve': dead face, trembling, the 12% stamp lands and the HUD appears: SOCIAL BATTERY !12%, EXCUSES 0.",
+   "hear": "low-battery alarm"
+  },
+  {
+   "t": 13,
+   "see": "Cut to his face, hand on chin, a '?' pops above his head, slow push in.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 14,
+   "see": "His eyes narrow as the scheme loads, the push continues.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 15,
+   "see": "Cut to the sofa: he points at the cat, sweating; the EXCUSES counter ticks to 1.",
+   "hear": "counter blip"
+  },
+  {
+   "t": 16,
+   "see": "Cut to the cat watching him, unimpressed.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 17,
+   "see": "Cut close on 'looked': the cat glows with rays and sparkles, PURR stamp, EXCUSES drops to a red 0.",
+   "hear": "purr stamp"
+  },
+  {
+   "t": 18,
+   "see": "Zoom to the desk: he types smugly at the laptop, CLACK stamp on 'two'.",
+   "hear": "typing clacks"
+  },
+  {
+   "t": 19,
+   "see": "Cut to his face leaning back smugly, hands behind head; EXCUSES ticks to 1.",
+   "hear": "counter blip"
+  },
+  {
+   "t": 20,
+   "see": "Cut to the sofa: he gives a flat shrug, the cat facepalms, a tumbleweed rolls through, EXCUSES drops to a red 0.",
+   "hear": "dry wind of the tumbleweed"
+  },
+  {
+   "t": 21,
+   "see": "Static deadpan hold as the tumbleweed rolls out of frame.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 22,
+   "see": "Whip wide to him standing with an armful of clothes, 6:00 PM clock, battery drops to !8%.",
+   "hear": "whoosh, tick"
+  },
+  {
+   "t": 23,
+   "see": "Handheld medium: he flings clothes around with speed lines, SWISH stamp on 'every'.",
+   "hear": "swishes"
+  },
+  {
+   "t": 24,
+   "see": "Cut to his face on 'hoodie': he holds one up, suspicious, '?' pops.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 25,
+   "see": "Zoom onto a yellow sunburst: dead-eyed shrug.",
+   "hear": "zoom whoosh"
+  },
+  {
+   "t": 26,
+   "see": "SAME hit on 'hoodie': white flash, screen shake, the stamp slams down.",
+   "hear": "THUD"
+  },
+  {
+   "t": 27,
+   "see": "Whip to evening light: sofa medium, 7:30 PM clock, he dozes with zzz drifting up, battery !3%, slow drift.",
+   "hear": "whoosh, music turns tense"
+  },
+  {
+   "t": 28,
+   "see": "He sinks lower as he drifts off, the zzz keep floating, the cat asleep.",
+   "hear": "tense music"
+  },
+  {
+   "t": 29,
+   "see": "Cut to an insert: his phone drops onto the coffee table and rattles, VRRR stamp on 'buzzes'.",
+   "hear": "ding, buzz"
+  },
+  {
+   "t": 30,
+   "see": "Cut to his face looking at the phone: the 'Saturday Squad' chat card shows Leo's 'see you all at 8!'.",
+   "hear": "tense music"
+  },
+  {
+   "t": 31,
+   "see": "Typing dots bounce in the chat; nervous push in on his face.",
+   "hear": "tense music"
+  },
+  {
+   "t": 32,
+   "see": "Cut close on his shocked face; Mia's bubble pops on 'sorry': 'so sorry guys, have to cancel 😭'.",
+   "hear": "message pop"
+  },
+  {
+   "t": 33,
+   "see": "The push continues; cut on 'cancel' to the cat, wide-eyed and shocked.",
+   "hear": "tense music"
+  },
+  {
+   "t": 34,
+   "see": "Zoom into his frozen face, the colour drains to grey, a '!' pops.",
+   "hear": "music cuts to silence"
+  },
+  {
+   "t": 35,
+   "see": "Still frozen and grey, not a single blink.",
+   "hear": "silence"
+  },
+  {
+   "t": 36,
+   "see": "White flash to a yellow sunburst: he leaps with fists up, burst and stars, FREE!! hit on 'free', battery shoots to 100%.",
+   "hear": "fanfare, thud, heroic music"
+  },
+  {
+   "t": 37,
+   "see": "Cut to the sofa: he bounces while tapping his phone, TAP stamp on 'reply', the chat card is up.",
+   "hear": "bouncy music returns"
+  },
+  {
+   "t": 38,
+   "see": "His bubble 'oh no, so sad 😢' pops in with a seen tick while he grins and bounces.",
+   "hear": "message pop"
+  },
+  {
+   "t": 39,
+   "see": "Cut on 'so' to the cat judging him in close-up; then a wide cut to his victory dance, handheld, music notes flying.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 40,
+   "see": "He jumps, fists pumping, speed lines, WOO! stamp on 'victory'.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 41,
+   "see": "He keeps dancing; cut to an insert: a PARTY SIZE snack bag drops onto the table.",
+   "hear": "pop"
+  },
+  {
+   "t": 42,
+   "see": "RIP! stamp on 'out'; cut to him dropping onto the sofa, feet up, FLUMP stamp, four snack bags around him.",
+   "hear": "rip pop, flump thud"
+  },
+  {
+   "t": 43,
+   "see": "He leans back; cut over his shoulder to the TV playing his show, hearts drifting off his head.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 44,
+   "see": "The show plays on, the hearts keep rising.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 45,
+   "see": "Whip to his face stuffing crisps, 7:40 PM clock, battery 120%.",
+   "hear": "whoosh, crunching"
+  },
+  {
+   "t": 46,
+   "see": "Crumbs fly as he chews, the cat asleep beside him.",
+   "hear": "crunch crunch"
+  },
+  {
+   "t": 47,
+   "see": "Cut to medium on 'This': he leans back, stars twinkle around him on 'amazing'.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 48,
+   "see": "Whip to the TV screen: end credits roll, 7:50 PM clock, battery 150%.",
+   "hear": "whoosh, music turns sleepy"
+  },
+  {
+   "t": 49,
+   "see": "The credits keep rolling; cut to his blank face, only one snack bag left.",
+   "hear": "sleepy music"
+  },
+  {
+   "t": 50,
+   "see": "Static on his empty stare on 'fine'; whip to his arm clicking the remote, CLICK stamp, the TV goes off, 7:52 PM clock, battery !180%.",
+   "hear": "whoosh, click, music cuts out"
+  },
+  {
+   "t": 51,
+   "see": "The black TV screen and his still arm.",
+   "hear": "crickets"
+  },
+  {
+   "t": 52,
+   "see": "Cut wide on 'Too': he sits alone on the sofa, hands in his hoodie pocket, a tumbleweed rolls across the rug, the cat asleep.",
+   "hear": "crickets"
+  },
+  {
+   "t": 53,
+   "see": "The tumbleweed leaves; whip to a night rooftop: 8:00 PM clock, he slumps at the parapet, battery !200%.",
+   "hear": "whoosh, sigh, sad music"
+  },
+  {
+   "t": 54,
+   "see": "Slow drift across the city skyline; cut to his face, hugging himself, shivering.",
+   "hear": "sad music"
+  },
+  {
+   "t": 55,
+   "see": "Slow push in on his sad face; cut to a blue sunburst: crying, hand on heart.",
+   "hear": "sad music"
+  },
+  {
+   "t": 56,
+   "see": "Tears stream down; small punch-in on 'avoiding'.",
+   "hear": "sad music"
+  },
+  {
+   "t": 57,
+   "see": "Cut to him standing, scratching his head, '?' pops.",
+   "hear": "music turns tense"
+  },
+  {
+   "t": 58,
+   "see": "Push in on his narrowing eyes on 'planned'.",
+   "hear": "tense music"
+  },
+  {
+   "t": 59,
+   "see": "Cut to the sofa, face lit by the phone; SWIPE stamp on 'scroll' as the chat slides up to older messages.",
+   "hear": "heartbeat starts"
+  },
+  {
+   "t": 60,
+   "see": "Push in on his suspicious face, the chat still scrolling.",
+   "hear": "heartbeat"
+  },
+  {
+   "t": 61,
+   "see": "Cut close: the first bubble pops on 'message': 'Guys, we should all hang out Saturday!', sweat runs down his face.",
+   "hear": "heartbeat, message pop"
+  },
+  {
+   "t": 62,
+   "see": "Cut to a dark title card: 3 WEEKS AGO, 'sent by: ???'.",
+   "hear": "silence"
+  },
+  {
+   "t": 63,
+   "see": "White flash to a red sunburst: he clutches his head and trembles, ME. hit stamp on 'me'.",
+   "hear": "stab, thud"
+  },
+  {
+   "t": 64,
+   "see": "Whip with a rewind wobble to the sunny path: smug Past Me gives a thumbs up, stars.",
+   "hear": "rewind sfx, sneaky music"
+  },
+  {
+   "t": 65,
+   "see": "Whip on 'strikes' to a two-shot: angry Present Me yells at smug PAST ME, a vein pops on his forehead.",
+   "hear": "whoosh, sneaky music"
+  },
+  {
+   "t": 66,
+   "see": "Cut to the sofa: excited, he types the same invite into the chat draft, battery 100% and EXCUSES 0 on the HUD.",
+   "hear": "bouncy music, typing"
+  },
+  {
+   "t": 67,
+   "see": "His thumb hovers over send; cut on 'hang' to the cat facepalming as the title 'Guys, we should all hang out Saturday!' pops up.",
+   "hear": "pop"
+  },
+  {
+   "t": 68,
+   "see": "The cat keeps facepalming under the title.",
+   "hear": "bouncy music"
+  },
+  {
+   "t": 69,
+   "see": "Hold on the facepalm; it loops back to him melting into the sofa with his clothes.",
+   "hear": "bouncy music carries into the loop"
+  }
+ ]
+}
