@@ -1,4 +1,4 @@
-// Props a hand can hold (action "hold" with prop: remote | phone | mug | snack | bottle | clothes). chip is the crisp the
+// Props a hand can hold (action "hold" with prop: remote | phone | mug | snack | bottle | clothes | hoodies). chip is the crisp the
 // "eat" action lifts to the mouth: hidden from the writer.
 (function () {
   Lib.group('prop', {
@@ -8,6 +8,7 @@
     snack: { describe: 'crisp packet' },
     bottle: { describe: 'sports water bottle' },
     clothes: { describe: 'folded gym clothes (t-shirt and shorts)' },
+    hoodies: { describe: 'a stack of folded hoodies, all the hero\'s mustard one' },
     chip: { describe: 'one crisp', hidden: true },
   }, (E) => {
     const { G, PI, INK } = E;
@@ -50,6 +51,15 @@
     // gym clothes: the hand supports the folded stack from below, fingertips curling up its front edge
     const clothes = (ctx, Hd) => { ctx.save(); ctx.translate(Hd[0], Hd[1] - 48); G.rrect(ctx, -78, -8, 156, 44, 12, { fill: '#2E3D5F', lw: 6, seed: 1380, stroke: INK }); G.rrect(ctx, -70, -54, 140, 50, 12, { fill: '#E6402E', lw: 6, seed: 1381, stroke: INK }); G.line(ctx, [[-30, -46], [30, -46]], { lw: 5, seed: 1382, stroke: '#FFFFFF' }); ctx.restore(); };
     clothes.grip = (ctx, Hd, ang, sd, skin) => { for (let k = -1; k <= 1; k++) tip(ctx, Hd[0] + k * 18, Hd[1] - 16, 17, 24, skin, 1383 + k); };
-    return { remote, phone: phoneProp(), mug, snack: bag, chip, bottle, clothes };
+    // folded hoodies: the same stack, both the hero's mustard hoodie (toon.js P.hoodie), white drawstrings
+    const hoodies = (ctx, Hd) => {
+      ctx.save(); ctx.translate(Hd[0], Hd[1] - 48);
+      G.rrect(ctx, -78, -8, 156, 44, 12, { fill: '#E9A92B', lw: 6, seed: 1390, stroke: INK });
+      G.rrect(ctx, -70, -54, 140, 50, 12, { fill: '#E9A92B', lw: 6, seed: 1391, stroke: INK });
+      for (const x of [-14, 14]) G.line(ctx, [[x, -46], [x + 2, -22]], { lw: 4, seed: 1392 + x, color: '#FFF4DE', amp: 0.5 });
+      ctx.restore();
+    };
+    hoodies.grip = clothes.grip;
+    return { remote, phone: phoneProp(), mug, snack: bag, chip, bottle, clothes, hoodies };
   });
 })();

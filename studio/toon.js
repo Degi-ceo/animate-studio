@@ -257,12 +257,12 @@
     // hood around the neck
     G.rrect(ctx, X(-29, 0.5), SH - 56, 58 * (1 - 0.1 * Math.abs(tn)), 60, 22, o7(P.skinD, 25, { lw: DETAIL })); // neck
     G.ellipse(ctx, X(0, 0.45), SH + 6, 92 * (1 - 0.1 * Math.abs(tn)), 22, o7(P.hoodieD, 23, { lw: 4.5 })); // collar
-    for (const sd of [-1, 1]) G.line(ctx, [[X(sd * 22, 1), SH + 18], [X(sd * 26, 1), SH + 80]], { lw: 5, color: '#FFF4DE', seed: 24 + sd, amp: 0.5 });
+    for (const sd of [-1, 1]) G.line(ctx, [[X(sd * 22, 1), SH + 18], [X(sd * 26, 1), Math.max(SH + 40, Math.min(SH + 80, -102))]], { lw: 5, color: '#FFF4DE', seed: 24 + sd, amp: 0.5 }); // the strings end above the pocket
     if (o.crossed) { ctx.save(); ctx.translate(tn * 14, 0); crossedArms(ctx, SH); ctx.restore(); }
     const arms = () => {
       const L = () => { if (!behind(aL, -1)) arm(ctx, SHL, aL, -1, o); }, R = () => { if (!behind(aR, 1)) arm(ctx, SHR, aR, 1, o); };
       if (o.armLLast) { R(); L(); } else { L(); R(); }
-      if (o.pocketOver) pocket(); // hands in the pocket: its front goes over the cuffs
+      if (o.pocketOver && (o.pose || 'sit') === 'stand') pocket(); // standing hands in the pocket: its front goes over the cuffs (seated, it read as a laptop on the lap)
     };
     if (!o.crossed && !o.armsFront) arms();
     ctx.save(); ctx.translate(tn * 18, 0); head(ctx, o); ctx.restore();

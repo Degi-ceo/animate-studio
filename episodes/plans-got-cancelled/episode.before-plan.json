@@ -1,0 +1,842 @@
+{
+  "title": "Plans Got Cancelled",
+  "slug": "plans-got-cancelled",
+  "language": "en",
+  "premise": "He dreads tonight's group hangout, drags himself through getting ready, celebrates wildly when it gets cancelled, then gets lonely and finds out the plans were his idea.",
+  "voice": {
+    "id": "UtGFWdNXV0N2DR9uhOQX",
+    "name": "Elliot",
+    "tempo": 1
+  },
+  "sceneState": {
+    "kitchen": {
+      "fridge": "full",
+      "note": [
+        "WATER",
+        "THE PLANTS",
+        "SUNDAY"
+      ]
+    }
+  },
+  "cast": {
+    "extras": {},
+    "hero": {
+      "hoodie": "#E9A92B",
+      "hair": "#5A3A24",
+      "skin": "#F2C4A0",
+      "pants": "#5D6470"
+    }
+  },
+  "hud": [
+    {
+      "label": "SOCIAL BATTERY",
+      "value": "12%",
+      "color": "#2FBF71"
+    },
+    {
+      "label": "EXCUSES",
+      "value": "2",
+      "color": "#FF3A30"
+    }
+  ],
+  "punch": [
+    "really",
+    "sofa",
+    "twelve",
+    "sick",
+    "healthier",
+    "Saturdays",
+    "hoodie",
+    "cancel",
+    "free",
+    "sad",
+    "victory",
+    "amazing",
+    "fine",
+    "quiet",
+    "miss",
+    "avoiding",
+    "planned",
+    "me",
+    "strikes",
+    "Saturday"
+  ],
+  "beats": [
+    {
+      "say": "[deadpan] I really don't want to go.",
+      "music": "bouncy",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "tired",
+        "action": "hold",
+        "prop": "clothes",
+        "motion": "slump",
+        "cam": "face",
+        "camMove": "pull",
+        "cat": "judging",
+        "title": "I really don't want to go",
+        "hud": {
+          "SOCIAL BATTERY": "12%",
+          "EXCUSES": "2"
+        }
+      }
+    },
+    {
+      "say": "Saturday. Group hangout.",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "nervous",
+        "action": "arms_crossed",
+        "cam": "medium",
+        "in": "whip",
+        "turn": 0.3,
+        "cat": "watching",
+        "phone": {
+          "app": "Calendar",
+          "big": "SAT 8 PM",
+          "title": "GROUP HANGOUT",
+          "sub": "EVERYONE'S COMING",
+          "button": "GOING \u2713",
+          "color": "#3A7BE6"
+        }
+      }
+    },
+    {
+      "say": "Past me said yes.",
+      "shot": {
+        "scene": "outside",
+        "time": "day",
+        "timeJump": true,
+        "mood": "happy",
+        "action": "thumbs_up",
+        "cam": "medium",
+        "in": "whip",
+        "fx": [
+          "stars"
+        ]
+      }
+    },
+    {
+      "say": "Past me loves people.",
+      "shot": {
+        "scene": "outside",
+        "time": "day",
+        "mood": "excited",
+        "action": "wave",
+        "cam": "face",
+        "turn": -0.3,
+        "fx": [
+          "hearts"
+        ]
+      }
+    },
+    {
+      "say": "Present me loves this sofa.",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "dreamy",
+        "action": "lean_back",
+        "cam": "medium",
+        "in": "whip",
+        "cat": "watching",
+        "fx": [
+          "hearts"
+        ]
+      }
+    },
+    {
+      "say": "Five p.m.",
+      "shot": {
+        "scene": "sofa",
+        "time": "day",
+        "mood": "tired",
+        "motion": "slump",
+        "cam": "wide",
+        "in": "whip",
+        "cat": "asleep",
+        "clock": "5:00 PM",
+        "hud": {
+          "SOCIAL BATTERY": "12%",
+          "EXCUSES": "0"
+        }
+      }
+    },
+    {
+      "say": "Social battery: twelve percent.",
+      "shot": {
+        "scene": "void",
+        "time": "day",
+        "bg": "red",
+        "mood": "dead",
+        "action": "idle",
+        "motion": "tremble",
+        "cam": "medium",
+        "fx": [
+          "sweat"
+        ],
+        "stamp": {
+          "text": "12%",
+          "at": "twelve",
+          "y": 480
+        }
+      }
+    },
+    {
+      "say": "Excuse one.",
+      "shot": {
+        "scene": "stand",
+        "time": "day",
+        "mood": "suspicious",
+        "action": "thinking",
+        "cam": "medium",
+        "turn": -0.4,
+        "fx": [
+          "question"
+        ]
+      }
+    },
+    {
+      "say": "My cat is sick.",
+      "shot": {
+        "scene": "sofa",
+        "time": "day",
+        "mood": "nervous",
+        "action": "point",
+        "cam": "face",
+        "turn": 0.5,
+        "cat": "watching",
+        "hud": {
+          "EXCUSES": "1"
+        }
+      }
+    },
+    {
+      "say": "She has never looked healthier.",
+      "shot": {
+        "scene": "cat",
+        "time": "day",
+        "cat": "judging",
+        "cam": "medium",
+        "stamp": {
+          "text": "HMPH",
+          "y": 480
+        }
+      }
+    },
+    {
+      "say": "Excuse two.",
+      "shot": {
+        "scene": "desk",
+        "time": "day",
+        "mood": "smug",
+        "action": "type",
+        "cam": "medium",
+        "in": "whip",
+        "hud": {
+          "EXCUSES": "2"
+        },
+        "stamp": {
+          "text": "CLACK",
+          "y": 1200
+        }
+      }
+    },
+    {
+      "say": "I'm working late.",
+      "shot": {
+        "scene": "desk",
+        "time": "day",
+        "mood": "smug",
+        "action": "lean_back",
+        "cam": "face",
+        "turn": 0.3
+      }
+    },
+    {
+      "say": "[deadpan] I don't work Saturdays.",
+      "shot": {
+        "scene": "sofa",
+        "time": "day",
+        "mood": "neutral",
+        "action": "shrug",
+        "cam": "face",
+        "cat": "facepalm",
+        "fx": [
+          "tumbleweed"
+        ]
+      }
+    },
+    {
+      "say": "Six p.m.",
+      "shot": {
+        "scene": "stand",
+        "time": "day",
+        "mood": "neutral",
+        "action": "hold",
+        "prop": "clothes",
+        "cam": "medium",
+        "in": "whip",
+        "clock": "6:00 PM",
+        "hud": {
+          "SOCIAL BATTERY": "!8%"
+        }
+      }
+    },
+    {
+      "say": "I try every hoodie I own.",
+      "shot": {
+        "scene": "stand",
+        "time": "day",
+        "mood": "suspicious",
+        "action": "hold",
+        "prop": "clothes",
+        "cam": "face",
+        "turn": -0.5,
+        "fx": [
+          "question"
+        ]
+      }
+    },
+    {
+      "say": "They're all this hoodie.",
+      "shot": {
+        "scene": "void",
+        "time": "day",
+        "bg": "yellow",
+        "mood": "dead",
+        "action": "shrug",
+        "cam": "medium",
+        "in": "zoom",
+        "stamp": {
+          "text": "SAME",
+          "at": "hoodie",
+          "hit": true,
+          "y": 480
+        }
+      }
+    },
+    {
+      "say": "Seven-thirty. My phone buzzes.",
+      "music": "tense",
+      "sfx": [
+        "ding@buzzes"
+      ],
+      "shot": {
+        "scene": "insert",
+        "time": "evening",
+        "room": "living",
+        "object": "phone",
+        "in": "whip",
+        "clock": "7:30 PM",
+        "hud": {
+          "SOCIAL BATTERY": "!3%"
+        },
+        "stamp": {
+          "text": "VRRR",
+          "at": "buzzes",
+          "y": 1150
+        }
+      }
+    },
+    {
+      "say": "Mia, in the group chat:",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "nervous",
+        "action": "idle",
+        "cam": "face",
+        "turn": 0.2,
+        "cat": "watching",
+        "phone": {
+          "kind": "chat",
+          "name": "Saturday Squad",
+          "group": "Saturday Squad",
+          "msgs": [
+            {
+              "who": "them",
+              "name": "Leo",
+              "text": "see you all at 8!"
+            }
+          ],
+          "typing": "them"
+        }
+      }
+    },
+    {
+      "say": "\"So sorry guys, have to cancel.\"",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "shocked",
+        "action": "idle",
+        "cam": "close",
+        "camMove": "push",
+        "cat": "watching",
+        "lipsync": false,
+        "phone": {
+          "kind": "chat",
+          "name": "Saturday Squad",
+          "group": "Saturday Squad",
+          "msgs": [
+            {
+              "who": "them",
+              "name": "Leo",
+              "text": "see you all at 8!"
+            },
+            {
+              "who": "them",
+              "name": "Mia",
+              "text": "so sorry guys, have to cancel \ud83d\ude2d",
+              "at": "sorry"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "say": "Plans are cancelled.",
+      "pause": true,
+      "music": "silence",
+      "shot": {
+        "scene": "stand",
+        "time": "evening",
+        "mood": "shocked",
+        "action": "idle",
+        "motion": "freeze",
+        "cam": "close",
+        "in": "zoom",
+        "fx": [
+          "exclaim"
+        ],
+        "lipsync": false
+      }
+    },
+    {
+      "say": "[excited] I'm free!",
+      "music": "heroic",
+      "sfx": [
+        "fanfare"
+      ],
+      "shot": {
+        "scene": "void",
+        "time": "evening",
+        "bg": "yellow",
+        "mood": "excited",
+        "action": "cheer",
+        "motion": "jump",
+        "cam": "medium",
+        "in": "flash",
+        "fx": [
+          "burst",
+          "stars"
+        ],
+        "hud": {
+          "SOCIAL BATTERY": "100%"
+        },
+        "stamp": {
+          "text": "FREE!!",
+          "at": "free",
+          "hit": true,
+          "y": 460
+        }
+      }
+    },
+    {
+      "say": "I reply, \"Oh no, so sad.\"",
+      "music": "bouncy",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "excited",
+        "action": "cheer",
+        "motion": "bounce",
+        "cam": "medium",
+        "cat": "shocked",
+        "contrast": true,
+        "phone": {
+          "kind": "chat",
+          "name": "Saturday Squad",
+          "group": "Saturday Squad",
+          "msgs": [
+            {
+              "who": "them",
+              "name": "Mia",
+              "text": "so sorry guys, have to cancel \ud83d\ude2d"
+            },
+            {
+              "who": "them",
+              "name": "Leo",
+              "text": "np! next time"
+            },
+            {
+              "who": "me",
+              "text": "oh no, so sad \ud83d\ude22",
+              "at": "oh"
+            }
+          ],
+          "seen": true
+        }
+      }
+    },
+    {
+      "say": "While doing a victory dance.",
+      "shot": {
+        "scene": "stand",
+        "time": "evening",
+        "mood": "happy",
+        "action": "cheer",
+        "motion": "jump",
+        "cam": "medium",
+        "camMove": "handheld",
+        "turn": 0.4,
+        "fx": [
+          "notes"
+        ],
+        "stamp": {
+          "text": "WOO!",
+          "y": 520
+        }
+      }
+    },
+    {
+      "say": "Snacks out.",
+      "shot": {
+        "scene": "insert",
+        "time": "evening",
+        "room": "living",
+        "object": "snack",
+        "objectLabel": "PARTY SIZE",
+        "stamp": {
+          "text": "RIP!",
+          "y": 1200
+        }
+      }
+    },
+    {
+      "say": "Feet up.",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "happy",
+        "action": "lean_back",
+        "motion": "plop",
+        "cam": "medium",
+        "cat": "watching",
+        "snacks": 4
+      }
+    },
+    {
+      "say": "Best night ever.",
+      "shot": {
+        "scene": "cat",
+        "time": "evening",
+        "cat": "judging",
+        "cam": "medium"
+      }
+    },
+    {
+      "say": "Seven-forty. This is amazing.",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "happy",
+        "action": "eat",
+        "cam": "face",
+        "in": "whip",
+        "cat": "asleep",
+        "snacks": 3,
+        "clock": "7:40 PM",
+        "hud": {
+          "SOCIAL BATTERY": "100%"
+        }
+      }
+    },
+    {
+      "say": "Seven-fifty. This is fine.",
+      "music": "sleepy",
+      "shot": {
+        "scene": "sofa",
+        "time": "evening",
+        "mood": "neutral",
+        "action": "idle",
+        "idle": "plain",
+        "cam": "medium",
+        "in": "whip",
+        "cat": "asleep",
+        "snacks": 1,
+        "clock": "7:50 PM"
+      }
+    },
+    {
+      "say": "Seven fifty-two. Too quiet.",
+      "music": "silence",
+      "sfx": [
+        "cricket"
+      ],
+      "shots": [
+        {
+          "scene": "sofa",
+          "time": "evening",
+          "mood": "neutral",
+          "action": "hands_pockets",
+          "cam": "wide",
+          "in": "whip",
+          "cat": "asleep",
+          "snacks": 1,
+          "clock": "7:52 PM",
+          "fx": [
+            "tumbleweed"
+          ]
+        },
+        {
+          "at": "too",
+          "scene": "cat",
+          "time": "evening",
+          "cat": "asleep",
+          "cam": "medium",
+          "fx": [
+            "zzz"
+          ]
+        }
+      ]
+    },
+    {
+      "say": "[sighs] Eight p.m.",
+      "music": "sad",
+      "sfx": [
+        "sigh"
+      ],
+      "shot": {
+        "scene": "stand",
+        "time": "night",
+        "mood": "sad",
+        "action": "hands_pockets",
+        "motion": "slump",
+        "cam": "medium",
+        "in": "whip",
+        "turn": -0.3,
+        "clock": "8:00 PM"
+      }
+    },
+    {
+      "say": "I miss them.",
+      "shot": {
+        "scene": "sofa",
+        "time": "night",
+        "mood": "sad",
+        "action": "hug_self",
+        "cam": "close",
+        "cat": "asleep",
+        "snacks": 1
+      }
+    },
+    {
+      "say": "The people I was avoiding.",
+      "shot": {
+        "scene": "void",
+        "time": "night",
+        "bg": "blue",
+        "mood": "crying",
+        "action": "heart",
+        "cam": "medium",
+        "turn": 0.3,
+        "fx": [
+          "tears"
+        ]
+      }
+    },
+    {
+      "say": "Who even planned this?",
+      "music": "tense",
+      "shot": {
+        "scene": "stand",
+        "time": "night",
+        "mood": "annoyed",
+        "action": "hand_hip",
+        "cam": "face",
+        "turn": 0.5,
+        "fx": [
+          "question"
+        ]
+      }
+    },
+    {
+      "say": "I scroll up the chat.",
+      "sfx": [
+        "heartbeat"
+      ],
+      "shot": {
+        "scene": "sofa",
+        "time": "night",
+        "mood": "suspicious",
+        "action": "idle",
+        "cam": "face",
+        "camMove": "push",
+        "cat": "watching",
+        "phone": {
+          "kind": "chat",
+          "name": "Saturday Squad",
+          "group": "Saturday Squad",
+          "msgs": [
+            {
+              "who": "them",
+              "name": "Mia",
+              "text": "yesss finally"
+            },
+            {
+              "who": "them",
+              "name": "Leo",
+              "text": "count me in"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "say": "First message.",
+      "shot": {
+        "scene": "sofa",
+        "time": "night",
+        "mood": "nervous",
+        "action": "idle",
+        "cam": "close",
+        "cat": "watching",
+        "lipsync": false,
+        "phone": {
+          "kind": "chat",
+          "name": "Saturday Squad",
+          "group": "Saturday Squad",
+          "msgs": [
+            {
+              "who": "me",
+              "text": "Guys, we should all hang out Saturday!",
+              "at": "message"
+            },
+            {
+              "who": "them",
+              "name": "Mia",
+              "text": "yesss finally"
+            },
+            {
+              "who": "them",
+              "name": "Leo",
+              "text": "count me in"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "say": "Three weeks ago.",
+      "shot": {
+        "scene": "card",
+        "card": {
+          "big": "3 WEEKS AGO",
+          "sub": "sent by: you",
+          "bg": "dark"
+        }
+      }
+    },
+    {
+      "say": "[whispering] It was me.",
+      "sfx": [
+        "stab"
+      ],
+      "shot": {
+        "scene": "void",
+        "time": "night",
+        "bg": "red",
+        "mood": "nervous",
+        "action": "hands_head",
+        "motion": "tremble",
+        "cam": "close",
+        "in": "flash",
+        "fx": [
+          "sweat"
+        ],
+        "stamp": {
+          "text": "",
+          "at": "me",
+          "hit": true
+        }
+      }
+    },
+    {
+      "say": "Past me strikes again.",
+      "shot": {
+        "scene": "twoShot",
+        "time": "night",
+        "bg": "room",
+        "with": {
+          "who": "self",
+          "mood": "smug",
+          "label": "PAST ME"
+        },
+        "interaction": "argue",
+        "mood": "angry",
+        "speaker": "hero",
+        "fxOn": "hero",
+        "fx": [
+          "vein"
+        ]
+      }
+    },
+    {
+      "say": "\"Guys, we should all hang out Saturday!\"",
+      "music": "bouncy",
+      "shots": [
+        {
+          "scene": "sofa",
+          "time": "night",
+          "mood": "excited",
+          "action": "idle",
+          "cam": "face",
+          "turn": 0.2,
+          "cat": "watching",
+          "hud": {
+            "SOCIAL BATTERY": "100%",
+            "EXCUSES": "0"
+          },
+          "phone": {
+            "kind": "chat",
+            "name": "Saturday Squad",
+            "group": "Saturday Squad",
+            "msgs": [
+              {
+                "who": "me",
+                "text": "oh no, so sad \ud83d\ude22"
+              }
+            ],
+            "draft": "Guys, we should all hang out Saturday!",
+            "draftType": true,
+            "thumb": true
+          }
+        },
+        {
+          "at": "hang",
+          "scene": "cat",
+          "time": "night",
+          "cat": "facepalm",
+          "cam": "medium",
+          "title": "Guys, we should all hang out Saturday!"
+        }
+      ]
+    }
+  ],
+  "missing_assets": [],
+  "post": {
+    "caption": "the plans were my idea the whole time \ud83d\udc80",
+    "hashtags": [
+      "#storytime",
+      "#relatable",
+      "#animation",
+      "#plansgotcancelled",
+      "#introvert"
+    ]
+  },
+  "format": "9:16"
+}

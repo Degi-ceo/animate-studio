@@ -122,7 +122,7 @@
     dead: ['hands_pockets', 'idle'], yawning: ['hands_pockets', 'idle'], dreamy: ['arms_behind', 'hands_pockets'],
   };
   const IDLE_ANY = ['hand_hip', 'hands_pockets', 'scratch_head', 'idle', 'arms_behind'];
-  const SIT_OK = new Set(['idle', 'hands_pockets', 'scratch_head', 'rub_neck']);
+  const SIT_OK = new Set(['idle', 'scratch_head', 'rub_neck']); // no hands_pockets seated: the pocket front over the lap read as a laptop
   const IDLE_SCENES = new Set(['sofa', 'stand', 'void', 'outside', 'rooftop', 'kitchen']);
   const IDLE = new Map(); { let last = null; S.SHOTS.forEach((q, i) => {
     if (q.action && q.action !== 'idle') { last = null; return; }
@@ -134,7 +134,9 @@
     const pick = q.idle && ACTIONS[q.idle] ? q.idle : opts[Math.floor(U.hash(i, 71) * opts.length) % opts.length];
     IDLE.set(q, pick); last = pick;
   }); }
-  const idleOf = (sh) => (sh.action && sh.action !== 'idle' ? sh.action : IDLE.get(sh) || 'idle');
+  const seated = (sh) => sh.scene === 'sofa' || sh.pose === 'sit';
+  // hands in the pocket only standing: seated, the pocket front over the lap read as a laptop, so the hands rest instead
+  const idleOf = (sh) => (sh.action && sh.action !== 'idle' ? (sh.action === 'hands_pockets' && seated(sh) ? 'idle' : sh.action) : IDLE.get(sh) || 'idle');
   E.idleOf = idleOf;
 
   // 3/4 turns, when the shot does not set one: toward the phone card or the room's centre, otherwise a gentle

@@ -1,6 +1,12 @@
 {
-  "updated": "2026-12-17T20:30:47.811Z",
+  "updated": "2026-12-18T17:03:46.996Z",
   "assets": {
+    "a chat scroll-up animation (shown as a swipe stamp and older messages in the phone card)": {
+      "count": 1,
+      "episodes": [
+        "plans-got-cancelled"
+      ]
+    },
     "a coffee shop table for meeting a friend": {
       "count": 1,
       "episodes": [
@@ -11,6 +17,12 @@
       "count": 1,
       "episodes": [
         "just-checking-the-fridge"
+      ]
+    },
+    "a dying battery icon for social battery (shown as the hud counter and a 12% stamp)": {
+      "count": 1,
+      "episodes": [
+        "plans-got-cancelled"
       ]
     },
     "a hand-to-ear listening gesture (used a still wide shot plus a cat cutaway)": {
@@ -25,16 +37,34 @@
         "just-checking-the-fridge"
       ]
     },
+    "a real dance animation for the victory dance (used cheer + jump + handheld)": {
+      "count": 1,
+      "episodes": [
+        "plans-got-cancelled"
+      ]
+    },
     "a visibly vibrating/humming fridge body (used the hmmmm stamp)": {
       "count": 1,
       "episodes": [
         "just-checking-the-fridge"
       ]
     },
+    "a wardrobe or pile of identical orange hoodies for the hoodie montage (shown as a clothes-flinging montage and a same stamp instead)": {
+      "count": 1,
+      "episodes": [
+        "plans-got-cancelled"
+      ]
+    },
     "jordan as a cast character for a twoshot (shown as a phone story instead)": {
       "count": 1,
       "episodes": [
         "just-checking-the-fridge"
+      ]
+    },
+    "mia and leo as on-screen characters at the hangout (shown only as chat bubbles)": {
+      "count": 1,
+      "episodes": [
+        "plans-got-cancelled"
       ]
     },
     "the cat sitting next to the hero in the kitchen (for 'so we wait together'; shown as a cat cutaway plus a wide kitchen shot instead)": {
