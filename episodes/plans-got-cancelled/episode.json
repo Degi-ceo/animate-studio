@@ -30,7 +30,7 @@
   "hud": [
     {
       "label": "SOCIAL BATTERY",
-      "value": "!3%",
+      "value": "12%",
       "color": "#2FBF71"
     },
     {
@@ -77,7 +77,7 @@
         "cat": "judging",
         "title": "I really don't want to go",
         "hud": {
-          "SOCIAL BATTERY": "!3%",
+          "SOCIAL BATTERY": "12%",
           "EXCUSES": "2"
         }
       }
@@ -98,7 +98,7 @@
           "big": "SAT 8 PM",
           "title": "GROUP HANGOUT",
           "sub": "EVERYONE'S COMING",
-          "button": "GOING ✓",
+          "button": "GOING \u2713",
           "color": "#3A7BE6"
         }
       }
@@ -390,7 +390,7 @@
             {
               "who": "them",
               "name": "Mia",
-              "text": "so sorry guys, have to cancel 😭",
+              "text": "so sorry guys, have to cancel \ud83d\ude2d",
               "at": "sorry"
             }
           ]
@@ -465,7 +465,7 @@
             {
               "who": "them",
               "name": "Mia",
-              "text": "so sorry guys, have to cancel 😭"
+              "text": "so sorry guys, have to cancel \ud83d\ude2d"
             },
             {
               "who": "them",
@@ -474,7 +474,7 @@
             },
             {
               "who": "me",
-              "text": "oh no, so sad 😢",
+              "text": "oh no, so sad \ud83d\ude22",
               "at": "oh"
             }
           ],
@@ -808,7 +808,7 @@
             "msgs": [
               {
                 "who": "me",
-                "text": "oh no, so sad 😢"
+                "text": "oh no, so sad \ud83d\ude22"
               }
             ],
             "draft": "Guys, we should all hang out Saturday!",
@@ -829,7 +829,7 @@
   ],
   "missing_assets": [],
   "post": {
-    "caption": "the plans were my idea the whole time 💀",
+    "caption": "the plans were my idea the whole time \ud83d\udc80",
     "hashtags": [
       "#storytime",
       "#relatable",
