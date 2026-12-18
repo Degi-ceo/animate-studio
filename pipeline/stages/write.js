@@ -38,7 +38,7 @@ function systemPrompt(root) {
   const P = require('../lib/config').profile(), W = P.words; // the studio's default voice: its measured reading speed
   const tpl = fs.readFileSync(path.join(__dirname, '../prompts/write.md'), 'utf8').replace(/180-205/g, `${W.min}-${W.max}`)
     .replace(/\{\{WPS\}\}/g, String(P.wps)).replace(/\{\{VOICE\}\}/g, P.name).replace(/\{\{SECONDS\}\}/g, `${Math.round(W.min / P.wps)}-${Math.round(W.max / P.wps)}`);
-  const example = fs.readFileSync(path.join(root, 'examples/just-one-episode/episode.json'), 'utf8');
+  const example = fs.readFileSync(path.join(root, 'examples/reference/episode.json'), 'utf8');
   return tpl.replace('{{CATALOGUE}}', catalogue()).replace('{{EXAMPLE}}', example);
 }
 

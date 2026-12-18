@@ -42,6 +42,9 @@ function episode(ep) {
   const kit = (ep.sceneState && ep.sceneState.kitchen) || {}, want = kit.note ? require('./episode').noteLines(kit.note).join(' ').toUpperCase() : null;
   const bare = []; // kitchen shots that would fall back to the default note
   const notes = new Map(); // note text -> first place it shows (without a sceneState note, two different notes are a slip)
+  const hudLabels = new Map((ep.hud || []).map((h) => [String(h.label).toUpperCase(), String(h.value)]));
+  const lastHud = new Map(hudLabels); // label -> the value now on screen
+  const sayOf = (b) => require('./episode').stripTags(b.say || '').toUpperCase().replace(/[^A-Z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
   let time = 'day', shown = null; // shown: the last clock on screen, in force until a new clock or a time jump
   ep.beats.forEach((b, bi) => (b.shots || [b.shot]).forEach((s, si) => {
     const P = `beats[${bi}]${b.shots && b.shots.length > 1 ? `.shots[${si}]` : ''}`;
@@ -65,6 +68,17 @@ function episode(ep) {
     const clash = A.toneClash(b.say, s);
     if (clash) warnings.push(`${P}.mood: "${s.mood}" on a [${clash.tag}] line: the score draws "${clash.mood}" instead (contrast: true keeps the smile on purpose)`);
     if (s.phone && A.holdsPhone(s)) warnings.push(`${P}: the phone overlay is his phone: the score drops the phone in his hand for this shot (no double phone)`);
+    for (const [k, v] of Object.entries(s.hud || {})) { // the HUD is a running gag: only its own labels, counts that only go up
+      const K = k.toUpperCase();
+      if (!hudLabels.has(K)) { errors.push(`${P}.hud.${k}: no such HUD label (ep.hud has ${[...hudLabels.keys()].join(', ') || 'none'})`); continue; }
+      const was = String(lastHud.get(K)).replace(/^!/, ''), now = String(v).replace(/^!/, '');
+      if (/^\d+$/.test(was) && /^\d+$/.test(now) && +now < +was) warnings.push(`${P}.hud.${k}: the count goes down (${was} → ${now}): a counter in a running gag only climbs`);
+      lastHud.set(K, String(v));
+    }
+    if (s.title && bi > 0 && bi < ep.beats.length - 1) { // hook and loop titles repeat the line on purpose
+      const t = String(s.title.text || s.title).toUpperCase().replace(/[^A-Z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (t && t === sayOf(b)) warnings.push(`${P}.title: "${t}" only repeats the caption: a title should add something the voice does not say`);
+    }
     if (s.title && s.clock) errors.push(`${P}: a title and a clock in the same shot collide: give one of them its own shot`);
     if (s.prop && !C.PROPS.includes(s.prop)) errors.push(`${P}.prop: "${s.prop}" is not in the catalogue (${C.PROPS.join('|')}): list it in missing_assets instead`);
     if (s.hold && !C.PROPS.includes(s.hold)) errors.push(`${P}.hold: "${s.hold}" is not in the catalogue (${C.PROPS.join('|')})`);
@@ -82,6 +96,9 @@ function timeline(tl) {
     if (d < MIN_SHOT - 1e-6) errors.push(`shot ${i} (beat ${s.beat}, ${s.at.toFixed(2)} s) lasts ${d.toFixed(2)} s: under ${MIN_SHOT} s`);
     if (d > 2.2 && (!s.motion || s.motion === 'none') && (!s.camMove || s.camMove === 'static') && !s.phone && !s.title) warnings.push(`shot ${i} (beat ${s.beat}) holds still for ${d.toFixed(1)} s: add a camMove, motion or overlay`);
   });
+  tl.SHOTS.forEach((s, i) => (s.stamps || []).filter((st) => st.text).forEach((st) => { // a stamp that lands as the shot cuts away is never read
+    if (st.t > s.end - 0.4 && st.t < s.end) warnings.push(`shot ${i} (beat ${s.beat}): the "${st.text}" stamp lands ${(s.end - st.t).toFixed(2)} s before the cut: move its at to an earlier word`);
+  }));
   const pops = tl.SFX.filter((x) => x.name === 'pop').map((x) => x.t);
   for (let i = 1; i < pops.length; i++) if (pops[i] - pops[i - 1] < 3) warnings.push(`two pops ${(pops[i] - pops[i - 1]).toFixed(1)} s apart at ${pops[i].toFixed(1)} s`);
   return { errors, warnings };

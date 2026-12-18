@@ -129,13 +129,58 @@ const D = require('./lib/direct');
   assert.deepStrictEqual([shots[0].mood, shots[0].auto.mood], ['neutral', 'dreamy'], '[deadpan] turns a dreamy smile neutral');
   assert.deepStrictEqual([shots[0].targetSide, shots[0].turn, shots[0].auto.turn], ['left', -0.5, 0.5], 'kitchen reach aims left and the body turns with it');
   assert.strictEqual(shots[1].mood, 'tired', '[sighs] → tired');
-  assert.deepStrictEqual([shots[2].action, shots[2].prop, shots[2].auto.action], ['idle', undefined, 'hold'], 'a phone overlay drops the phone in his hand');
+  assert.deepStrictEqual([shots[2].action, shots[2].prop, shots[2].auto.action, shots[2].idle], ['idle', undefined, 'hold', 'plain'], 'a phone overlay drops the phone in his hand and keeps his hands calm');
   assert.deepStrictEqual([shots[3].mood, shots[3].targetSide, shots[3].auto], ['happy', 'right', undefined], 'contrast: true keeps the smile; an explicit targetSide stays');
   assert.strictEqual(shots[4].mood, 'happy', 'a card has no face to correct');
   const R2 = require('./lib/rules'), V = require('./lib/episode');
   const w = R2.episode(V.normalize({ title: 'T', beats: [{ say: '[deadpan] Great.', shot: { scene: 'stand', mood: 'excited' } }] })).warnings;
   assert(w.some((x) => /"excited" on a \[deadpan\] line/.test(x)), 'check warns about the smile on a deadpan line');
   ok('acting: [deadpan]/[sighs] faces, no double phone, reach/point aim + turn, contrast opt-out');
+}
+
+// ---- R1 rules: HUD labels and counts, a title that only repeats the caption, a stamp lost in the cut ----
+{
+  const V = require('./lib/episode');
+  const ep = V.normalize({ title: 'T', hud: [{ label: 'EXCUSES', value: '2' }], beats: [
+    { say: 'Hook line here.', shot: { scene: 'stand', title: 'HOOK LINE HERE' } },
+    { say: 'Plans got cancelled.', shot: { scene: 'stand', title: 'PLANS GOT CANCELLED', hud: { EXCUSES: '3' } } },
+    { say: 'One more.', shot: { scene: 'stand', hud: { EXCUSES: '1', MOOD: 'bad' } } },
+    { say: 'Loop line.', shot: { scene: 'stand', title: 'LOOP LINE' } },
+  ] });
+  const r = R.episode(ep);
+  assert(r.errors.some((e) => /beats\[2\]\.hud\.MOOD: no such HUD label/.test(e)), 'an unknown HUD label is an error');
+  assert(r.warnings.some((w) => /EXCUSES: the count goes down \(3 → 1\)/.test(w)), 'a falling count is a warning');
+  assert(r.warnings.some((w) => /beats\[1\]\.title: "PLANS GOT CANCELLED" only repeats the caption/.test(w)), 'a title equal to its caption is a warning');
+  assert(!r.warnings.some((w) => /beats\[(0|3)\]\.title/.test(w)), 'the hook and loop titles are exempt');
+  const tw = R.timeline({ SHOTS: [{ beat: 0, at: 0, end: 2, stamps: [{ text: 'SWISH', t: 1.8 }, { text: '', t: 1.9 }] }, { beat: 1, at: 2, end: 4, stamps: [{ text: 'OK', t: 2.5 }] }], SFX: [] }).warnings;
+  assert.strictEqual(tw.filter((w) => /stamp lands/.test(w)).length, 1); assert(/"SWISH" stamp lands 0\.20 s before the cut/.test(tw.join('\n')));
+  ok('rules: HUD label error + falling count, title = caption (hook/loop exempt), stamp in the last 0.4 s of a shot');
+}
+
+// ---- plan: the planner re-stages but never re-writes ----
+{
+  const P = require('./stages/plan');
+  const before = { title: 'T', voice: { tempo: 1.1 }, sceneState: { kitchen: { fridge: 'empty' } }, hud: [{ label: 'A', value: '1' }], missing_assets: ['gym bag'],
+    beats: [{ say: '[deadpan] One two three.', pause: true, shot: { scene: 'card', card: { big: 'NOPE' } } }, { say: 'Four five.', shot: { scene: 'stand' } }] };
+  const plan = { beats: [{ say: 'One two three.', shot: { scene: 'card', card: { big: 'NOPE' }, fx: ['grey'] } }, { say: 'Four five.', shots: [{ scene: 'sofa' }, { at: 'five', scene: 'stand' }] }], missing_assets: ['a lemon'], voice: { tempo: 1.3 }, sceneState: {} };
+  const ep = P.freeze(before, plan);
+  assert.strictEqual(ep.beats[0].say, '[deadpan] One two three.', 'the tagged words come back exactly'); assert.strictEqual(ep.beats[0].pause, true);
+  assert.deepStrictEqual([ep.voice, ep.sceneState, ep.hud, ep.missing_assets], [before.voice, before.sceneState, before.hud, ['gym bag']], 'voice, sceneState, HUD and missing_assets stay the writer\'s');
+  assert.deepStrictEqual(ep.beats[0].shot.fx, ['grey'], 'the picture is the planner\'s');
+  const changed = JSON.parse(JSON.stringify(plan)); changed.beats[0].shot.card.big = 'YES';
+  assert(P.problems(before, changed, [{ text: 'x', start: 0, end: 1 }]).some((e) => /card text was changed/.test(e)), 'a changed card text goes back to Claude');
+  ok('plan: say/tags/pause, voice, sceneState, HUD, missing_assets frozen; card text checked; rules warnings go to repair');
+}
+
+// ---- the write prompt's reference episode is a passing episode ----
+{
+  const fs = require('fs'), path = require('path'), V = require('./lib/episode'), ex = JSON.parse(fs.readFileSync(path.join(__dirname, '../examples/reference/episode.json'), 'utf8'));
+  assert.deepStrictEqual(V.validate(ex), [], 'schema');
+  assert.deepStrictEqual(R.episode(V.normalize(JSON.parse(JSON.stringify(ex)))).errors, [], 'rules');
+  const words = ex.beats.reduce((n, b) => n + V.stripTags(b.say).split(/\s+/).filter(Boolean).length, 0);
+  assert(words >= 135 && words <= 155, `${words} words: inside the measured voice's window`);
+  assert(fs.readFileSync(path.join(__dirname, 'stages/write.js'), 'utf8').includes('examples/reference/episode.json'));
+  ok(`write prompt example: a passing episode (${ex.beats.length} beats, ${words} words)`);
 }
 
 // ---- voice tempo profile: the word window follows the voice that will read it ----
