@@ -1,0 +1,30 @@
+{
+  "slug": "plans-got-cancelled",
+  "title": "Plans Got Cancelled",
+  "premise": "He dreads tonight's plans, drags himself through getting ready, and celebrates wildly when the friend cancels, until he gets lonely.",
+  "hook": "I really don't want to go.",
+  "twist": "Ten minutes after cheering on the sofa he's bored and lonely, and he realises the plans were his idea in the first place.",
+  "loop": "Guys, we should all hang out Saturday!",
+  "hud_idea": "SOCIAL BATTERY / EXCUSES",
+  "sets_used": [
+    "sofa",
+    "stand",
+    "insert",
+    "void",
+    "cat",
+    "card",
+    "twoShot",
+    "outside"
+  ],
+  "language": "en",
+  "format": "9:16",
+  "scores": {
+    "hook": 9,
+    "fit": 8,
+    "escalation": 7,
+    "loop": 9,
+    "total": 33
+  },
+  "picked": true,
+  "from": "reply-in-a-minute/ideas-candidates.json#3"
+}
