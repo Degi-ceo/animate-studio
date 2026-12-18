@@ -17,11 +17,15 @@ pipeline/                 the production line: node pipeline/cli.js run <slug> [
   stages/write.js         Claude writes episode.json (prompt: prompts/write.md)
   stages/voice.js         ElevenLabs take → voice/vo.raw.mp3 + words.raw.json (SOURCE OF TRUTH);
                           then lib/tighten.js makes vo.mp3 + words.json (pauses cut, tempo) — always from raw
-  stages/plan.js          Claude re-plans shots against the real timing (prompt: prompts/plan.md)
+  stages/plan.js          Claude re-plans shots against the real timing (prompt: prompts/plan.md); freeze() puts back
+                          the writer's say, pause and missing_assets: the planner re-stages, never re-writes
   stages/score.js         episode + words → timeline.json + build/score.js (picture AND sound read this)
   stages/sound.js         music bed + sfx + voice → build/out/music.wav (samples from assets/audio/ win)
-  stages/render.js        frames + mux → <slug>.mp4 (engine: studio/engine/render.js)
-  stages/qa.js            sheet, loudness, pacing, glitches, file size, rules → qa.txt (rule errors fail)
+  stages/render.js        frames + mux → <slug>.mp4 (engine: studio/engine/render.js: raw RGBA frames piped to ffmpeg,
+                          one final encode crf21 + copy at mux, --master = crf14; CDP evaluate timeout 30 s, video/mux
+                          spawnSync timeouts; RENDER_WORKERS; `render.js rawcheck` = raw vs PNG + determinism)
+  stages/qa.js            sheet, loudness (measured on the final MP4: −14 ±1 LUFS, true peak ≤ −1.5), pacing, glitches,
+                          file size, rules → qa.txt (rule errors fail)
   lib/episode.js          schema validation + normalize
   lib/repair.js           bounded auto-repair (maxRetries 2): only violations + current JSON go back to Claude
   lib/gate.js             the hard gate before ElevenLabs: schema + rules + the voice's word window + no narration about
@@ -40,13 +44,15 @@ pipeline/                 the production line: node pipeline/cli.js run <slug> [
   lib/costs.js            FREE / PAID per step + usage estimate (CLI --dry-run and /api/stages)
   lib/missing.js          episodes/missing-assets.json (count + slugs)
   lib/post.js             post.txt publishing pack
-  lib/rules.js            story logic: sceneState note vs shot notes, deadpan smile / double phone warnings, clock vs time, time continuity, catalogue-only props/objects, title+clock, min shot 0.65 s,
+  lib/rules.js            story logic: HUD labels/counts, title ≠ its spoken line, stamp ≥ 0.4 s before the cut, sceneState note vs shot notes, deadpan smile / double phone warnings, clock vs time, time continuity, catalogue-only props/objects, title+clock, min shot 0.65 s,
                           hero palette is a series constant (episode.HERO: mustard hoodie)
-  lib/tighten.js          pause trimming + atempo with the word-time map
+  lib/tighten.js          snapOnsets (STT starts moved to the real sound onset, 0.08 s margin, whispers kept: word-relative
+                          threshold) → pause trimming + atempo with the word-time map
   lib/align.js            script beats ↔ spoken words
   tools/shotsheet.js      one frame per shot (+ --pair before/after): the review sheet for every visual change
   tools/actsheet.js       action × turn grid on one set (--actions, --turns, --scene, --mood, --cam): acting review
-  stages/sound.js         sidechain: music −5.2 dB and sfx −3.7 dB under every spoken word (DUCK), −14 LUFS master
+  stages/sound.js         sidechain: music −5.2 dB and sfx −3.7 dB under every spoken word (DUCK), −14 LUFS master,
+                          ceiling −2 dBTP; samples RMS-normalised (music −18, sfx −20 dB), sfx gain 0.35
   stages/render.js        glitches(): frames of handheld/crash/dutch, shake/handheld/speedLines fx and punch-ins need a
                           2.5× bigger jump (CAM_K) to count; real glitches inside them are still flagged
   lib/direct.js           camera director (in score): fills unset camMove (opening ease-in, push/drift on long
@@ -62,6 +68,8 @@ studio/                   the renderer (runs in the browser)
   engine/                 vendored toolkit: render.js (stills, sheet, video, mux), audio/, video/
   engine/video/chars.js   LEGACY: only used by `render.js cast`. Do not edit it for episode work.
 server/, studio-app/      the local web app (API + UI); `npm test` runs server/test.js
+                          server: loopback Host only, a non-GET with a foreign Origin → 403; /run, /approve, create+start
+                          and ideas need paid/confirm: true when they would spend (402 → PaidConfirm in the UI); Range 416
                           UI (English; React + Vite + Tailwind v4, "prism" look: #07080F base, glass panels, mood-reactive
                           aurora, cyan playhead, emerald QA, amber PAID; colours in studio-app/src/theme.js, primitives
                           incl. <Icon>, Pills, Menu, SpectrumBars in ui.jsx; no sidebar, one floating dock: Episodes ·

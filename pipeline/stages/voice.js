@@ -99,9 +99,9 @@ async function run(ctx) {
   const r = T.tighten(T.decode(vo), words, beats, opt);
   T.encode(r.pcm, outVo, opt.tempo);
   fs.writeFileSync(outW, JSON.stringify(r.words));
-  fs.writeFileSync(path.join(dir, 'tighten.json'), JSON.stringify({ tempo: opt.tempo, gaps: opt.gaps, removed: +r.removed.toFixed(3), cuts: r.cuts.map(([a, b]) => [+a.toFixed(3), +b.toFixed(3)]) }, null, 1));
+  fs.writeFileSync(path.join(dir, 'tighten.json'), JSON.stringify({ tempo: opt.tempo, gaps: opt.gaps, removed: +r.removed.toFixed(3), snapped: r.snapped, cuts: r.cuts.map(([a, b]) => [+a.toFixed(3), +b.toFixed(3)]) }, null, 1));
   const was = words.length ? words[words.length - 1].end : 0, now = r.words.length ? r.words[r.words.length - 1].end : 0;
-  ctx.log(`voice: ${words.length} words, ${was.toFixed(1)} s → ${now.toFixed(1)} s (pauses −${r.removed.toFixed(1)} s, tempo ×${opt.tempo})`);
+  ctx.log(`voice: ${words.length} words, ${was.toFixed(1)} s → ${now.toFixed(1)} s (pauses −${r.removed.toFixed(1)} s, ${r.snapped} word starts snapped to their sound, tempo ×${opt.tempo})`);
 }
 
 module.exports = { run };

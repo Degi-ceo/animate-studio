@@ -12,6 +12,21 @@ const DUCK = {
 };
 const duckDb = (d) => +(20 * Math.log10(1 - d.depth)).toFixed(1);
 
+// bus gains (the voice is 1.0) and the true-peak ceiling of the master
+const GAIN = { sfx: 0.35 };
+const CEILING = Math.pow(10, -2.0 / 20);
+// the gain that brings a sample's sounding part (10 ms windows within 40 dB of its loudest) to rmsDb dBFS,
+// capped so its peak stays at or under 0.98
+function levelGain(x, rmsDb) {
+  const w = 441, n = Math.floor(x.length / w); if (!n) return 1;
+  const r = new Float32Array(n); let top = 0, pk = 0;
+  for (let k = 0; k < n; k++) { let s = 0; for (let i = k * w; i < (k + 1) * w; i++) { s += x[i] * x[i]; pk = Math.max(pk, Math.abs(x[i])); } r[k] = Math.sqrt(s / w); top = Math.max(top, r[k]); }
+  if (!top) return 1;
+  let s = 0, c = 0; for (const v of r) if (v >= top * 0.01) { s += v * v; c++; }
+  const rms = Math.sqrt(s / c), want = Math.pow(10, rmsDb / 20);
+  return Math.min(want / rms, 0.98 / (pk || 1));
+}
+
 function run(ctx) {
   const STUDIO = ctx.studio;
   const { SR, Bus, rng } = require(path.join(STUDIO, 'engine/audio/dsp'));
@@ -31,12 +46,16 @@ function run(ctx) {
   // Samples are peak-normalized to -1 dBFS, so real tracks sit lower in RMS than the synthesized bed.
   // These gains keep the same balance under the voice (music about 13-15 dB below it).
   const SAMPLE_GAIN = { music: 2.0, sfx: 1.2 };
+  // Peak normalising leaves a 12 dB spread in loudness (a click vs a ding): every sample is brought to one RMS
+  // per bus first (measured over its sounding part), never past a 0.98 peak
+  const SAMPLE_RMS = { music: -18, sfx: -20 };
   const cache = {};
   const sample = (kind, name) => { // mono Float32Array or null
     const k = kind + '/' + name; if (k in cache) return cache[k];
     const f = sampleFile(kind, name); if (!f) return (cache[k] = null);
     const b = MIX.loadAudio(f); const x = new Float32Array(b.n); for (let i = 0; i < b.n; i++) x[i] = (b.L[i] + b.R[i]) / 2;
-    ctx.log(`sample: ${path.relative(path.join(ASSETS, '..', '..'), f)}`);
+    const g = levelGain(x, SAMPLE_RMS[kind]); for (let i = 0; i < x.length; i++) x[i] *= g;
+    ctx.log(`sample: ${path.relative(path.join(ASSETS, '..', '..'), f)} (${(20 * Math.log10(g)).toFixed(1)} dB to the ${kind} level)`);
     return (cache[k] = x);
   };
   const noise = (sec, lp = 1) => { const x = buf(sec); let y = 0; for (let i = 0; i < x.length; i++) { y += ((R() * 2 - 1) - y) / lp; x[i] = y; } return x; };
@@ -156,13 +175,13 @@ function run(ctx) {
   // sidechain: the music bed and the sound effects (notification dings, the alarm) dip under every spoken word
   MIX.duck([mus], vo, DUCK.music);
   MIX.duck([sfx], vo, DUCK.sfx);
-  const out = MIX.mixdown({ vo, mus, sfx }, { vo: 1.0, mus: 0.24, sfx: 0.55 });
+  const out = MIX.mixdown({ vo, mus, sfx }, { vo: 1.0, mus: 0.24, sfx: GAIN.sfx });
   MIX.highpass(out, 30);
   MIX.fadeOut(out, D - 0.12, D);
-  MIX.master(out, 0.8, 0.8, { lufs: ctx.lufs ?? -14 });
+  MIX.master(out, 0.8, CEILING, { lufs: ctx.lufs ?? -14 }); // -2.0 dBTP: the AAC in the MP4 stays under -1.5
   for (const ch of [out.L, out.R]) for (let i = 0; i < ch.length; i++) if (!Number.isFinite(ch[i])) throw new Error(`sound: the mix has a broken sample at ${(i / SR).toFixed(2)} s`);
   MIX.writeWav(ctx.file('build/out/music.wav'), out);
   ctx.log(`sound: ${tl.SFX.length} effects, music ${tl.MUSIC.map((s) => s.mood).join(' → ')}, ${D.toFixed(2)} s → build/out/music.wav`);
 }
 
-module.exports = { run, DUCK, duckDb };
+module.exports = { run, DUCK, duckDb, levelGain, GAIN, CEILING };

@@ -91,9 +91,47 @@ function applyCuts(pcm, cuts) {
   return out;
 }
 
+// STT word starts are only roughly right. Late (after a breathy "h" or a whispered lead-in): a cut planned up to
+// that start would clip the soft sound. Early (inside the silence before the word): the pause before it cannot
+// be cut. Each start moves to where the word's own sound begins, minus a safety margin:
+//   sound = a 10 ms window at or above BOTH the word's peak -30 dB (relative to the word, so a whisper counts
+//           like a shout) and the take's floor (-45 dB under its loudest window, so room noise never counts)
+//   STT start on sound  -> walk back while it is still sound (the run that reaches it) and start there
+//   STT start in quiet  -> walk forward to the first sound inside the word and start there
+// then start = onset - 0.08 s, never before the previous word's end, and only when the move is at least 0.05 s.
+const ONSET = { db: -30, floor: -45, margin: 0.08, min: 0.05, back: 0.35 };
+function snapOnsets(pcm, words) {
+  const w = Math.round(WIN * SR), n = Math.floor(pcm.length / w), R = new Float32Array(n);
+  let top = 0;
+  for (let k = 0; k < n; k++) { let s = 0; for (let i = k * w; i < (k + 1) * w; i++) s += pcm[i] * pcm[i]; R[k] = Math.sqrt(s / w); top = Math.max(top, R[k]); }
+  const rms = (k) => (k < 0 || k >= n ? 0 : R[k]), floor = top * Math.pow(10, ONSET.floor / 20);
+  let moved = 0, later = 0;
+  const out = words.map((x, i) => {
+    const prevEnd = i ? words[i - 1].end : 0, k0 = Math.floor(x.start / WIN + 1e-6), k1 = Math.max(k0 + 1, Math.ceil(x.end / WIN));
+    let peak = 0; for (let k = k0; k < k1; k++) peak = Math.max(peak, rms(k));
+    if (!peak) return x;
+    const thr = Math.max(floor, peak * Math.pow(10, ONSET.db / 20)), sound = (k) => rms(k) >= thr;
+    let k = k0;
+    if (sound(k0)) {
+      const lo = Math.max(Math.ceil(prevEnd / WIN), Math.floor((x.start - ONSET.back) / WIN));
+      while (k - 1 >= lo && sound(k - 1)) k--;
+      if (k === k0) return x; // the STT start is on the onset already: leave it (no extra silence before every word)
+    } else {
+      while (k < k1 && !sound(k)) k++;
+      if (k >= k1) return x;
+    }
+    const start = Math.max(prevEnd, k * WIN - ONSET.margin), fwd = k > k0;
+    if (fwd ? start - x.start < ONSET.min : x.start - start < ONSET.min) return x; // forward only ever later, back only earlier
+    moved++; if (start > x.start) later++;
+    return Object.assign({}, x, { start: Math.round(start * 1000) / 1000 });
+  });
+  return { words: out, moved, later };
+}
+
 // beats: per beat { words: [first, last], pause } in the order of the take
-function tighten(pcm, words, beats, opt) {
+function tighten(pcm, words0, beats, opt) {
   const { gaps, tempo } = opt;
+  const snap = opt.snap === false ? { words: words0, moved: 0 } : snapOnsets(pcm, words0), words = snap.words;
   const startsBeat = new Map();
   beats.forEach((b, bi) => { if (bi > 0 && b.words) startsBeat.set(b.words[0], b.pause ? gaps.pause : gaps.between); });
   const limitAt = (i) => (i === 0 ? gaps.lead : startsBeat.has(i) ? startsBeat.get(i) : gaps.inBeat);
@@ -101,7 +139,7 @@ function tighten(pcm, words, beats, opt) {
   const map = mapper(cuts);
   const r3 = (x) => Math.round(x * 1000) / 1000;
   const out = words.map((w) => Object.assign({}, w, { start: r3(map(w.start) / tempo), end: r3(map(w.end) / tempo) }));
-  return { pcm: applyCuts(pcm, cuts), words: out, cuts, removed: cuts.reduce((s, [a, b]) => s + b - a, 0) };
+  return { pcm: applyCuts(pcm, cuts), words: out, cuts, removed: cuts.reduce((s, [a, b]) => s + b - a, 0), snapped: snap.moved };
 }
 
 const FF = () => process.env.FFMPEG || 'ffmpeg';
@@ -116,4 +154,4 @@ function encode(pcm, file, tempo) {
   if (r.status !== 0) throw new Error(`could not write ${file}: ${String(r.stderr).trim()}`);
 }
 
-module.exports = { tighten, planCuts, mapper, applyCuts, options, decode, encode, SR, DEFAULTS };
+module.exports = { tighten, planCuts, snapOnsets, mapper, applyCuts, options, decode, encode, SR, DEFAULTS, ONSET };

@@ -9,6 +9,13 @@ const E = require('../lib/episode');
 const R = require('../lib/rules');
 const { stageStudio, engine, glitches } = require('./render');
 
+// integrated loudness and true peak of a file's audio (ffmpeg ebur128 with true-peak metering)
+function loudness(file) {
+  const r = spawnSync(process.env.FFMPEG || 'ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-map', 'a:0', '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' });
+  const summary = (r.stderr || '').split('Summary:').pop(), I = /I:\s+(-?[\d.]+) LUFS/.exec(summary), P = /Peak:\s+(-?[\d.]+) dBFS/.exec(summary.split('True peak')[1] || '');
+  return { I: I ? +I[1] : null, TP: P ? +P[1] : null };
+}
+
 function run(ctx) {
   stageStudio(ctx);
   const tl = JSON.parse(fs.readFileSync(ctx.file('timeline.json'), 'utf8'));
@@ -16,10 +23,14 @@ function run(ctx) {
   engine(ctx, ['sheet', '0', String(tl.DURATION), String(n), '6'], { quiet: true });
   fs.copyFileSync(ctx.file('build/out/sheet.png'), ctx.file('sheet.png'));
   const report = [];
-  // loudness of the soundtrack
-  const r = spawnSync(process.env.FFMPEG || 'ffmpeg', ['-hide_banner', '-nostats', '-i', ctx.file('build/out/music.wav'), '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' });
-  const summary = (r.stderr || '').split('Summary:').pop(), I = /I:\s+(-?[\d.]+) LUFS/.exec(summary), P = /Peak:\s+(-?[\d.]+) dBFS/.exec(summary.split('True peak')[1] || '');
-  report.push(`loudness: ${I ? I[1] : '?'} LUFS integrated, true peak ${P ? P[1] : '?'} dBFS (target -14 LUFS)`);
+  // loudness of what is published: the AAC track of the final MP4 (its encoder adds peaks the WAV does not have);
+  // the WAV only when there is no film yet
+  const mtime = (f) => (fs.existsSync(f) ? fs.statSync(f).mtimeMs : -1);
+  const newest = [ctx.file(`${ctx.slug}.mp4`), ctx.file(`${ctx.slug}-draft.mp4`)].filter((f) => mtime(f) >= 0).sort((x, y) => mtime(y) - mtime(x))[0];
+  const src = newest || ctx.file('build/out/music.wav');
+  const L = loudness(src);
+  const bad = L.I == null || Math.abs(L.I + 14) > 1 || L.TP == null || L.TP > -1.5;
+  report.push(`${bad ? '⚠ ' : ''}loudness (${path.basename(src)}): ${L.I ?? '?'} LUFS integrated, true peak ${L.TP ?? '?'} dBTP (target -14 LUFS, true peak ≤ -1.5)`);
   // shot pacing
   const lens = tl.SHOTS.map((s) => s.end - s.at);
   report.push(`shots: ${lens.length}, average ${(lens.reduce((a, b) => a + b, 0) / lens.length).toFixed(2)} s, longest ${Math.max(...lens).toFixed(2)} s (beat ${tl.SHOTS[lens.indexOf(Math.max(...lens))].beat})`);
@@ -54,4 +65,4 @@ function run(ctx) {
 }
 
 
-module.exports = { run };
+module.exports = { loudness, run };

@@ -41,6 +41,26 @@ ok('same input → same output (vo.mp3 is always rebuilt from vo.raw.mp3: never 
 const r1 = T.tighten(pcm, words, beats, T.options({ tempo: 1.0 }));
 r1.words.forEach((w, i) => assert(Math.abs(w.start / 1.1 - r.words[i].start) < 0.002));
 ok('tempo 1.1 scales word times by 1/1.1');
+// onset snap: a whispered word whose soft start the STT missed keeps all of it (no cut may touch it)
+{
+  const L = 3.2, wp = new Float32Array(Math.round(L * SR)), tone = (a, b, amp) => { for (let i = Math.round(a * SR); i < Math.round(b * SR); i++) wp[i] = amp * Math.sin(2 * Math.PI * 180 * i / SR); };
+  tone(0.10, 0.60, 0.5); // a loud word
+  tone(1.70, 1.92, 0.004); tone(1.92, 2.40, 0.03); // a whisper (-24 dB under the loud word) with a breathy lead (-42 dB) the STT missed
+  const ws = [{ text: 'loud', start: 0.10, end: 0.60 }, { text: 'me', start: 1.92, end: 2.40 }];
+  const sn = T.snapOnsets(wp, ws);
+  assert.strictEqual(sn.moved, 1); assert.strictEqual(sn.words[0].start, 0.10, 'an accurate start stays');
+  assert(sn.words[1].start <= 1.70 - T.ONSET.margin + 0.011 && sn.words[1].start >= 1.70 - T.ONSET.margin - 0.011, `whisper start snapped to its onset - margin (${sn.words[1].start})`);
+  const rw = T.tighten(wp, ws, [{ words: [0, 0] }, { words: [1, 1] }], T.options({ tempo: 1.0 }));
+  assert(rw.cuts.every(([a, b]) => b <= 1.70 - 0.05 || a >= 2.40), `no cut reaches into the whisper: ${JSON.stringify(rw.cuts)}`);
+  const energy = (x, a, b) => { let e = 0; for (let i = Math.round(a * SR); i < Math.round(b * SR); i++) e += x[i] * x[i]; return e; };
+  const m2 = T.mapper(rw.cuts), kept = energy(rw.pcm, m2(1.70), m2(2.40)) / energy(wp, 1.70, 2.40);
+  assert(kept > 0.98, `the whisper keeps ${(kept * 100).toFixed(1)} % of its energy`);
+  const raw = T.tighten(wp, ws, [{ words: [0, 0] }, { words: [1, 1] }], Object.assign(T.options({ tempo: 1.0 }), { snap: false }));
+  assert(raw.cuts.some(([, b]) => b > 1.70), 'without the snap the cut would clip the soft lead (the case this guards)');
+  const early = T.snapOnsets(wp, [ws[0], { text: 'me', start: 1.20, end: 2.40 }]); // STT starts it 0.5 s early, in the silence
+  assert(Math.abs(early.words[1].start - (1.70 - T.ONSET.margin)) < 0.011 && early.later === 1, `an early start moves on to the onset - margin (${early.words[1].start})`);
+  ok(`onset snap: a whisper's missed soft start is kept (${(kept * 100).toFixed(1)} % energy), accurate starts untouched`);
+}
 
 // ---- rules ----
 assert.strictEqual(R.partOfDay('6:00 AM'), 'morning');
@@ -126,7 +146,7 @@ const D = require('./lib/direct');
     { beat: 0, scene: 'card', mood: 'happy', fx: [] },
   ];
   A.apply(shots, beats);
-  assert.deepStrictEqual([shots[0].mood, shots[0].auto.mood], ['neutral', 'dreamy'], '[deadpan] turns a dreamy smile neutral');
+  assert.deepStrictEqual([shots[0].mood, shots[0].auto.mood], ['deadpan', 'dreamy'], '[deadpan] turns a dreamy smile into the flat deadpan face');
   assert.deepStrictEqual([shots[0].targetSide, shots[0].turn, shots[0].auto.turn], ['left', -0.5, 0.5], 'kitchen reach aims left and the body turns with it');
   assert.strictEqual(shots[1].mood, 'tired', '[sighs] → tired');
   assert.deepStrictEqual([shots[2].action, shots[2].prop, shots[2].auto.action, shots[2].idle], ['idle', undefined, 'hold', 'plain'], 'a phone overlay drops the phone in his hand and keeps his hands calm');
