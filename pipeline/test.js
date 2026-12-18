@@ -41,6 +41,26 @@ ok('same input → same output (vo.mp3 is always rebuilt from vo.raw.mp3: never 
 const r1 = T.tighten(pcm, words, beats, T.options({ tempo: 1.0 }));
 r1.words.forEach((w, i) => assert(Math.abs(w.start / 1.1 - r.words[i].start) < 0.002));
 ok('tempo 1.1 scales word times by 1/1.1');
+// onset snap: a whispered word whose soft start the STT missed keeps all of it (no cut may touch it)
+{
+  const L = 3.2, wp = new Float32Array(Math.round(L * SR)), tone = (a, b, amp) => { for (let i = Math.round(a * SR); i < Math.round(b * SR); i++) wp[i] = amp * Math.sin(2 * Math.PI * 180 * i / SR); };
+  tone(0.10, 0.60, 0.5); // a loud word
+  tone(1.70, 1.92, 0.004); tone(1.92, 2.40, 0.03); // a whisper (-24 dB under the loud word) with a breathy lead (-42 dB) the STT missed
+  const ws = [{ text: 'loud', start: 0.10, end: 0.60 }, { text: 'me', start: 1.92, end: 2.40 }];
+  const sn = T.snapOnsets(wp, ws);
+  assert.strictEqual(sn.moved, 1); assert.strictEqual(sn.words[0].start, 0.10, 'an accurate start stays');
+  assert(sn.words[1].start <= 1.70 - T.ONSET.margin + 0.011 && sn.words[1].start >= 1.70 - T.ONSET.margin - 0.011, `whisper start snapped to its onset - margin (${sn.words[1].start})`);
+  const rw = T.tighten(wp, ws, [{ words: [0, 0] }, { words: [1, 1] }], T.options({ tempo: 1.0 }));
+  assert(rw.cuts.every(([a, b]) => b <= 1.70 - 0.05 || a >= 2.40), `no cut reaches into the whisper: ${JSON.stringify(rw.cuts)}`);
+  const energy = (x, a, b) => { let e = 0; for (let i = Math.round(a * SR); i < Math.round(b * SR); i++) e += x[i] * x[i]; return e; };
+  const m2 = T.mapper(rw.cuts), kept = energy(rw.pcm, m2(1.70), m2(2.40)) / energy(wp, 1.70, 2.40);
+  assert(kept > 0.98, `the whisper keeps ${(kept * 100).toFixed(1)} % of its energy`);
+  const raw = T.tighten(wp, ws, [{ words: [0, 0] }, { words: [1, 1] }], Object.assign(T.options({ tempo: 1.0 }), { snap: false }));
+  assert(raw.cuts.some(([, b]) => b > 1.70), 'without the snap the cut would clip the soft lead (the case this guards)');
+  const early = T.snapOnsets(wp, [ws[0], { text: 'me', start: 1.20, end: 2.40 }]); // STT starts it 0.5 s early, in the silence
+  assert(Math.abs(early.words[1].start - (1.70 - T.ONSET.margin)) < 0.011 && early.later === 1, `an early start moves on to the onset - margin (${early.words[1].start})`);
+  ok(`onset snap: a whisper's missed soft start is kept (${(kept * 100).toFixed(1)} % energy), accurate starts untouched`);
+}
 
 // ---- rules ----
 assert.strictEqual(R.partOfDay('6:00 AM'), 'morning');
@@ -126,16 +146,61 @@ const D = require('./lib/direct');
     { beat: 0, scene: 'card', mood: 'happy', fx: [] },
   ];
   A.apply(shots, beats);
-  assert.deepStrictEqual([shots[0].mood, shots[0].auto.mood], ['neutral', 'dreamy'], '[deadpan] turns a dreamy smile neutral');
+  assert.deepStrictEqual([shots[0].mood, shots[0].auto.mood], ['deadpan', 'dreamy'], '[deadpan] turns a dreamy smile into the flat deadpan face');
   assert.deepStrictEqual([shots[0].targetSide, shots[0].turn, shots[0].auto.turn], ['left', -0.5, 0.5], 'kitchen reach aims left and the body turns with it');
   assert.strictEqual(shots[1].mood, 'tired', '[sighs] → tired');
-  assert.deepStrictEqual([shots[2].action, shots[2].prop, shots[2].auto.action], ['idle', undefined, 'hold'], 'a phone overlay drops the phone in his hand');
+  assert.deepStrictEqual([shots[2].action, shots[2].prop, shots[2].auto.action, shots[2].idle], ['idle', undefined, 'hold', 'plain'], 'a phone overlay drops the phone in his hand and keeps his hands calm');
   assert.deepStrictEqual([shots[3].mood, shots[3].targetSide, shots[3].auto], ['happy', 'right', undefined], 'contrast: true keeps the smile; an explicit targetSide stays');
   assert.strictEqual(shots[4].mood, 'happy', 'a card has no face to correct');
   const R2 = require('./lib/rules'), V = require('./lib/episode');
   const w = R2.episode(V.normalize({ title: 'T', beats: [{ say: '[deadpan] Great.', shot: { scene: 'stand', mood: 'excited' } }] })).warnings;
   assert(w.some((x) => /"excited" on a \[deadpan\] line/.test(x)), 'check warns about the smile on a deadpan line');
   ok('acting: [deadpan]/[sighs] faces, no double phone, reach/point aim + turn, contrast opt-out');
+}
+
+// ---- R1 rules: HUD labels and counts, a title that only repeats the caption, a stamp lost in the cut ----
+{
+  const V = require('./lib/episode');
+  const ep = V.normalize({ title: 'T', hud: [{ label: 'EXCUSES', value: '2' }], beats: [
+    { say: 'Hook line here.', shot: { scene: 'stand', title: 'HOOK LINE HERE' } },
+    { say: 'Plans got cancelled.', shot: { scene: 'stand', title: 'PLANS GOT CANCELLED', hud: { EXCUSES: '3' } } },
+    { say: 'One more.', shot: { scene: 'stand', hud: { EXCUSES: '1', MOOD: 'bad' } } },
+    { say: 'Loop line.', shot: { scene: 'stand', title: 'LOOP LINE' } },
+  ] });
+  const r = R.episode(ep);
+  assert(r.errors.some((e) => /beats\[2\]\.hud\.MOOD: no such HUD label/.test(e)), 'an unknown HUD label is an error');
+  assert(r.warnings.some((w) => /EXCUSES: the count goes down \(3 → 1\)/.test(w)), 'a falling count is a warning');
+  assert(r.warnings.some((w) => /beats\[1\]\.title: "PLANS GOT CANCELLED" only repeats the caption/.test(w)), 'a title equal to its caption is a warning');
+  assert(!r.warnings.some((w) => /beats\[(0|3)\]\.title/.test(w)), 'the hook and loop titles are exempt');
+  const tw = R.timeline({ SHOTS: [{ beat: 0, at: 0, end: 2, stamps: [{ text: 'SWISH', t: 1.8 }, { text: '', t: 1.9 }] }, { beat: 1, at: 2, end: 4, stamps: [{ text: 'OK', t: 2.5 }] }], SFX: [] }).warnings;
+  assert.strictEqual(tw.filter((w) => /stamp lands/.test(w)).length, 1); assert(/"SWISH" stamp lands 0\.20 s before the cut/.test(tw.join('\n')));
+  ok('rules: HUD label error + falling count, title = caption (hook/loop exempt), stamp in the last 0.4 s of a shot');
+}
+
+// ---- plan: the planner re-stages but never re-writes ----
+{
+  const P = require('./stages/plan');
+  const before = { title: 'T', voice: { tempo: 1.1 }, sceneState: { kitchen: { fridge: 'empty' } }, hud: [{ label: 'A', value: '1' }], missing_assets: ['gym bag'],
+    beats: [{ say: '[deadpan] One two three.', pause: true, shot: { scene: 'card', card: { big: 'NOPE' } } }, { say: 'Four five.', shot: { scene: 'stand' } }] };
+  const plan = { beats: [{ say: 'One two three.', shot: { scene: 'card', card: { big: 'NOPE' }, fx: ['grey'] } }, { say: 'Four five.', shots: [{ scene: 'sofa' }, { at: 'five', scene: 'stand' }] }], missing_assets: ['a lemon'], voice: { tempo: 1.3 }, sceneState: {} };
+  const ep = P.freeze(before, plan);
+  assert.strictEqual(ep.beats[0].say, '[deadpan] One two three.', 'the tagged words come back exactly'); assert.strictEqual(ep.beats[0].pause, true);
+  assert.deepStrictEqual([ep.voice, ep.sceneState, ep.hud, ep.missing_assets], [before.voice, before.sceneState, before.hud, ['gym bag']], 'voice, sceneState, HUD and missing_assets stay the writer\'s');
+  assert.deepStrictEqual(ep.beats[0].shot.fx, ['grey'], 'the picture is the planner\'s');
+  const changed = JSON.parse(JSON.stringify(plan)); changed.beats[0].shot.card.big = 'YES';
+  assert(P.problems(before, changed, [{ text: 'x', start: 0, end: 1 }]).some((e) => /card text was changed/.test(e)), 'a changed card text goes back to Claude');
+  ok('plan: say/tags/pause, voice, sceneState, HUD, missing_assets frozen; card text checked; rules warnings go to repair');
+}
+
+// ---- the write prompt's reference episode is a passing episode ----
+{
+  const fs = require('fs'), path = require('path'), V = require('./lib/episode'), ex = JSON.parse(fs.readFileSync(path.join(__dirname, '../examples/reference/episode.json'), 'utf8'));
+  assert.deepStrictEqual(V.validate(ex), [], 'schema');
+  assert.deepStrictEqual(R.episode(V.normalize(JSON.parse(JSON.stringify(ex)))).errors, [], 'rules');
+  const words = ex.beats.reduce((n, b) => n + V.stripTags(b.say).split(/\s+/).filter(Boolean).length, 0);
+  assert(words >= 135 && words <= 155, `${words} words: inside the measured voice's window`);
+  assert(fs.readFileSync(path.join(__dirname, 'stages/write.js'), 'utf8').includes('examples/reference/episode.json'));
+  ok(`write prompt example: a passing episode (${ex.beats.length} beats, ${words} words)`);
 }
 
 // ---- voice tempo profile: the word window follows the voice that will read it ----

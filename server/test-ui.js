@@ -94,7 +94,7 @@ async function step(name, fn) {
   const problems = [], paidBlocked = [], apiCalls = [];
   let mockAutopilot = null; // set while one test deliberately answers the PAID confirm with a mock
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource: net::ERR_ABORTED/.test(m.text())) problems.push(`console.error: ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource: net::ERR_ABORTED/.test(m.text())) problems.push(`console.error: ${m.text()}${m.location() && m.location().url ? ` (${m.location().url})` : ''}`); });
   page.on('response', (r) => { const u = new URL(r.url()); if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.request().method()} ${u.pathname}`); });
   page.on('requestfailed', (r) => { const u = r.url(); if (!/\/ep\/|\.mp4|\.mp3|\.wav|\/api\/events/.test(u)) problems.push(`requestfailed: ${u} ${r.failure() && r.failure().errorText}`); });
 
@@ -106,8 +106,8 @@ async function step(name, fn) {
       let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch (e) { /* binary upload */ }
       apiCalls.push(`${req.method()} ${u.pathname}`);
       if (mockAutopilot && req.method() === 'POST' && u.pathname === '/api/autopilot') { mockAutopilot.push(b); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'e2e-mock', kind: 'autopilot', status: 'queued', opts: b }) }); }
-      const paid = /^\/api\/(autopilot|ideas)$/.test(u.pathname) || /\/candidates\/more$/.test(u.pathname) || (/\/(produce|run|stage)$/.test(u.pathname) && b.paid === true);
-      if (paid) { paidBlocked.push(`${req.method()} ${u.pathname}`); return route.abort(); }
+      const paid = /^\/api\/(autopilot|ideas)$/.test(u.pathname) || (u.pathname === '/api/episodes' && b.start) || /\/candidates\/more$/.test(u.pathname) || (/\/(produce|run|stage)$/.test(u.pathname) && b.paid === true);
+      if (paid) { paidBlocked.push(`${req.method()} ${u.pathname}`); return route.abort(u.pathname === '/api/episodes' ? 'aborted' : 'failed'); } // a paid create-and-start reads as a cancelled request
       if (/\/(produce|run|stage|approve)$/.test(u.pathname)) { paidBlocked.push(`job ${u.pathname} (this audit queues no jobs)`); return route.abort(); }
     }
     return route.continue();
@@ -193,6 +193,24 @@ async function step(name, fn) {
       await closeBoth(async () => { await page.click('[data-dock] [aria-label=Settings]'); await page.waitForSelector('[role=dialog][aria-label=Settings]'); }, 'Settings');
       await closeBoth(async () => { await page.click('button:has-text("Review candidates")'); await page.waitForSelector('[role=dialog]'); }, 'Candidates');
       assert.deepStrictEqual(problems, []);
+    });
+
+    await step('Create and start asks first (PAID confirm), cancel sends nothing, confirm sends paid: true (blocked here)', async () => {
+      await go('#/', '[data-ep]');
+      await page.click('[data-dock] button:has-text("New")'); await page.waitForSelector('[role=dialog][aria-label="New Episode"]');
+      await page.click('[role=dialog] button:has-text("Manual idea")');
+      await page.fill('[role=dialog] [aria-label=Idea]', 'A paid-guard check');
+      const n0 = apiCalls.length;
+      await page.click('[role=dialog] button:has-text("Create and start")'); await page.waitForSelector('[role=dialog]:has-text("PAID CONFIRMATION")');
+      await page.click('[role=dialog]:has-text("PAID CONFIRMATION") button:has-text("Cancel")'); await page.waitForTimeout(250);
+      assert(!apiCalls.slice(n0).some((c) => / \/api\/episodes$/.test(c)), 'nothing posted before the confirm');
+      await page.click('[role=dialog] button:has-text("Create and start")'); await page.waitForSelector('[role=dialog]:has-text("PAID CONFIRMATION")');
+      const b0 = paidBlocked.length;
+      await page.click('[role=dialog] button:has-text("Confirm & Run (PAID)")'); await page.waitForTimeout(500);
+      assert(paidBlocked.slice(b0).some((c) => /POST \/api\/episodes$/.test(c)), 'the confirm sends the paid start (aborted by the trap)');
+      paidBlocked.splice(b0); // that one was this check's own, deliberately stopped by the trap
+      await page.waitForTimeout(300); problems.splice(0, problems.length, ...problems.filter((x) => !/requestfailed: .*\/api\/episodes |\/api\/episodes\)$/.test(x)));
+      await page.keyboard.press('Escape'); await page.waitForTimeout(250); if (await dialogs()) { await page.keyboard.press('Escape'); await page.waitForTimeout(250); }
     });
 
     await step('PAID confirm: Esc closes only the confirm, cancel sends nothing, confirm sends confirm:true (mocked)', async () => {

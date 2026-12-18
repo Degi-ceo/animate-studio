@@ -95,6 +95,59 @@ const S = require('./state');
   const r = await get(`/ep/${ep.slug}/timeline.json`, { range: 'bytes=0-9' });
   assert.strictEqual(r.status, 206); assert.strictEqual((await r.arrayBuffer()).byteLength, 10);
   ok('episode files with byte ranges');
+  { // a range past the end (or reversed) is 416 with the real size, a suffix range works, and the server stays up
+    const size = fs.statSync(path.join(S.EPISODES, ep.slug, 'timeline.json')).size;
+    for (const rg of [`bytes=${size}-`, `bytes=${size + 50}-${size + 99}`, 'bytes=20-10']) {
+      const q = await get(`/ep/${ep.slug}/timeline.json`, { range: rg });
+      assert.strictEqual(q.status, 416, rg); assert.strictEqual(q.headers.get('content-range'), `bytes */${size}`); await q.arrayBuffer();
+    }
+    const sfx = await get(`/ep/${ep.slug}/timeline.json`, { range: 'bytes=-10' });
+    assert.strictEqual(sfx.status, 206); assert.strictEqual((await sfx.arrayBuffer()).byteLength, 10);
+    assert.strictEqual((await get('/ep/%E0%A4%A/x')).status, 400, 'a malformed path is a 400, not a crash');
+    assert.strictEqual((await get('/api/episodes')).status, 200, 'still up');
+  }
+  ok('byte ranges: past the end / reversed → 416 + bytes */size, suffix range, bad path → 400, server still up');
+
+  { // only this machine's own pages may drive the server: loopback Host, and a loopback Origin on anything that changes state
+    const http = require('http'), port = server.address().port;
+    const raw = (method, p, headers, data) => new Promise((ok_, ko) => {
+      const rq = http.request({ host: '127.0.0.1', port, method, path: p, headers }, (rs) => { let t = ''; rs.on('data', (c) => (t += c)); rs.on('end', () => ok_([rs.statusCode, t])); });
+      rq.on('error', ko); if (data) rq.write(data); rq.end();
+    });
+    const qa = JSON.stringify({ from: 'qa', to: 'qa' });
+    let [st] = await raw('GET', '/api/episodes', { host: 'evil.example:4310' }); assert.strictEqual(st, 403, 'DNS rebinding: foreign Host');
+    [st] = await raw('GET', '/api/episodes', { host: `localhost:${port}` }); assert.strictEqual(st, 200);
+    [st] = await raw('GET', '/api/episodes', { host: `[::1]:${port}` }); assert.strictEqual(st, 200);
+    [st] = await raw('POST', `/api/episodes/${ep.slug}/run`, { host: `127.0.0.1:${port}`, origin: 'https://evil.example', 'content-type': 'application/json' }, qa); assert.strictEqual(st, 403, 'CSRF: foreign Origin');
+    [st] = await raw('POST', `/api/episodes/${ep.slug}/run`, { host: `127.0.0.1:${port}`, origin: 'null', 'content-type': 'application/json' }, qa); assert.strictEqual(st, 403, 'opaque origin');
+    [st] = await raw('POST', '/api/ideas', { host: `127.0.0.1:${port}`, origin: 'http://localhost.evil.example', 'content-type': 'application/json' }, '{"confirm":true}'); assert.strictEqual(st, 403, 'look-alike host');
+    [st] = await raw('GET', `/ep/${ep.slug}/timeline.json`, { host: `127.0.0.1:${port}`, origin: 'https://evil.example' }); assert.strictEqual(st, 200, 'a GET with an Origin is fine');
+    [st] = await raw('POST', '/api/episodes', { host: `localhost:5173`, origin: 'http://localhost:5173', 'content-type': 'application/json' }, JSON.stringify({ premise: 'x', format: '4:3' })); assert.strictEqual(st, 400, 'the Vite dev proxy (localhost:5173) gets through');
+  }
+  ok('Origin/Host: foreign Host 403, foreign / opaque / look-alike Origin on a POST 403; loopback names and the dev proxy pass');
+
+  { // paid guard: every route that can start a paid stage answers 402 until the UI confirmed it
+    const post = (u, b) => json(u, { method: 'POST', headers: H, body: JSON.stringify(b) });
+    let [st, b] = await post(`/api/episodes/${ep.slug}/run`, { from: 'voice', to: 'voice', redo: true });
+    assert(st === 402 && /voice/.test(b.error), `re-voice needs paid: true (${st})`);
+    [st, b] = await post(`/api/episodes/${ep.slug}/run`, { from: 'plan', to: 'qa', redo: true, notes: 'x' });
+    assert(st === 402 && /plan/.test(b.error), `fix with note (re-plan) needs paid: true (${st})`);
+    [st] = await post(`/api/episodes/${ep.slug}/run`, { from: 'write', to: 'write', redo: true }); assert.strictEqual(st, 402, 'rewrite');
+    [st] = await post('/api/ideas', { n: 3 }); assert.strictEqual(st, 402, 'ideas need confirm: true');
+    const before = fs.readdirSync(S.EPISODES).length;
+    [st, b] = await post('/api/episodes', { premise: 'A guard test', start: true });
+    assert(st === 402 && /PAID/.test(b.error), 'create-and-start needs paid: true');
+    assert.strictEqual(fs.readdirSync(S.EPISODES).length, before, 'a refused start leaves no folder');
+    // a fresh episode (idea only): any run from write is paid; approving a gate before voice is paid
+    const [, fresh] = await post('/api/episodes', { premise: 'A guard test', slug: 'zz-guard' });
+    try {
+      [st] = await post('/api/episodes/zz-guard/run', { from: 'write', to: 'qa' }); assert.strictEqual(st, 402, 'no episode.json: write would call Claude');
+      S.saveSettings('zz-guard', { paused: { stage: 'write', next: 'voice' } });
+      [st, b] = await post('/api/episodes/zz-guard/approve', {}); assert(st === 402 && /write|voice/.test(b.error), `approve into a paid stage (${st})`);
+    } finally { fs.rmSync(path.join(S.EPISODES, 'zz-guard'), { recursive: true, force: true }); }
+    assert.strictEqual(fresh.slug, 'zz-guard');
+  }
+  ok('paid guard: re-voice / fix with note / rewrite / ideas / create-and-start / approve into a paid stage → 402 (and no folder left)');
 
   // raw paths (fetch would normalise the dots away before sending)
   const raw = (p) => new Promise((res) => require('http').get({ host: '127.0.0.1', port: server.address().port, path: p }, (r) => { let b = ''; r.on('data', (x) => { b += x; }); r.on('end', () => res([r.statusCode, b])); }));

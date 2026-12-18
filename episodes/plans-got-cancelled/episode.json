@@ -356,7 +356,7 @@
       "shot": {
         "scene": "sofa",
         "time": "day",
-        "mood": "dead",
+        "mood": "deadpan",
         "action": "idle",
         "cam": "medium",
         "camMove": "static",
@@ -403,7 +403,7 @@
           ],
           "stamp": {
             "text": "SWISH",
-            "at": "every",
+            "at": "try",
             "y": 1150
           }
         },
@@ -686,7 +686,7 @@
         "objectLabel": "PARTY SIZE",
         "stamp": {
           "text": "RIP!",
-          "at": "out",
+          "at": "Snacks",
           "y": 1200
         }
       }

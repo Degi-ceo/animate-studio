@@ -10,7 +10,7 @@ const C = require('../catalog');
 
 const SMILES = new Set(['happy', 'excited', 'proud', 'dreamy', 'smug']);
 // the voice tag -> the face that fits it
-const TONE = { deadpan: 'neutral', sighs: 'tired', sigh: 'tired', whispering: 'nervous', tired: 'tired', bored: 'tired', annoyed: 'annoyed', offended: 'annoyed', 'voice cracking': 'sad', sad: 'sad' };
+const TONE = { deadpan: 'deadpan', sighs: 'tired', sigh: 'tired', whispering: 'nervous', tired: 'tired', bored: 'tired', annoyed: 'annoyed', offended: 'annoyed', 'voice cracking': 'sad', sad: 'sad' };
 const HERO_FREE = new Set(['card', 'cat', 'insert', 'birds', 'chat']); // sets that never show the hero's face
 
 const tags = (say) => [...String(say || '').matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].trim().toLowerCase());
@@ -31,7 +31,7 @@ function apply(shots, beats) {
     const say = beats[sh.beat] && beats[sh.beat].say;
     const clash = toneClash(say, sh);
     if (clash) { auto.mood = sh.mood; sh.mood = clash.mood; }
-    if (sh.phone && holdsPhone(sh)) { auto.action = sh.action; sh.action = 'idle'; delete sh.prop; if (sh.hold === 'phone') delete sh.hold; }
+    if (sh.phone && holdsPhone(sh)) { auto.action = sh.action; sh.action = 'idle'; delete sh.prop; if (sh.hold === 'phone') delete sh.hold; if (!sh.idle) { sh.idle = 'plain'; auto.idle = 'plain'; } } // calm hands under the phone, not a fidget
     if (!sh.targetSide && (sh.action === 'reach' || sh.action === 'point') && C.TARGET_SIDE[sh.scene]) { sh.targetSide = C.TARGET_SIDE[sh.scene]; auto.targetSide = true; }
     // the body turns the way the arm goes (turn < 0 faces his right = screen left)
     const want = sh.targetSide === 'left' ? -1 : sh.targetSide === 'right' ? 1 : 0;

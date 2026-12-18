@@ -17,7 +17,7 @@ async function call(method, url, body) {
   catch (e) { if (e && e.name === 'AbortError') throw e; setOnline(false); const x = new Error(OFFLINE_MSG); x.offline = true; throw x; }
   setOnline(true);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `${r.status}`);
+  if (!r.ok) { const x = new Error(j.error || `${r.status}`); x.status = r.status; x.data = j; throw x; } // 402: the server wants a paid confirmation first
   return j;
 }
 export const api = {

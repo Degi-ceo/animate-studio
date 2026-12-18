@@ -241,6 +241,7 @@
     if (sh._table !== false) Wd.coffeeTable(ctx, 200, 1560, 680, sh.snacks ?? 1, 860);
     const lm = lightOf(mode);
     if (lm) Wd.light(ctx, lm, { x: 540, y: 860, r: 1200, tv: lm !== 'dawn' ? Wd.tvLight(t) : null });
+    if (lm && lm !== 'dawn') catOnSofa(ctx, t, sh, '#9FC4FF'); // the cat again over the dark, in the TV's cold light
   }
   const CAT = {
     asleep: { eyes: 'closed', zzz: 1 },
@@ -249,12 +250,12 @@
     shocked: { eyes: 'wide', mouth: 'o', look: [0, -1] },
     facepalm: { eyes: 'open', lid: 0.5, paw: 'face', mouth: 'flat' },
   };
-  function catOnSofa(ctx, t, sh) {
+  function catOnSofa(ctx, t, sh, rim) {
     if (!sh.cat || sh.cat === 'none') return;
     const c = Object.assign({ x: 250, y: 1180, s: 0.62, lid: 0.45, eyes: 'closed', mouth: 'w' }, CAT[sh.cat] || {});
     if (sh.cat === 'shocked') c.y -= 220 * Math.max(0, Math.sin(clamp((t - sh.at) / 0.45) * PI));
     if (sh.cat === 'facepalm') { const k = (t - sh.at - 0.2) / 0.22; if (k <= 0) c.paw = null; c.pawK = ease.outBack(clamp(k)); }
-    T.cat(ctx, c);
+    if (rim) nightCat(ctx, c, rim, 0.7); else T.cat(ctx, c);
   }
   // the cat as a light layer next to the hero (shot.companion: "cat" or { who: "cat", pose }): stands on the
   // place the set chooses (the kitchen: on top of the fridge), watching him unless a pose says otherwise
@@ -265,7 +266,16 @@
     const k = clamp((t - sh.at) / 0.3); // a small hop into place
     const q = Object.assign({ x: o.x, y: o.y - Math.sin(k * PI) * 30, s: o.s, lid: 0.3, eyes: 'open', mouth: 'w' }, CAT[c.pose || 'watching'] || {});
     if (!c.pose && o.look) q.look = o.look;
-    T.cat(ctx, q);
+    if (o.rim) nightCat(ctx, q, o.rim); else T.cat(ctx, q);
+  }
+  // a cat drawn over a night light layer: a soft cold glow behind her, then her a little dimmed (not pasted on)
+  function nightCat(ctx, q, rim, alpha = 1) {
+    ctx.save(); ctx.globalAlpha *= alpha;
+    const r = 260 * (q.s || 1), g = ctx.createRadialGradient(q.x, q.y - r * 0.55, r * 0.1, q.x, q.y - r * 0.55, r);
+    g.addColorStop(0, rim + '55'); g.addColorStop(1, rim + '00');
+    ctx.fillStyle = g; ctx.fillRect(q.x - r, q.y - r * 1.55, 2 * r, 2 * r);
+    ctx.filter = 'brightness(0.86) saturate(0.85)'; T.cat(ctx, q);
+    ctx.restore();
   }
   // TV content for this shot
   function setTV(sh) {
@@ -315,12 +325,25 @@
     const dur = Math.max(0.12, Math.min(o.dur || 0.7, (o.until ?? Infinity) - t0));
     if (t < t0 || t > t0 + dur || t >= (o.until ?? Infinity)) return;
     const k = pop(t, t0, 0.14), out = clamp((t - t0 - dur + 0.15) / 0.15);
+    // the whole word fits the frame, not just its centre: measure it (with its outline, the pop and the fade-out
+    // growth) and keep the box 40 px inside both edges
+    const size = o.size || 120, maxW = FW - 160, rot = o.rot ?? -0.12;
+    const w = Math.min(maxW, G.measure(ctx, txt, size, 'Bungee', 800)) + 32; // fitText shrinks it to maxW; + the outline
+    const half = (w / 2) * 1.3 * Math.cos(rot) + size * 0.5 * Math.abs(Math.sin(rot)); // × the fade-out growth, + the tilt
+    x = half < FW / 2 - 40 ? clamp(x, 40 + half, FW - 40 - half) : FW / 2;
     ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? -0.12); ctx.scale(k * (1 + out * 0.3), k * (1 + out * 0.3)); ctx.globalAlpha *= 1 - out;
     // pale stamps (white SIGH on a dark room) get a heavier outline and a drop shadow so they read
-    const pale = /^#(f|e)/i.test(o.color || '');
-    if (pale) { ctx.save(); ctx.translate(6, 8); fitText(ctx, txt, 0, 0, o.size || 120, FW - 160, { fam: 'Bungee', color: 'rgba(0,0,0,0.55)', stroke: 'rgba(0,0,0,0.55)', strokeW: 24, boil: 0.5 }); ctx.restore(); }
-    fitText(ctx, txt, 0, 0, o.size || 120, FW - 160, { fam: 'Bungee', color: o.color || '#FFD23A', stroke: INK, strokeW: pale ? 24 : 16, boil: 0.5 });
+    const pale = luma(o.color || '#FFD23A') > 0.75;
+    if (pale) { ctx.save(); ctx.translate(6, 8); fitText(ctx, txt, 0, 0, size, maxW, { fam: 'Bungee', color: 'rgba(0,0,0,0.55)', stroke: 'rgba(0,0,0,0.55)', strokeW: 24, boil: 0.5 }); ctx.restore(); }
+    fitText(ctx, txt, 0, 0, size, maxW, { fam: 'Bungee', color: o.color || '#FFD23A', stroke: INK, strokeW: pale ? 24 : 16, boil: 0.5 });
     ctx.restore();
+  }
+  // relative luminance of a #rgb / #rrggbb colour (0 black … 1 white); anything else counts as mid-grey
+  function luma(c) {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(c)); if (!m) return 0.5;
+    const h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+    const [r, g, b] = [0, 2, 4].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
   function fitText(ctx, txt, x, y, size, maxW, o) {
     const w = G.measure(ctx, txt, size, o.fam || 'Inter', o.weight || 800);

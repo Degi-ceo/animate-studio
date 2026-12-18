@@ -52,7 +52,15 @@
         if (f > 0) { ctx.fillStyle = `rgba(5,5,8,${f})`; ctx.fillRect(0, 0, G.W, G.H); }
       }
       if (Studio.afterFrame) Studio.afterFrame(ctx, t);
-      return fmt === 'none' ? '' : canvas.toDataURL(fmt === 'jpeg' ? 'image/jpeg' : 'image/png', 0.95);
+      if (fmt === 'none') return '';
+      // 'raw:<sink>': the RGBA pixels go as a binary POST straight to the renderer's ffmpeg for that sink
+      // (no PNG encode, no base64 over the DevTools socket: ~5x cheaper per frame than a PNG data URL)
+      if (typeof fmt === 'string' && fmt.startsWith('raw:')) {
+        const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        return fetch('/__frame?sink=' + encodeURIComponent(fmt.slice(4)), { method: 'POST', body: px })
+          .then((r) => { if (!r.ok) throw new Error('frame sink answered ' + r.status); return ''; });
+      }
+      return canvas.toDataURL(fmt === 'jpeg' ? 'image/jpeg' : 'image/png', 0.95);
     }
 
     // ---------- probe: what text does frame t draw, where, how big, on what? ----------

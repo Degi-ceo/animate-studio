@@ -27,6 +27,12 @@ Optional on-screen helpers: "clock" (a red time stamp, e.g. "2:00 AM") on each e
 - The hero is the same character in every episode (mustard hoodie, brown hair): never set his colours. Only "extras" get their own colours.
 - Clocks tell the truth: "clock", "bedClock" and an insert clock must fit the shot's "time" (5-11:59 AM = dawn/day, 12-4:59 PM = day, 5-7:59 PM = day/evening, 8-11:59 PM = evening/night/late, midnight-4:59 AM = night/late/dawn). A time the hero is PLANNING ("gym at six AM" said in the evening) is a "title", not a "clock". After a clock shows, the light ("time") stays with it until the next clock, a title or a whip/flash cut; a deliberate jump (a montage) gets "timeJump": true.
 - A "title" and a "clock" never share a shot.
+- No double phone: when a shot has a "phone" overlay, that overlay IS his phone, so the shot never also has "action": "phone" or a phone in his hand.
+- The HUD is a running gag: "hud" in a shot only uses labels from the top-level "hud" list, and a count only goes up (3 → 4 → 9), never down.
+- A "title" adds something the voice does not say; a title that just repeats the line is only for the hook and the loop.
+- Put a stamp's "at" on a word early in its shot: a stamp that lands in the last 0.4 s before a cut is never read.
+- "sceneState" holds what stays true about a place (the fridge full or empty, the note on it): set it once and every shot draws it the same way; never contradict it in a shot "note". "companion": "cat" puts the cat next to him on sets that allow it.
+- A [deadpan] or [sighs] line never gets a smiling mood (the engine corrects it); "contrast": true keeps the smile only when the joke is the mismatch.
 - "pause": true on a beat keeps a held breath (up to 0.4 s) before it; use it once, before the punchline. Every other pause is trimmed to 0.15-0.2 s.
 
 # CATALOGUE
@@ -45,6 +51,7 @@ Reply with ONE JSON object and nothing else, in exactly this shape (fields marke
     { "say": "[tag]? the words of this beat", "pause"?: true, "music"?: "<music mood, starts here and lasts until the next change>", "sfx"?: ["name" or "name@word"],
       "shot": { SHOT } }  or  "shots": [ { SHOT }, { "at": "<a word of this beat where the cut happens>", ...SHOT } ]
   ],
+  "sceneState"?: { "kitchen": { "fridge": "full|empty", "note"?: ["up to 3", "short", "lines"] } },
   "missing_assets"?: ["a thing a FUTURE episode could use; never mentioned in this narration"],
   "post": { "caption": "the TikTok caption, lowercase, 1 line + 1 emoji", "hashtags": ["#storytime", "..."] }
 }
@@ -55,7 +62,7 @@ SHOT = { "scene", "time"?, "mood"?, "action"?, "motion"?, "cam"?, "camMove"?, "i
   "bg"?: "<bg colour or room>", "object"?: "snack|clock|phone|mug|bottle", "objectLabel"?: "TEXT", "note"?: ["3", "short", "lines"], "bedClock"?: "6:00",
   "clock"?: "2:00 AM", "title"?: "TITLE", "hud"?: { "LABEL": "value" }, "phone"?: PHONE,
   "turn"?: -1..1 (body 3/4 turn; the engine picks one when unset), "idle"?: "plain|<idle variant>" (the engine varies an idle pose by mood when unset),
-  "lipsync"?: false }
+  "companion"?: "cat", "contrast"?: true, "lipsync"?: false }
 PHONE = one of
   card:  { "app": "Alarm", "big": "7:00", "title"?: "...", "sub"?: "...", "button"?: "...", "color"?: "#hex" }
   chat:  { "kind": "chat", "name": "Sam", "status"?: "online", "group"?: "Group name", "unread"?: 47,

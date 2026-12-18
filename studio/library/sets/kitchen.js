@@ -16,9 +16,12 @@
       const open = sh.fridgeOpen === true || sh.open === true ? clamp((t - sh.at - 0.2) / 0.3) : 0; // closed unless asked
       Wd.kitchen(ctx, t, open, { note: (SST.kitchen && SST.kitchen.note) || sh.note || KIT.note, fridge: KIT.fridge });
       if (MODE(sh) === 'night' || MODE(sh) === 'late') Wd.fridgeCone(ctx, open); // the cold cone only reads in a dark kitchen; under him, so it lights the floor, not his face
-      companion(ctx, t, sh, { x: 735, y: 428, s: 0.8, look: [0.55, 0.7] }); // on top of the fridge, looking down at him: clear of the captions
+      const night = MODE(sh) !== 'day';
+      if (!night) companion(ctx, t, sh, { x: 735, y: 488, s: 0.8, look: [0.55, 0.7] }); // on top of the fridge, looking down at him: clear of the captions and the HUD
       guy(ctx, (u) => heroPose(sh, { x: 840, y: 1420, s: 0.95, pose: 'stand' }, u), t);
-      if (MODE(sh) !== 'day') { Wd.light(ctx, 'fridge', { x: 560, y: 900, r: open > 0 ? 1300 : 700 }); } // daytime kitchens are lit by the day
+      if (night) { Wd.light(ctx, 'fridge', { x: 560, y: 900, r: open > 0 ? 1300 : 700 }); } // daytime kitchens are lit by the day
+      // at night the cat sits over the darkness with a cold rim from the fridge, or it reads as a black blob
+      if (night) companion(ctx, t, sh, { x: 735, y: 488, s: 0.8, look: [0.55, 0.7], rim: '#BFE3FF' });
     };
   });
 })();

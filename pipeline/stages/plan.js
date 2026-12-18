@@ -19,6 +19,21 @@ const { MAX_RETRIES } = require('./write');
 
 const MAX_SHOT = 2.6, MAX_STILL = 2.2;
 
+const shotsOf = (b) => (b && (b.shots || (b.shot ? [b.shot] : []))) || [];
+const cardText = (c) => ({ big: c.big, sub: c.sub || null });
+// what the planner may not touch: the recorded words (tags included), the writer's missing assets, and the
+// series-level settings; everything about the picture is its to change
+function freeze(before, plan) {
+  const beats = plan.beats.map((b, k) => {
+    const o = Object.assign({}, b, { say: before.beats[k].say });
+    if (before.beats[k].pause) o.pause = true;
+    return o;
+  });
+  const ep = Object.assign({}, before, { beats });
+  if (before.missing_assets) ep.missing_assets = before.missing_assets; else delete ep.missing_assets;
+  return ep;
+}
+
 function timing(ep, words) {
   const al = alignBeats(ep.beats, words, E.stripTags);
   return {
@@ -35,9 +50,15 @@ function problems(before, plan, words) {
   if (!Array.isArray(plan.arc) || !plan.arc.length) errs.push('missing "arc"');
   const ep = Object.assign({}, before, { beats: plan.beats });
   errs.push(...E.validate(ep));
-  if (!errs.length) errs.push(...require('../lib/rules').episode(E.normalize(JSON.parse(JSON.stringify(ep)))).errors);
+  if (!errs.length) { const R = require('../lib/rules').episode(E.normalize(JSON.parse(JSON.stringify(ep)))); errs.push(...R.errors, ...R.warnings.map((w) => `warning: ${w}`)); }
   if (plan.beats.length !== before.beats.length) errs.push(`beats: expected exactly ${before.beats.length} beats (the voice is recorded), got ${plan.beats.length}`);
   else plan.beats.forEach((b, i) => { if (E.stripTags(b.say || '').trim() !== E.stripTags(before.beats[i].say).trim()) errs.push(`beats[${i}].say was changed: keep "${before.beats[i].say}"`); });
+  // the planner re-stages; it does not re-write: card text stays what the writer put on screen
+  if (plan.beats.length === before.beats.length) plan.beats.forEach((b, i) => {
+    const was = new Set(shotsOf(before.beats[i]).filter((s) => s.card).map((s) => JSON.stringify(cardText(s.card))));
+    if (!was.size) return;
+    shotsOf(b).filter((s) => s.card).forEach((s) => { if (!was.has(JSON.stringify(cardText(s.card)))) errs.push(`beats[${i}]: the card text was changed: keep ${[...was].join(' or ')}`); });
+  });
   if (errs.length) return errs;
   const tl = score.build(E.normalize(JSON.parse(JSON.stringify(ep))), words);
   const secs = Math.ceil(tl.DURATION);
@@ -65,7 +86,7 @@ async function run(ctx) {
   const t = timing(before, words);
   const system = fs.readFileSync(path.join(__dirname, '../prompts/plan.md'), 'utf8').replace('{{CATALOGUE}}', catalogue());
   const base = `The film is ${t.duration} s long.\n\nBEAT TIMES (seconds):\n${t.beats.map((b) => `${b.i}. ${b.start}-${b.end}  ${b.say}`).join('\n')}\n\nEVERY WORD (word@second):\n${t.words}\n\nSTORYBOARD (episode.json):\n${JSON.stringify(before, null, 1)}${ctx.opts.notes ? `\n\nNotes from the producer: ${ctx.opts.notes}` : ''}`;
-  const PACING = (e) => /^shot \d+ .* lasts|^nothing changes/.test(e);
+  const PACING = (e) => /^shot \d+ .* lasts|^nothing changes|^warning: /.test(e);
   const beatTimes = `BEAT TIMES (seconds):\n${t.beats.map((b) => `${b.i}. ${b.start}-${b.end}`).join('\n')}`;
   const r = await repairLoop({
     system, request: base, check: (p) => problems(before, p, words), maxRetries: MAX_RETRIES, extra: beatTimes,
@@ -79,14 +100,13 @@ async function run(ctx) {
   G.clear(ctx);
   if (errs.length) ctx.warn(`accepted with ${errs.length} pacing warning(s); see shotlist.md`);
   fs.copyFileSync(ctx.file('episode.json'), ctx.file('episode.before-plan.json'));
-  // the voice is already cut with the writer's pauses: keep them; collect what the planner wished it could draw
-  const beats = plan.beats.map((b, k) => (before.beats[k] && before.beats[k].pause ? Object.assign({}, b, { pause: true }) : b));
-  const missing = [...new Set([...(before.missing_assets || []), ...(plan.missing_assets || [])])];
-  const ep = Object.assign({}, before, { beats }, missing.length ? { missing_assets: missing } : {});
+  // the voice is already cut with the writer's words and pauses: keep them. What the planner wished it could
+  // draw goes to missing-assets.json only: episode.json's missing_assets is the writer's (the gate reads it)
+  const ep = freeze(before, plan);
   fs.writeFileSync(ctx.file('episode.json'), JSON.stringify(ep, null, 2));
   fs.writeFileSync(ctx.file('plan.json'), JSON.stringify({ arc: plan.arc, seconds: plan.seconds }, null, 1));
   fs.writeFileSync(ctx.file('plan.md'), markdown(ep, plan, t));
   ctx.log(`plan: ${plan.arc.length} parts, ${(plan.seconds || []).length} seconds planned → plan.md`);
 }
 
-module.exports = { run, problems, timing };
+module.exports = { run, problems, timing, freeze };
