@@ -5,8 +5,18 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 // studio files are hard-linked (fast, no extra disk) into build/: the renderer serves only files inside it
+// a render (video/mux) in progress in this build/ (engine/render.js holds out/.render.lock with its pid)
+function renderRunning(ctx) {
+  try {
+    const pid = parseInt(fs.readFileSync(ctx.file('build/out/.render.lock'), 'utf8'), 10);
+    if (!pid || pid === process.pid) return false;
+    process.kill(pid, 0); return true;
+  } catch (e) { return e.code === 'EPERM'; }
+}
 function stageStudio(ctx) {
   const B = ctx.file('build');
+  // restaging swaps the files under a running render's Chrome pages: keep the staged copy until it is done
+  if (renderRunning(ctx) && fs.existsSync(path.join(B, 'engine'))) { (ctx.warn || ctx.log)('a render is running in this build/: using the files already staged'); return; }
   fs.mkdirSync(B, { recursive: true });
   for (const f of ['index.html', 'toon.js', 'world.js', 'lib.js']) { const d = path.join(B, f); fs.rmSync(d, { force: true }); link(path.join(ctx.studio, f), d); }
   // the plugin library (studio/library/**) goes in as one script
@@ -19,7 +29,8 @@ function link(a, b) { try { fs.linkSync(a, b); } catch (e) { fs.copyFileSync(a, 
 function copyTree(a, b) { fs.mkdirSync(b, { recursive: true }); for (const e of fs.readdirSync(a, { withFileTypes: true })) { const s = path.join(a, e.name), d = path.join(b, e.name); if (e.isDirectory()) copyTree(s, d); else link(s, d); } }
 
 function engine(ctx, args, opts = {}) {
-  const r = spawnSync(process.execPath, ['engine/render.js', ...args], { cwd: ctx.file('build'), stdio: opts.quiet ? 'pipe' : 'inherit', encoding: 'utf8', timeout: opts.timeout });
+  const r = spawnSync(process.execPath, ['engine/render.js', ...args], { cwd: ctx.file('build'), stdio: opts.quiet ? 'pipe' : 'inherit', encoding: 'utf8', timeout: opts.timeout, killSignal: 'SIGTERM' });
+  if (r.error && r.error.code === 'ETIMEDOUT') throw new Error(`render.js ${args.join(' ')} gave no result within ${Math.round(opts.timeout / 1000)} s and was stopped (its Chrome workers are closed on SIGTERM)`);
   if (r.status !== 0) throw new Error(`render.js ${args.join(' ')} failed${r.stderr ? ': ' + r.stderr.slice(-800) : ''}`);
   return r.stdout || '';
 }
@@ -28,8 +39,10 @@ function run(ctx) {
   stageStudio(ctx);
   const draft = ctx.draft ? ['--draft'] : [];
   ctx.log('rendering frames (several minutes for a 60 s film)…');
-  engine(ctx, ['video', ...draft]);
-  engine(ctx, ['mux', ctx.slug, ...draft]);
+  // never wait forever on a hung Chrome or ffmpeg: 30 s per film second (a normal render takes ~2-7), at least 20 min
+  let dur = 90; try { dur = JSON.parse(fs.readFileSync(ctx.file('timeline.json'), 'utf8')).DURATION || dur; } catch (e) { /* default */ }
+  engine(ctx, ['video', ...draft], { timeout: Math.max(20 * 60, dur * 30) * 1000 });
+  engine(ctx, ['mux', ctx.slug, ...draft], { timeout: 5 * 60 * 1000 });
   const built = fs.readdirSync(ctx.file('build/out')).filter((f) => f.startsWith(ctx.slug) && f.endsWith('.mp4')).map((f) => ctx.file('build/out', f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
   const final = ctx.file(`${ctx.slug}${ctx.draft ? '-draft' : ''}.mp4`);
   fs.copyFileSync(built, final);

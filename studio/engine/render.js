@@ -135,6 +135,21 @@ function resolveSafe(url) {
   return real;
 }
 const HOOKS = []; // extra routes (the live preview adds /__events and /__clip)
+// raw frame sinks: renderAt(t, 'raw:<name>') POSTs the RGBA pixels here; each sink writes them into its ffmpeg
+// and answers only once ffmpeg took them (the page awaits that answer: frames stay in order, memory stays flat)
+const SINKS = new Map();
+HOOKS.push((req, res) => {
+  if (req.method !== 'POST' || !req.url.startsWith('/__frame')) return false;
+  const name = new URL(req.url, 'http://x').searchParams.get('sink'), sink = SINKS.get(name);
+  const parts = [];
+  req.on('data', (d) => parts.push(d));
+  req.on('end', () => {
+    if (!sink) { res.writeHead(404); return res.end(); }
+    sink(Buffer.concat(parts)).then(() => { res.writeHead(204); res.end(); }, (e) => { res.writeHead(500); res.end(String(e && e.message)); });
+  });
+  req.on('error', () => { try { res.writeHead(400); res.end(); } catch (e) { /* closed */ } });
+  return true;
+});
 function serve() {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {
@@ -216,16 +231,24 @@ function cdp(wsUrl, tag) {
         console.log(`[${tag}]`, msg.params.args.map((a) => a.value ?? a.description).join(' '));
       }
     };
-    ws.onerror = (e) => reject(e);
-    ws.onopen = () => resolve({
-      send(method, params = {}) { return new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); }); },
+    let open = false;
+    const failAll = (why) => { for (const { rej } of pending.values()) rej(new Error(`[${tag}] Chrome connection ${why}`)); pending.clear(); };
+    ws.onerror = (e) => { if (!open) reject(e); failAll('error'); };
+    ws.onclose = () => failAll('closed (did Chrome crash?)');
+    ws.onopen = () => (open = true) && resolve({
+      send(method, params = {}) { return new Promise((res, rej) => { if (ws.readyState !== 1) return rej(new Error(`[${tag}] Chrome connection is not open`)); const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); }); },
       close() { ws.close(); },
     });
   });
 }
 
-async function evaluate(c, expr) {
-  const r = await c.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+const EVAL_TIMEOUT = +(process.env.RENDER_EVAL_TIMEOUT || 30000); // one frame or probe never takes this long
+async function evaluate(c, expr, timeout = EVAL_TIMEOUT) {
+  let timer;
+  const r = await Promise.race([
+    c.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }),
+    new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`Chrome did not answer within ${timeout / 1000}s: ${expr.slice(0, 60)}`)), timeout); }),
+  ]).finally(() => clearTimeout(timer));
   if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text);
   return r.result.value;
 }
@@ -307,7 +330,14 @@ const VIDEO = path.join(OUT, `video${SUFFIX}.mp4`);
 
 // Render frames [f0, f1) with parallel Chrome workers into ONE verified H.264 file.
 // Each worker pipes its frames to its own ffmpeg (a segment); segments are joined losslessly.
-async function renderRange(f0, f1, workers, dest, { fmt = 'png', crf = 14, preset = 'medium' } = {}) {
+// fmt 'raw' (the film): RGBA pixels POSTed to a frame sink → ffmpeg rawvideo; 'png'/'jpeg' go as data URLs.
+// enc 'final' (default) encodes ONCE with the delivery settings, so mux only copies the video stream;
+// enc 'master' keeps a near-lossless crf 14 intermediate that mux re-encodes (render.js video --master).
+const ENC = {
+  final: ['-preset', 'medium', '-crf', '21', '-tune', 'animation'],
+  master: ['-preset', 'medium', '-crf', '14'],
+};
+async function renderRange(f0, f1, workers, dest, { fmt = 'raw', enc = 'final', x264 = null } = {}) {
   const total = f1 - f0;
   workers = Math.max(1, Math.min(workers, total));
   const per = Math.ceil(total / workers);
@@ -315,35 +345,57 @@ async function renderRange(f0, f1, workers, dest, { fmt = 'png', crf = 14, prese
   fs.mkdirSync(segDir, { recursive: true });
   process.on('exit', () => fs.rmSync(segDir, { recursive: true, force: true }));
   const t0 = Date.now();
-  let done = 0;
+  let done = 0, failed = null; // the first failure stops every worker (no orphan Chromes or ffmpegs)
   await Promise.all(Array.from({ length: workers }, async (_, k) => {
     const a = f0 + k * per, b = Math.min(f1, a + per);
     if (a >= b) return;
-    const w = await openWorker('w' + k);
-    const seg = path.join(segDir, `seg${String(k).padStart(2, '0')}.mp4`);
-    const ff = spawn(FFMPEG, ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', fmt === 'jpeg' ? 'mjpeg' : 'png', '-i', '-',
-      '-c:v', 'libx264', '-preset', preset, '-crf', String(crf), '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-g', '60', seg], { stdio: ['pipe', 'inherit', 'inherit'] });
-    let ffExit = null;
-    const ffDone = new Promise((r) => {
-      ff.on('close', (c) => { ffExit = c ?? -1; r(ffExit); });
-      ff.on('error', () => { ffExit = -1; r(-1); });
-    });
-    ff.stdin.on('error', () => { /* ffmpeg died; its exit code is reported below */ });
-    for (let f = a; f < b; f++) {
-      if (ffExit !== null) break; // ffmpeg is gone: stop feeding it
-      const img = await grab(w, f / FPS, fmt);
+    let w = null, ff = null, ffDone = null, ffExit = null;
+    const sinkName = `w${k}-${process.pid}`;
+    try {
+      w = await openWorker('w' + k);
+      if (failed) return;
+      const seg = path.join(segDir, `seg${String(k).padStart(2, '0')}.mp4`);
+      let input;
+      if (fmt === 'raw') {
+        const [cw, ch] = await evaluate(w.c, `(() => { window.renderAt(0, 'none', ${SCALE}); const c = document.getElementById('c'); return [c.width, c.height]; })()`);
+        input = ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${cw}x${ch}`, '-framerate', String(FPS), '-i', '-'];
+      } else input = ['-f', 'image2pipe', '-framerate', String(FPS), '-c:v', fmt === 'jpeg' ? 'mjpeg' : 'png', '-i', '-'];
+      ff = spawn(FFMPEG, ['-v', 'error', '-y', ...input,
+        '-c:v', 'libx264', ...(x264 || ENC[enc] || ENC.final), '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-g', '60', seg], { stdio: ['pipe', 'inherit', 'inherit'] });
+      ffDone = new Promise((r) => {
+        ff.on('close', (c) => { ffExit = c ?? -1; r(ffExit); });
+        ff.on('error', () => { ffExit = -1; r(-1); });
+      });
+      ff.stdin.on('error', () => { /* ffmpeg died; its exit code is reported below */ });
       // wait for room in the pipe OR for ffmpeg to exit, whichever comes first (never hang)
-      if (!ff.stdin.write(img)) await Promise.race([new Promise((r) => ff.stdin.once('drain', r)), ffDone]);
-      if (++done % 60 === 0) {
-        const el = (Date.now() - t0) / 1000;
-        console.log(`${done}/${total} frames  ${(done / el).toFixed(1)} fps  eta ${((total - done) / (done / el)).toFixed(0)}s`);
+      const feed = async (buf) => {
+        if (ffExit !== null) throw new Error(`ffmpeg for segment ${k} exited (code ${ffExit})`);
+        if (!ff.stdin.write(buf)) await Promise.race([new Promise((r) => ff.stdin.once('drain', r)), ffDone]);
+      };
+      if (fmt === 'raw') SINKS.set(sinkName, feed);
+      for (let f = a; f < b; f++) {
+        if (failed) return;
+        if (ffExit !== null) break; // ffmpeg is gone: stop feeding it
+        if (fmt === 'raw') await evaluate(w.c, `window.renderAt(${f / FPS}, 'raw:${sinkName}', ${SCALE})`);
+        else await feed(await grab(w, f / FPS, fmt));
+        if (++done % 60 === 0) {
+          const el = (Date.now() - t0) / 1000;
+          console.log(`${done}/${total} frames  ${(done / el).toFixed(1)} fps  eta ${((total - done) / (done / el)).toFixed(0)}s`);
+        }
       }
+      ff.stdin.end();
+      const code = await ffDone;
+      if (code !== 0) throw new Error(`ffmpeg failed while encoding segment ${k} (exit code ${code})`);
+    } catch (e) {
+      failed = failed || e;
+      throw e;
+    } finally {
+      SINKS.delete(sinkName);
+      if (ff && ffExit === null) { try { ff.stdin.end(); } catch (e) { /* closed */ } if (failed) ff.kill('SIGKILL'); }
+      if (w) w.close();
     }
-    if (ffExit === null) ff.stdin.end();
-    const code = await ffDone;
-    w.close();
-    if (code !== 0) throw new Error(`ffmpeg failed while encoding segment ${k} (exit code ${code})`);
   }));
+  if (failed) throw failed;
   const list = fs.readdirSync(segDir).filter((f) => f.endsWith('.mp4')).sort().map((f) => `file '${path.join(segDir, f)}'`).join('\n');
   fs.writeFileSync(path.join(segDir, 'list.txt'), list);
   const tmp = path.join(segDir, 'joined.mp4');
@@ -540,11 +592,17 @@ async function main() {
       return;
     }
     if (mode === 'mux') {
+      // video.mp4 rendered with the delivery settings (render.js video) is copied; a --master or older
+      // intermediate (no video.mp4.json) is re-encoded as before
+      const videoCodec = () => {
+        let meta = null; try { meta = JSON.parse(fs.readFileSync(VIDEO + '.json', 'utf8')); } catch (e) { /* older render */ }
+        return meta && meta.enc === 'final' ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-crf', '21', '-preset', 'slow', '-tune', 'animation', '-pix_fmt', 'yuv420p'];
+      };
       // --subs: a soft subtitle track from out/<name>.srt (render.js srt), switchable in players
       const srtFile = path.join(OUT, `${nameArg || path.basename(ROOT)}.srt`);
       const subs = args.includes('--subs') && fs.existsSync(srtFile) ? ['-i', srtFile] : [];
       execFileSync(FFMPEG, ['-v', 'error', '-y', '-i', VIDEO, '-i', path.join(OUT, 'music.wav'), ...subs, '-map', '0:v', '-map', '1:a', ...(subs.length ? ['-map', '2:s', '-c:s', 'mov_text'] : []),
-        '-c:v', 'libx264', '-crf', '21', '-preset', 'slow', '-tune', 'animation', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '256k', '-shortest', file], { stdio: 'inherit' });
+        ...videoCodec(), '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '256k', '-shortest', file], { stdio: 'inherit' });
       if (args.includes('--subs') && !subs.length) console.log('(no out/*.srt yet: run node engine/render.js srt first)');
       const info = JSON.parse(execFileSync(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type', '-of', 'json', file]).toString());
       const types = info.streams.map((x) => x.codec_type);
@@ -562,8 +620,8 @@ async function main() {
     }
     return;
   }
-  if (!['stills', 'sheet', 'board', 'clip', 'video', 'preview', 'cast'].includes(mode)) {
-    console.log(`usage: node engine/render.js <mode> ... [--draft] [--format 9:16]\nmodes: stills sheet board clip video mux check verify preview cast analyze ${Object.keys(TOOLS).join(' ')}`);
+  if (!['stills', 'sheet', 'board', 'clip', 'video', 'preview', 'cast', 'rawcheck'].includes(mode)) {
+    console.log(`usage: node engine/render.js <mode> ... [--draft] [--format 9:16]\nmodes: stills sheet board clip video mux check verify preview cast rawcheck analyze ${Object.keys(TOOLS).join(' ')}`);
     return;
   }
   const times = mode === 'stills' || mode === 'board' ? args.map(parseTime) : null; // fail on a bad time BEFORE launching Chrome
@@ -606,7 +664,7 @@ async function main() {
     });
     const w = await openWorker('w0');
     const cols = PORTRAIT ? (items.length > 8 ? 6 : 4) : items.length > 9 ? 4 : 3;
-    const url = await evaluate(w.c, `${BOARD_JS}(${JSON.stringify(items)}, ${cols})`);
+    const url = await evaluate(w.c, `${BOARD_JS}(${JSON.stringify(items)}, ${cols})`, 600000); // many frames in one call
     w.close();
     fs.writeFileSync(path.join(OUT, 'board.png'), Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
     console.log(`board written: out/board.png (${items.length} frames)`);
@@ -683,10 +741,34 @@ async function main() {
     await new Promise(() => {}); // serve until interrupted
   } else if (mode === 'cast') {
     const w = await openWorker('w0');
-    const url = await evaluate(w.c, CAST_JS);
+    const url = await evaluate(w.c, CAST_JS, 600000);
     w.close();
     fs.writeFileSync(path.join(OUT, 'cast.png'), Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
     console.log('cast sheet written: out/cast.png');
+  } else if (mode === 'rawcheck') {
+    // self-test of the raw frame path: at each time, the RGBA pixels a frame sink receives must equal the decoded
+    // PNG of the same frame, and two fresh Chromes must send byte-identical frames (determinism)
+    const ts = args.filter((x) => !x.startsWith('--')).map(parseTime);
+    if (!ts.length) throw new Error('usage: node engine/render.js rawcheck <t> [t…]');
+    const crypto = require('crypto');
+    const rawOf = async (w, t, name) => {
+      let got; const p = new Promise((r) => SINKS.set(name, async (b) => { got = b; r(); }));
+      await evaluate(w.c, `window.renderAt(${t}, 'raw:${name}', ${SCALE})`); await p; SINKS.delete(name); return got;
+    };
+    const [w1, w2] = await Promise.all([openWorker('chk1'), openWorker('chk2')]);
+    let bad = 0;
+    try {
+      const [cw, ch] = await evaluate(w1.c, `(() => { window.renderAt(0, 'none', ${SCALE}); const c = document.getElementById('c'); return [c.width, c.height]; })()`);
+      for (const t of ts) {
+        const r1 = await rawOf(w1, t, 'chk1'), r2 = await rawOf(w2, t, 'chk2');
+        const png = await grab(w1, t, 'png');
+        const dec = execFileSync(FFMPEG, ['-v', 'error', '-i', '-', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { input: png, maxBuffer: 1 << 28 });
+        const same = r1.equals(dec), det = r1.equals(r2), size = r1.length === cw * ch * 4;
+        if (!same || !det || !size) bad++;
+        console.log(`t=${t.toFixed(2)}  ${cw}x${ch}  raw==png ${same ? 'yes' : 'NO'}  chrome1==chrome2 ${det ? 'yes' : 'NO'}  sha1 ${crypto.createHash('sha1').update(r1).digest('hex').slice(0, 12)}`);
+      }
+    } finally { w1.close(); w2.close(); }
+    if (bad) { console.log(`${bad} frame(s) differ`); process.exitCode = 1; } else console.log('raw frames: identical to PNG and deterministic');
   } else if (mode === 'clip') {
     // a section with sound: fast JPEG frames + the matching slice of out/music.wav
     const gif = args.includes('--gif');
@@ -699,7 +781,7 @@ async function main() {
     const name = `clip_${(f0 / FPS).toFixed(2)}-${(f1 / FPS).toFixed(2)}${SUFFIX}.mp4`;
     const silent = path.join(OUT, `.clip-${process.pid}.mp4`);
     process.on('exit', () => fs.rmSync(silent, { force: true }));
-    const { frames, secs } = await renderRange(f0, f1, workers, silent, { fmt: 'jpeg', crf: 20, preset: 'veryfast' });
+    const { frames, secs } = await renderRange(f0, f1, workers, silent, { x264: ['-preset', 'veryfast', '-crf', '20'] });
     const wav = path.join(OUT, 'music.wav');
     const dest = path.join(OUT, name);
     if (fs.existsSync(wav)) {
@@ -718,8 +800,11 @@ async function main() {
       console.log(`out/${path.basename(g)} (${(fs.statSync(g).size / 1e6).toFixed(1)} MB)`);
     }
   } else if (mode === 'video') {
-    const workers = parseInt(args[0] || String(Math.max(2, os.cpus().length - 1)), 10);
-    const { frames, secs } = await renderRange(0, Math.round(DURATION * FPS), workers, VIDEO);
+    const vargs = args.filter((x) => !x.startsWith('--')), enc = args.includes('--master') ? 'master' : 'final';
+    const workers = parseInt(vargs[0] || process.env.RENDER_WORKERS || String(Math.max(2, os.cpus().length - 1)), 10);
+    fs.rmSync(VIDEO + '.json', { force: true });
+    const { frames, secs } = await renderRange(0, Math.round(DURATION * FPS), workers, VIDEO, { enc });
+    fs.writeFileSync(VIDEO + '.json', JSON.stringify({ enc, frames, secs: +secs.toFixed(1), workers }) + '\n'); // mux reads enc: 'final' is copied as is
     console.log(`out/${path.basename(VIDEO)} done in ${secs.toFixed(1)}s (${frames} frames verified${DRAFT ? ', draft: half resolution' : ''})`);
   }
 }
