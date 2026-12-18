@@ -1,10 +1,10 @@
 TITLE: Just Checking The Fridge
 CAPTION: it's not hunger, it's hope 🧊
 HASHTAGS: #storytime #relatable #animation #fridge #justchecking
-DURATION: 79.83 s
-LOUDNESS: -14 LUFS, true peak -1.8 dBTP
+DURATION: 87.07 s
+LOUDNESS: -14 LUFS, true peak -1.9 dBTP
 QA: PASS with warnings
-  ⚠ 2 possible animation glitch(es) (sudden jumps mid-shot): 68.00-68.27 s, 69.10 s  → check with: stills <slug> <t>
+  ⚠ 1 possible animation glitch(es) (sudden jumps mid-shot): 74.27 s  → check with: stills <slug> <t>
 VIDEO: episodes/just-checking-the-fridge/just-checking-the-fridge.mp4
 SHOTSHEET: episodes/just-checking-the-fridge/shotsheet.jpg
 
