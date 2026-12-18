@@ -7,7 +7,7 @@ Format: first-person "storytime" cartoons, just over one minute (aim for 1:05, n
 - Escalation in 3-5 steps, each marked by a time stamp or a counter ("Midnight, episode four." / "2 AM, episode nine."). Every step is worse and funnier.
 - Short spoken sentences, 2-9 words. Deadpan delivery. Rule of three. A twist near the end.
 - The ending loops back to the opening line or image, so the video replays seamlessly ("Just one episode.").
-- 180-205 spoken words total (the read is tightened: about 2.85 words per second, so 185-190 words ≈ 1:05). The film must run past one minute: use the extra time for one more escalation step and a stronger twist, not for filler.
+- 180-205 spoken words total (the voice, {{VOICE}}, reads about {{WPS}} words per second once tightened, so this window runs ≈ {{SECONDS}} s; aim for the middle). The film must run past one minute: use the extra time for one more escalation step and a stronger twist, not for filler.
 - Clean: no swearing (use symbols on screen), nothing mean about real people, no brands, no real shows/apps.
 
 # The voice

@@ -3,7 +3,7 @@
 const STEP = {
   ideate: { cost: 'claude', what: '5 scored candidates, the best one becomes idea.json' },
   write: { cost: 'claude', what: 'episode.json, auto-repaired up to 2 times' },
-  check: { cost: 'free', what: 'schema + rules + 180-205 words (the gate before the voice)' },
+  check: { cost: 'free', what: 'schema + rules + the word window of the voice that will read it (Elliot/eleven_v3: 135-155 at 1.0x; the gate before the voice)' },
   voice: { cost: 'elevenlabs', what: 'text-to-speech + speech-to-text' },
   plan: { cost: 'claude', what: 'second-by-second plan, auto-repaired up to 2 times' },
   score: { cost: 'free', what: 'timeline.json' },

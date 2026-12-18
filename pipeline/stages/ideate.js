@@ -46,7 +46,7 @@ function judge(list, past) {
 // a slug no episode folder has (and none reserved earlier in the same series)
 function uniqueSlug(root, title, reserved = []) {
   const base = E.slugify(title).slice(0, 40).replace(/-+$/, '') || 'episode';
-  const taken = (s) => fs.existsSync(path.join(root, 'episodes', s)) || reserved.includes(s);
+  const taken = (s) => fs.existsSync(path.join(require('../lib/paths').episodes(root), s)) || reserved.includes(s);
   let slug = base;
   for (let k = 2; taken(slug); k++) slug = `${base}-${k}`;
   return slug;
@@ -76,7 +76,7 @@ async function run({ root, topic = '', reserved = [], into = null, log = console
   const best = judged.find((x) => x.valid);
   if (!best) throw new Error(`ideate: no usable idea after ${r.attempts} attempt(s): ${r.errors.slice(0, 5).join(' | ')}`);
   const slug = uniqueSlug(root, best.title, reserved);
-  const dir = path.join(root, 'episodes', slug);
+  const dir = path.join(require('../lib/paths').episodes(root), slug);
   fs.mkdirSync(dir, { recursive: false }); // never an existing folder
   const idea = { slug, title: best.title, premise: best.premise, hook: best.hook, twist: best.twist, loop: best.loop, hud_idea: best.hud_idea || '', sets_used: best.sets_used, language: best.language || 'en', format: '9:16', topic: topic || undefined, scores: Object.assign({}, best.scores, { total: best.total }) };
   fs.writeFileSync(path.join(dir, 'idea.json'), JSON.stringify(idea, null, 2));
@@ -89,7 +89,7 @@ async function run({ root, topic = '', reserved = [], into = null, log = console
 
 // 5 more candidates for a draft (before its voice): same judge, the old ones stay, the chosen one stays chosen
 async function more({ root, slug, log = console.log, warn = console.warn }) {
-  const dir = path.join(root, 'episodes', slug), file = path.join(dir, 'ideas-candidates.json');
+  const dir = path.join(require('../lib/paths').episodes(root), slug), file = path.join(dir, 'ideas-candidates.json');
   if (!fs.existsSync(file)) throw Object.assign(new Error('no ideas-candidates.json for this episode'), { status: 404 });
   if (fs.existsSync(path.join(dir, 'voice'))) throw Object.assign(new Error('this episode already has a voice: start a new one instead'), { status: 409 });
   const db = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -115,7 +115,7 @@ async function more({ root, slug, log = console.log, warn = console.warn }) {
 
 // hook / twist of one candidate edited by hand before the script is written (the chosen one: idea.json too)
 function edit(root, slug, i, patch) {
-  const dir = path.join(root, 'episodes', slug), file = path.join(dir, 'ideas-candidates.json');
+  const dir = path.join(require('../lib/paths').episodes(root), slug), file = path.join(dir, 'ideas-candidates.json');
   if (!fs.existsSync(file)) throw Object.assign(new Error('no ideas-candidates.json for this episode'), { status: 404 });
   if (fs.existsSync(path.join(dir, 'voice'))) throw Object.assign(new Error('this episode already has a voice: the idea is fixed'), { status: 409 });
   const db = JSON.parse(fs.readFileSync(file, 'utf8')), c = db.candidates[+i];
@@ -131,7 +131,7 @@ function edit(root, slug, i, patch) {
 
 // swap idea.json for another candidate (only before any voice exists: nothing paid is thrown away)
 function select(root, slug, i) {
-  const dir = path.join(root, 'episodes', slug);
+  const dir = path.join(require('../lib/paths').episodes(root), slug);
   const file = path.join(dir, 'ideas-candidates.json');
   if (!fs.existsSync(file)) throw Object.assign(new Error('no ideas-candidates.json for this episode'), { status: 404 });
   if (fs.existsSync(path.join(dir, 'voice'))) throw Object.assign(new Error('this episode already has a voice: start a new one instead'), { status: 409 });

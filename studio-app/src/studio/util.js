@@ -30,10 +30,11 @@ export function beatSpans(shots) {
   return out.filter(Boolean);
 }
 
-// no timing yet (no voice take): estimate each beat from its words (~2.86 words/s after tightening)
-export function estimateSpans(beats) {
+// no timing yet (no voice take): estimate each beat from its words at the voice's reading speed (POST /validate
+// gives it: Elliot on eleven_v3 ~2.05 words/s; 2.86 for a voice without a measured profile)
+export function estimateSpans(beats, wps = 2.86) {
   let t = 0;
-  return beats.map((b, i) => { const w = splitTags(b.say).text.split(/\s+/).filter(Boolean).length; const d = Math.max(1, w / 2.86) + (b.pause ? 0.4 : 0); const s = { beat: i, at: t, end: t + d, est: true }; t += d; return s; });
+  return beats.map((b, i) => { const w = splitTags(b.say).text.split(/\s+/).filter(Boolean).length; const d = Math.max(1, w / wps) + (b.pause ? 0.4 : 0); const s = { beat: i, at: t, end: t + d, est: true }; t += d; return s; });
 }
 
 // metrics from qa.txt

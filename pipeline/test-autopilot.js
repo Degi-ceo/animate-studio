@@ -4,6 +4,7 @@
 // PASS, the fix request carries only the violations + current JSON), the hard gate before the voice,
 // episodes/missing-assets.json, post.txt, and --dry-run.
 process.env.ANIMATE_CONFIG = require('path').join(require('os').tmpdir(), `animate-test-config-${process.pid}.json`); // a local Settings choice never changes what the tests check
+process.env.ELEVEN_VOICE_ID = 'GenericTestVoice01'; // an unmeasured voice: the fixtures are sized for the generic 180-205 window (Elliot's profile is tested in pipeline/test.js)
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
@@ -44,6 +45,7 @@ const read = (...p) => JSON.parse(fs.readFileSync(path.join(ROOT, ...p), 'utf8')
 
 // fixtures: a valid script (gym-at-six, all 36 beats + 5 repeated: 192 words) and broken ones
 const GYM = JSON.parse(fs.readFileSync(path.join(REPO, 'episodes/gym-at-six/episode.json'), 'utf8'));
+GYM.voice = { tempo: 1 }; // the fixtures read at 1.0x with an unmeasured voice: the generic 180-205 window
 // gym-at-six is in the history, so a fixture made from it must not repeat it: every word, title, stamp, card,
 // label and note gets a suffix (same length, same rules), a different one per fixture
 function fresh(ep, tag) {

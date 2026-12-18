@@ -68,7 +68,12 @@
 
   // ---------- the library: props, moods, actions and motions (studio/library/*) ----------
   const pt = (x, y, hand = 'open', extra) => Object.assign({ h: [x, y], hand }, extra || {});
-  const E = { U, G, S, T, Wd, Shots, UI, EP, W, H, FW, FH, FMT, X0, XW, WIDE, PI, INK, clamp, lerp, ease, kf, pop, spring, sstep, talk, vis, talkEnv, blink, norm, PUNCH, pt, withPal, palFor, HERO };
+  // sceneState: what stays true about a place for the whole episode (pipeline/lib/episode.js). Without a
+  // sceneState note, the first note an episode writes is the note everywhere (inserts included).
+  const SST = EP.sceneState || {};
+  const KIT = Object.assign({}, SST.kitchen || {});
+  if (!KIT.note) { const q = S.SHOTS.find((x) => x.note); if (q) KIT.note = [].concat(q.note); }
+  const E = { U, G, S, T, Wd, Shots, UI, EP, KIT, W, H, FW, FH, FMT, X0, XW, WIDE, PI, INK, clamp, lerp, ease, kf, pop, spring, sstep, talk, vis, talkEnv, blink, norm, PUNCH, pt, withPal, palFor, HERO };
   const PROPS = E.PROPS = Lib.build('prop', E);
   const MOODS = E.MOODS = Lib.build('mood', E);
   const ACTIONS = E.ACTIONS = Lib.build('action', E);
@@ -150,6 +155,15 @@
     AUTO_TURN.set(q, +tn.toFixed(2)); prevScene = q.scene; prevTurn = tn;
   }); }
 
+  // reach / point are drawn with the right arm out to screen right; a target on the left (the kitchen's
+  // fridge, or targetSide: "left") mirrors the gesture to the left arm and the left arm rests
+  const mirrorArm = (A) => Object.assign({}, A, { h: [-A.h[0], A.h[1]], fa: A.fa != null ? PI - A.fa : A.fa, smear: A.smear ? [-A.smear[0], A.smear[1]] : A.smear });
+  function aimLeft(a) {
+    if (!a.armR || !a.armR.h) return;
+    const L = a.armL; a.armL = mirrorArm(a.armR);
+    a.armR = L && L.h ? mirrorArm(L) : pt(110, -10);
+    if (a.lean) a.lean = -a.lean;
+  }
   // a full pose for the hero in a shot
   function heroPose(sh, base, u) {
     const lt = Math.max(0, u - sh.at); // never pose from before the shot began (no false smear on the first frame)
@@ -157,6 +171,7 @@
     const act = idleOf(sh);
     const a = actIn((ACTIONS[act] || ACTIONS.idle)(sh, lt), sh, lt, act);
     const mo = (MOTIONS[sh.motion] || MOTIONS.none)(lt);
+    if (sh.targetSide === 'left' && (act === 'reach' || act === 'point')) aimLeft(a);
     const { x: ax = 0, y: ay = 0, ...ar } = a, { x: mx = 0, y: my = 0, ...mr } = mo;
     const p = Object.assign({ lid: 0 }, base, m, ar, mr);
     p.x = (base.x || 0) + ax + mx; p.y = (base.y || 0) + ay + my;
@@ -239,6 +254,17 @@
     if (sh.cat === 'facepalm') { const k = (t - sh.at - 0.2) / 0.22; if (k <= 0) c.paw = null; c.pawK = ease.outBack(clamp(k)); }
     T.cat(ctx, c);
   }
+  // the cat as a light layer next to the hero (shot.companion: "cat" or { who: "cat", pose }): stands on the
+  // place the set chooses (the kitchen: on top of the fridge), watching him unless a pose says otherwise
+  function companion(ctx, t, sh, o) {
+    const c0 = sh.companion; if (!c0) return;
+    const c = typeof c0 === 'string' ? { who: c0 } : c0;
+    if (c.who !== 'cat') return;
+    const k = clamp((t - sh.at) / 0.3); // a small hop into place
+    const q = Object.assign({ x: o.x, y: o.y - Math.sin(k * PI) * 30, s: o.s, lid: 0.3, eyes: 'open', mouth: 'w' }, CAT[c.pose || 'watching'] || {});
+    if (!c.pose && o.look) q.look = o.look;
+    T.cat(ctx, q);
+  }
   // TV content for this shot
   function setTV(sh) {
     const sc = sh.screen || {};
@@ -303,7 +329,7 @@
   }
 
   // ================= SETS (studio/library/sets/*) =================
-  Object.assign(E, { MODE, skyOf, lightOf, HIP, sofaRoom, CAT, bedroomBase, branchSky, burstBG, BG, standBase, label, fitText, stamp, guy, heroPose, setTV });
+  Object.assign(E, { MODE, skyOf, lightOf, HIP, sofaRoom, CAT, bedroomBase, branchSky, burstBG, BG, standBase, label, fitText, stamp, guy, heroPose, setTV, companion });
   const SCENES = Lib.build('set', E);
   const SETM = Object.fromEntries(Lib.list('set').map((e) => [e.name, e.manifest]));
   const FACE = Object.fromEntries(Object.entries(SETM).map(([k, m]) => [k, (m.anchors && m.anchors.face) || [540, 960]]));

@@ -96,4 +96,113 @@ const D = require('./lib/direct');
   assert.strictEqual(errs(null, { turn: 2, idle: 'moonwalk' }).length, 2, 'turn out of range, unknown idle');
   ok('phone kinds: chat / story validation, turn and idle fields');
 }
-console.log('pipeline: all good');
+// ---- sceneState: validated, normalised, and the notes it overrides are refused ----
+{
+  const V = require('./lib/episode');
+  const ep = (ss, shots) => ({ title: 'T', slug: 't', sceneState: ss, beats: [{ say: 'I open the fridge again.', shots: shots || [{ scene: 'kitchen', note: ['NO', 'SNACKING', 'AFTER 8'] }] }] });
+  assert.deepStrictEqual(V.validate(ep({ kitchen: { fridge: 'empty', note: 'NO SNACKING AFTER 8' } })), [], 'a good sceneState passes (string note)');
+  const bad = V.validate(ep({ kitchen: { fridge: 'half', note: ['a', 'b', 'c', 'd'], light: 1 }, garage: {} }));
+  assert(bad.some((e) => /sceneState.kitchen.fridge: one of empty\|full/.test(e)) && bad.some((e) => /kitchen.note/.test(e)) && bad.some((e) => /kitchen.light: unknown/.test(e)) && bad.some((e) => /sceneState.garage: unknown/.test(e)), 'bad fridge, 4-line note, unknown field and place');
+  assert.deepStrictEqual(V.normalize(ep({ kitchen: { note: 'no more midnight snacks!!' } })).sceneState.kitchen.note, ['NO MORE', 'MIDNIGHT', 'SNACKS!!'], 'a string note is wrapped into fridge-note lines');
+  const n = V.normalize(ep({ kitchen: { fridge: 'empty', note: 'NO MORE MIDNIGHT SNACKS!!' } }));
+  assert(R.episode(n).errors.some((e) => /note: "NO SNACKING AFTER 8" differs from sceneState.kitchen.note/.test(e)), 'a shot note that contradicts sceneState is an error');
+  const loose = V.normalize(ep(undefined, [{ scene: 'kitchen', note: ['NO', 'SNACKING'] }, { scene: 'kitchen', at: 'fridge', note: ['NO MORE', 'SNACKS'] }]));
+  assert(R.episode(loose).warnings.some((w) => /the fridge note changes between shots/.test(w)), 'two different notes without sceneState: a warning');
+  assert(V.validate(ep(undefined, [{ scene: 'kitchen', companion: 'cat', targetSide: 'up' }])).some((e) => /targetSide/.test(e)), 'targetSide is left|right');
+  assert(V.validate(ep(undefined, [{ scene: 'sofa', companion: 'cat' }])).some((e) => /cannot draw a companion/.test(e)), 'companion only in sets that draw one');
+  assert.deepStrictEqual(V.validate(ep(undefined, [{ scene: 'kitchen', companion: { who: 'cat', pose: 'judging' } }])), [], 'kitchen companion cat with a pose passes');
+  ok('sceneState: schema, note wrapping, contradicting / drifting notes, companion and targetSide');
+}
+
+// ---- acting: face follows the voice tag, no double phone, gestures aim at the set's target ----
+{
+  const A = require('./lib/acting');
+  const beats = [{ say: '[deadpan] Maybe something appeared.' }, { say: '[sighs] Fine.' }, { say: 'Buy food.' }, { say: '[deadpan] Still nothing.' }];
+  const shots = [
+    { beat: 0, scene: 'kitchen', mood: 'dreamy', action: 'reach', turn: 0.5, fx: [] },
+    { beat: 1, scene: 'sofa', mood: 'happy', action: 'idle', fx: [] },
+    { beat: 2, scene: 'kitchen', mood: 'shocked', action: 'hold', prop: 'phone', phone: { app: 'Reminder', big: 'BUY FOOD' }, fx: [] },
+    { beat: 3, scene: 'kitchen', mood: 'happy', contrast: true, action: 'point', targetSide: 'right', fx: [] },
+    { beat: 0, scene: 'card', mood: 'happy', fx: [] },
+  ];
+  A.apply(shots, beats);
+  assert.deepStrictEqual([shots[0].mood, shots[0].auto.mood], ['neutral', 'dreamy'], '[deadpan] turns a dreamy smile neutral');
+  assert.deepStrictEqual([shots[0].targetSide, shots[0].turn, shots[0].auto.turn], ['left', -0.5, 0.5], 'kitchen reach aims left and the body turns with it');
+  assert.strictEqual(shots[1].mood, 'tired', '[sighs] → tired');
+  assert.deepStrictEqual([shots[2].action, shots[2].prop, shots[2].auto.action], ['idle', undefined, 'hold'], 'a phone overlay drops the phone in his hand');
+  assert.deepStrictEqual([shots[3].mood, shots[3].targetSide, shots[3].auto], ['happy', 'right', undefined], 'contrast: true keeps the smile; an explicit targetSide stays');
+  assert.strictEqual(shots[4].mood, 'happy', 'a card has no face to correct');
+  const R2 = require('./lib/rules'), V = require('./lib/episode');
+  const w = R2.episode(V.normalize({ title: 'T', beats: [{ say: '[deadpan] Great.', shot: { scene: 'stand', mood: 'excited' } }] })).warnings;
+  assert(w.some((x) => /"excited" on a \[deadpan\] line/.test(x)), 'check warns about the smile on a deadpan line');
+  ok('acting: [deadpan]/[sighs] faces, no double phone, reach/point aim + turn, contrast opt-out');
+}
+
+// ---- voice tempo profile: the word window follows the voice that will read it ----
+{
+  const CF = require('./lib/config'), G = require('./lib/gate');
+  const elliot = { voice: { id: CF.ELLIOT, model: 'eleven_v3' } };
+  assert.deepStrictEqual(CF.profile(elliot).words, { min: 135, max: 155 }, 'Elliot on eleven_v3, 61 s+: 135-155 words at 1.0x');
+  assert.strictEqual(CF.profile(elliot).wps, 2.05);
+  const sec = (n) => n / CF.profile(elliot).wps;
+  assert(sec(135) >= 65 && sec(155) <= 76, 'the window reads ≈ 65-75 s');
+  assert.deepStrictEqual(CF.profile({ voice: { id: CF.ELLIOT, model: 'eleven_v3', tempo: 1.1 } }).words, { min: 149, max: 171 }, 'tempo 1.1 widens it 10%');
+  assert.deepStrictEqual(CF.profile({ voice: { id: 'SomeOtherVoice123', model: 'eleven_v3' } }).words, { min: 180, max: 205 }, 'an unmeasured voice: the generic window');
+  assert.deepStrictEqual(CF.profile({ voice: { id: CF.ELLIOT, model: 'eleven_multilingual_v2' } }).words, { min: 180, max: 205 }, 'the profile is per voice AND model');
+  const words = (n) => ({ title: 'T', voice: elliot.voice, beats: [{ say: Array(n).fill('word').join(' '), shot: { scene: 'stand' } }] });
+  assert(G.script(words(196)).some((e) => /196 spoken words, must be 135-155 for Elliot/.test(e)), 'the gate refuses 196 words for Elliot');
+  assert(!G.script(words(145)).some((e) => /spoken words/.test(e)), '145 words pass');
+  ok('voice profile: Elliot/eleven_v3 135-155 words (2.05 w/s), tempo scaling, generic fallback, gate message');
+}
+
+// ---- sound: SFX and music dip 3-6 dB under the voice ----
+{
+  const S = require('./stages/sound');
+  for (const k of ['music', 'sfx']) { const db = S.duckDb(S.DUCK[k]); assert(db <= -3 && db >= -6, `${k} ducks ${db} dB`); }
+  const MIX = require('../studio/engine/audio/mix'), SR = 48000, n = SR * 2;
+  const bus = (fill) => { const b = { n, L: new Float32Array(n), R: new Float32Array(n) }; for (let i = 0; i < n; i++) { b.L[i] = b.R[i] = fill(i); } return b; };
+  const key = bus((i) => (i > SR ? 0.6 * Math.sin(i / 7) : 0)), sfx = bus((i) => 0.5 * Math.sin(i / 3));
+  MIX.duck([sfx], key, S.DUCK.sfx);
+  const rms = (a, from, to) => { let s = 0; for (let i = from; i < to; i++) s += a[i] * a[i]; return Math.sqrt(s / (to - from)); };
+  const dip = 20 * Math.log10(rms(sfx.L, SR + SR / 2, n) / rms(sfx.L, 0, SR / 2));
+  assert(dip < -3 && dip > -6, `sfx under a word: ${dip.toFixed(1)} dB`);
+  ok(`sound: music ${S.duckDb(S.DUCK.music)} dB / sfx ${S.duckDb(S.DUCK.sfx)} dB under the voice (measured ${dip.toFixed(1)} dB)`);
+}
+
+// ---- QA glitches: camera effects raise the bar on their own frames only ----
+{
+  const RD = require('./stages/render');
+  const d = new Float32Array(300).fill(1); d[100] = 9; d[200] = 9; d[230] = 40;
+  const tl = { SHOTS: [{ at: 0, end: 6, camMove: 'static', fx: [] }, { at: 6, end: 10, camMove: 'handheld', fx: ['speedLines'] }], TITLES: [], TIMES: [], PHONES: [], FLASH: [], REWIND: [], HUD: [], SFX: [] };
+  const g = RD.flag(d, tl, 30);
+  assert.strictEqual(g.length, 2, 'a jump on a plain shot and a big one in a handheld shot');
+  assert(Math.abs(g[0].from - 101 / 30) < 1e-6 && !g[0].camFx, 'the plain-shot jump is caught');
+  assert(g[1].camFx && g[1].peak === 40, 'a real glitch inside the handheld shot is still caught');
+  ok('qa glitches: handheld / speedLines / punch-in frames need a 2.5× bigger jump; real ones still caught');
+}
+
+// ---- doctor: no secret ever printed, bad shapes and permissions reported, nothing deleted ----
+{
+  (async () => {
+    const D = require('./lib/doctor'), fs = require('fs'), os = require('os'), path = require('path');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'doctor-')), scratch = path.join(tmp, 'scratchpad');
+    fs.mkdirSync(scratch); fs.writeFileSync(path.join(scratch, '.anthropic.env'), 'x', { mode: 0o600 }); fs.writeFileSync(path.join(scratch, 'notes.txt'), 'x');
+    const AK = 'sk-ant-api03-' + 'A'.repeat(40), EK = 'sk_' + 'b'.repeat(48);
+    const calls = [];
+    const fetchFn = async (url) => { calls.push(url); return /elevenlabs/.test(url) ? { ok: false, status: 401, json: async () => ({ detail: { status: 'missing_permissions', message: 'The API key you used is missing the permission user_read' } }) } : { ok: true, status: 200, json: async () => ({ data: [] }) }; };
+    const list = await D.run({ root: tmp, env: { ANTHROPIC_API_KEY: AK, ELEVENLABS_API_KEY: EK }, fetchFn, scratch: [scratch], git: false });
+    const txt = D.format(list);
+    assert(!txt.includes(AK) && !txt.includes(EK) && !/AAAAAAAA|bbbbbbbb/.test(txt), 'no key text is printed');
+    assert(/ANTHROPIC_API_KEY: set \(env\), 53 chars, starts sk-ant-: accepted/.test(txt), 'the Claude key: accepted by the free model list');
+    assert(/user_read/.test(txt) && list.find((x) => /ELEVENLABS/.test(x.msg)).level === 'warn', 'ElevenLabs without user_read: a warning');
+    assert(/voice stage: ElevenLabs API/.test(txt), 'TTS mode: API');
+    assert(/\.anthropic\.env \(mode 600\)/.test(txt) && !/notes\.txt/.test(txt), 'the temp key file is named, other files are not');
+    assert(fs.existsSync(path.join(scratch, '.anthropic.env')), 'doctor never deletes');
+    assert.strictEqual(calls.length, 2, 'only the two free status reads');
+    const bad = D.format(await D.run({ root: tmp, env: { ANTHROPIC_API_KEY: 'sk-ant-short key', ELEVENLABS_API_KEY: '' }, offline: true, scratch: [], git: false }));
+    assert(/whitespace/.test(bad) && /connector route/.test(bad) && /--audio/.test(bad), 'whitespace in a key; no ElevenLabs key → connector route');
+    fs.rmSync(tmp, { recursive: true, force: true });
+    ok('doctor: masked keys, free status reads (user_read), TTS route, temp key files named and kept');
+    console.log('pipeline: all good');
+  })().catch((e) => { console.error(e); process.exit(1); });
+}

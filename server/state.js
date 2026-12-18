@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const EPISODES = path.join(ROOT, 'episodes');
+const EPISODES = require('../pipeline/lib/paths').episodes(ROOT); // ANIMATE_EPISODES: test:ui runs on a temp copy
 const COSTS = require('../pipeline/lib/costs');
 const STAGES = COSTS.PIPELINE;
 

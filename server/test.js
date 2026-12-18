@@ -150,13 +150,16 @@ const S = require('./state');
   const G = require('../pipeline/lib/gate');
   let [ss, st1] = await put('/api/settings', { voiceId: 'AbCdEf1234567890', voiceName: 'Test', tempo: 1.07, target: '50' });
   assert.strictEqual(ss, 200); assert.deepStrictEqual([st1.config.voiceId, st1.config.tempo, st1.config.target], ['AbCdEf1234567890', 1.07, '50']);
-  assert.deepStrictEqual(G.WORDS, { min: 140, max: 160 });
+  assert.deepStrictEqual(G.WORDS, { min: 150, max: 171 }, 'an unmeasured voice: the generic ~50 s window (140-160), scaled by tempo 1.07');
   [, st1] = await put('/api/settings', { tempo: 9, target: '99', voiceId: 'bad id!', apiKey: 'sk-should-never-be-stored' });
   assert.deepStrictEqual([st1.config.tempo, st1.config.target, st1.config.voiceId], [1.07, '50', 'AbCdEf1234567890']);
   assert(!/sk-should/.test(fs.readFileSync(process.env.ANIMATE_CONFIG, 'utf8')), 'no key is ever written');
   await put('/api/settings', { target: '61', tempo: 1, voiceId: null });
+  assert.deepStrictEqual(G.WORDS, { min: 135, max: 155 }, 'the default voice (Elliot, eleven_v3) reads ~2.05 words/s: its own window');
+  await put('/api/settings', { voiceId: 'AbCdEf1234567890' });
   assert.deepStrictEqual(G.WORDS, { min: 180, max: 205 });
-  ok('settings: voice / tempo / length target saved (studio.config.json), bad values and keys dropped, gate follows the target');
+  await put('/api/settings', { voiceId: null });
+  ok('settings: voice / tempo / length target saved (studio.config.json), bad values and keys dropped, gate follows the target and the voice profile');
 
   // publishing tracker: TikTok / Shorts toggles persist in episodes/publish-state.json
   const PUB = path.join(S.EPISODES, 'publish-state.json'), pubKeep = fs.existsSync(PUB) ? fs.readFileSync(PUB) : null;

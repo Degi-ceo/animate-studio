@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const fileOf = (root) => path.join(root, 'episodes', 'missing-assets.json');
+const fileOf = (root) => path.join(require('./paths').episodes(root), 'missing-assets.json');
 function read(root) { try { return JSON.parse(fs.readFileSync(fileOf(root), 'utf8')); } catch (e) { return { updated: null, assets: {} }; } }
 
 function record(root, slug, names) {

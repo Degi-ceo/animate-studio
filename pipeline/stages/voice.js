@@ -10,7 +10,7 @@ const { alignBeats } = require('../lib/align');
 const G = require('../lib/gate');
 
 const API = 'https://api.elevenlabs.io/v1';
-const ELLIOT = 'UtGFWdNXV0N2DR9uhOQX'; // "Elliot - Young British Narrator"
+const ELLIOT = require('../lib/config').ELLIOT; // "Elliot - Young British Narrator"
 // the episode's own voice wins; then ELEVEN_VOICE_ID, then the voice picked in Settings (studio.config.json), then Elliot
 const defaultVoice = () => process.env.ELEVEN_VOICE_ID || require('../lib/config').read().voiceId || ELLIOT;
 const TTS_MODEL = process.env.ELEVEN_MODEL || 'eleven_v3';

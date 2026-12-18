@@ -1,8 +1,10 @@
 // UI end-to-end audit (npm run test:ui): the real app in headless Chromium, clicked like a person would.
 // FREE ONLY: no Claude, no ElevenLabs. Three locks: the server's fetch is trapped (any request to a paid API is
 // refused and counted), every paid POST from the page is aborted and fails the run (the one PAID confirm we test is
-// answered by a mock in the browser), and no job is ever queued. A temp config, a temp copy of assets/audio and a
-// temp draft episode; publish-state.json and reply-in-a-minute's post files are restored at the end.
+// answered by a mock in the browser), and no job is ever queued. It runs on a temp copy of episodes/ (ANIMATE_EPISODES;
+// build/ folders and media are linked, not copied), a temp config and a temp copy of assets/audio, all removed at the
+// end: on success, on failure, on Ctrl-C (SIGINT), SIGTERM and after UI_TIMEOUT seconds (default 900). The repo's
+// episodes/ is never written: no stray post.txt, post.json or publish-state.json.
 // UI_SHOTS=1 also writes the review screenshots to docs/ui/audit/.
 const fs = require('fs');
 const os = require('os');
@@ -11,7 +13,32 @@ const assert = require('assert');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
-const EP = 'reply-in-a-minute', EPD = path.join(ROOT, 'episodes', EP), DEMO = path.join(ROOT, 'episodes', 'zz-e2e-draft');
+// ── isolation: everything below works on a temp copy of episodes/ that is always removed ──
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-e2e-'));
+const REAL_EPS = path.join(ROOT, 'episodes'), EPS = path.join(T, 'episodes');
+let cleaned = false, browserRef = null;
+function cleanup() { if (cleaned) return; cleaned = true; try { fs.rmSync(T, { recursive: true, force: true }); } catch (e) { /* best effort */ } }
+process.on('exit', cleanup);
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { console.error(`\ntest:ui: ${sig}: cleaning up ${T}`); stop(130); });
+const TIMEOUT = +(process.env.UI_TIMEOUT || 900);
+setTimeout(() => { console.error(`test:ui: timed out after ${TIMEOUT} s: cleaning up`); stop(124); }, TIMEOUT * 1000).unref();
+let stopping = 0;
+function stop(code) { if (stopping) return; stopping = code; cleanup(); const b = browserRef; browserRef = null; Promise.race([b ? b.close().catch(() => {}) : null, new Promise((r) => setTimeout(r, 3000))]).finally(() => { cleanup(); process.exit(code); }); }
+// small files are copied; build/ folders and media are symlinked (read-only use, gitignored anyway)
+function mirror(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    const a = path.join(src, e.name), b = path.join(dst, e.name);
+    if (e.isDirectory() && e.name === 'build') fs.symlinkSync(a, b, 'dir');
+    else if (e.isDirectory()) mirror(a, b);
+    else if (/\.(mp4|wav)$/i.test(e.name)) fs.symlinkSync(a, b);
+    else if (e.isFile()) fs.copyFileSync(a, b);
+  }
+}
+if (fs.existsSync(REAL_EPS)) mirror(REAL_EPS, EPS);
+process.env.ANIMATE_EPISODES = EPS; // before the server is required: server/state.js reads it once
+
+const EP = 'reply-in-a-minute', EPD = path.join(EPS, EP), DEMO = path.join(EPS, 'zz-e2e-draft');
 const SHOTS = process.env.UI_SHOTS === '1', SHOT_DIR = path.join(ROOT, 'docs', 'ui', 'audit');
 // UI_BROWSER=chromium (default) | webkit (Safari's engine) | firefox
 const BROWSER = process.env.UI_BROWSER || 'chromium';
@@ -31,19 +58,12 @@ globalThis.fetch = async (url, o) => {
   return realFetch(url, o);
 };
 delete process.env.ANTHROPIC_API_KEY; delete process.env.ELEVENLABS_API_KEY;
-const T = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-e2e-'));
 process.env.ANIMATE_CONFIG = path.join(T, 'config.json');
 fs.cpSync(path.join(ROOT, 'assets', 'audio'), path.join(T, 'audio'), { recursive: true });
 process.env.ANIMATE_AUDIO_DIR = path.join(T, 'audio');
 
-// ── backups: everything the run may touch on disk ──
-const keep = (f) => ({ f, had: fs.existsSync(f), body: fs.existsSync(f) ? fs.readFileSync(f) : null });
-const BACKUP = [path.join(ROOT, 'episodes', 'publish-state.json'), path.join(EPD, 'post.txt'), path.join(EPD, 'post.json')].map(keep);
 const EPISODE_JSON = fs.readFileSync(path.join(EPD, 'episode.json'), 'utf8');
-function restore() {
-  for (const b of BACKUP) { if (b.had) fs.writeFileSync(b.f, b.body); else fs.rmSync(b.f, { force: true }); }
-  fs.rmSync(DEMO, { recursive: true, force: true }); fs.rmSync(T, { recursive: true, force: true });
-}
+const restore = cleanup; // the temp episodes/, config and audio go in one sweep
 function demo() {
   fs.mkdirSync(DEMO, { recursive: true });
   const c = (i) => ({ title: `E2E idea ${i}`, premise: `premise ${i}`, hook: `hook ${i}`, twist: `twist ${i}`, scores: { hook: 8, fit: 8, escalation: 7, loop: 8 }, total: 31, valid: true, chosen: i === 0 });
@@ -65,7 +85,7 @@ async function step(name, fn) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   let browser;
-  try { browser = await engine.launch(); } catch (e) { console.error(`${BROWSER} is not installed: npx playwright install --with-deps ${BROWSER}\n${e.message.split('\n')[0]}`); process.exit(2); }
+  try { browser = browserRef = await engine.launch({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false }); /* our handlers close it and clean up */ } catch (e) { console.error(`${BROWSER} is not installed: npx playwright install --with-deps ${BROWSER}\n${e.message.split('\n')[0]}`); process.exit(2); }
   console.log(`browser: ${BROWSER} ${browser.version()}`);
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: SHOTS ? 2 : 1 });
   const page = await ctx.newPage();
@@ -590,7 +610,7 @@ async function step(name, fn) {
       assert.strictEqual(J.list().length, 0, 'no job reached the server');
     });
   } finally {
-    await browser.close(); server.close(); restore();
+    browserRef = null; await browser.close(); server.close(); restore();
   }
 
   const failed = results.filter((r) => !r[0]);
@@ -598,5 +618,5 @@ async function step(name, fn) {
   if (problems.length) console.log(`console / network problems:\n  ${[...new Set(problems)].join('\n  ')}`);
   const ok = !failed.length && !paidTried.length && !paidBlocked.length && !problems.length;
   console.log(ok ? `all good: ${results.length} UI checks` : `${failed.length} of ${results.length} UI checks failed`);
-  process.exit(ok ? 0 : 1);
-})().catch((e) => { console.error(e); restore(); process.exit(1); });
+  process.exit(stopping || (ok ? 0 : 1));
+})().catch((e) => { console.error(e); restore(); process.exit(stopping || 1); });

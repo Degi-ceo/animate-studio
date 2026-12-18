@@ -33,7 +33,7 @@ function direct(shots, words, punchSet) {
       if (t != null) { sh.punchIns = [+t.toFixed(3)]; auto.punchIns = 1; lastPunch = t; }
     }
     if (sh.punchIns) for (const t of sh.punchIns) lastPunch = Math.max(lastPunch, t);
-    if (Object.keys(auto).length) sh.auto = auto;
+    if (Object.keys(auto).length) sh.auto = Object.assign({}, sh.auto, auto);
     lastMove = sh.camMove || null;
   });
   return shots;

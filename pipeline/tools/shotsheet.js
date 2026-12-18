@@ -20,7 +20,7 @@ if (argv[0] === '--pair') {
 
 const slug = argv.find((a) => !a.startsWith('--') && !/^[\d.]+$/.test(a));
 if (!slug) { console.error('usage: shotsheet.js <slug> [--out file] [--cols 8] [--at 0.5]'); process.exit(2); }
-const ep = path.join(root, 'episodes', slug);
+const ep = path.join(require('../lib/paths').episodes(root), slug);
 const tl = JSON.parse(fs.readFileSync(path.join(ep, 'timeline.json'), 'utf8'));
 const at = +opt('at', 0.5), cols = +opt('cols', 8), out = path.resolve(opt('out', path.join(ep, 'shotsheet.png')));
 const shots = tl.SHOTS.map((s, i) => ({ i, s, t: +(s.at + (s.end - s.at) * at).toFixed(2) }));
